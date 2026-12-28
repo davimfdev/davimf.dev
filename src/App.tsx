@@ -26,6 +26,7 @@ import RefundPolicy from './pages/RefundPolicy';
 import LegalCatchAll from './pages/LegalCatchAll';
 import Test from './pages/Test';
 import Dashboard from './pages/Dashboard';
+import HostedBots from './pages/HostedBots';
 import BotConfig from './pages/BotConfig';
 import { OverviewSection } from './features/bot-dashboard/sections/OverviewSection';
 import { ChannelsSection } from './features/bot-dashboard/sections/ChannelsSection';
@@ -74,6 +75,7 @@ function App() {
               <Route path="/ticket/:id" element={<TicketView />} />
               <Route path="/test" element={<Test/>} />
               <Route path="/dashboard" element={<Dashboard/>} />
+              <Route path="/dashboard/bots" element={<HostedBots/>} />
               <Route path="/dashboard/:guildId" element={<BotConfig/>}>
                 <Route index element={<Navigate to="overview" replace />} />
                 <Route path="overview" element={<OverviewSection/>} />

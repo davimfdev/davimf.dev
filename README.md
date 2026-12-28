@@ -279,6 +279,7 @@ matrix is in [`docs/VPS_MIGRATION.md`](docs/VPS_MIGRATION.md). The essentials:
 | `TICKETS_NEON`                                               | Ticket transcripts                                                    |
 | `DISCORD_CLIENT_ID` / `_SECRET` / `_REDIRECT_URI`            | Discord OAuth                                                         |
 | `DASHBOARD_SESSION_SECRET`, `DASHBOARD_TOKEN_ENCRYPTION_KEY` | Session signing and token encryption                                  |
+| `BOT_TOKENS_KEY`                                             | Encrypts the client bots' tokens; same value on the bot host          |
 | `BOT_SUPPORT_USER_IDS`                                       | Support/admin allowlist (also gates refunds)                          |
 | `MERCADOPAGO_*`, `PAYMENTS_*`, `RESEND_API_KEY`              | Payments and e-mail                                                   |
 | `FMM_APP_SECRET`, `FMM_ADMIN_SECRET`, `TICKET_INGEST_SECRET` | Machine-to-machine secrets                                            |

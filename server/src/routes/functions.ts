@@ -34,6 +34,7 @@ export const NETLIFY_STYLE_ROUTES: NetlifyStyleRoute[] = [
   { name: 'bot-config-patch', paths: ['/api/bot-config-patch'], load: () => import('../../../netlify/functions/bot-config-patch') },
   { name: 'bot-guilds', paths: ['/api/bot-guilds'], load: () => import('../../../netlify/functions/bot-guilds') },
   { name: 'bot-guilds-list', paths: ['/api/bot-guilds-list'], load: () => import('../../../netlify/functions/bot-guilds-list') },
+  { name: 'bot-hosted', paths: ['/api/bot-hosted'], load: () => import('../../../netlify/functions/bot-hosted') },
   { name: 'create-short-url', paths: ['/api/create-short-url'], load: () => import('../../../netlify/functions/create-short-url') },
   { name: 'dashboard-login', paths: ['/api/dashboard-login'], load: () => import('../../../netlify/functions/dashboard-login') },
   { name: 'dashboard-logout', paths: ['/api/dashboard-logout'], load: () => import('../../../netlify/functions/dashboard-logout') },

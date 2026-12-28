@@ -15,7 +15,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return payload as T;
 }
 
-export type DashboardSession = { userId: string; scopes: string[] };
+export type DashboardSession = { userId: string; scopes: string[]; support?: boolean };
+export type HostedBot = {
+  id: string; botUserId: string; clientName: string; enabled: boolean;
+  status: 'online' | 'starting' | 'error' | null; statusDetail: string | null; statusFresh: boolean; guilds: string[];
+};
 export type Health = { status?: string; issues?: unknown[]; channelCount?: number; roleCount?: number; [key: string]: unknown };
 export type GuildConfigResponse = {
   guild: { id: string; name: string; accessLevel: 'support' | 'owner' | 'delegate'; canManageAccess: boolean };
@@ -39,6 +43,16 @@ export const dashboardApi = {
   }),
   updateModules: (guildId: string, disabled: string[]) => request<{ ok: true }>('/api/bot-config-modules', {
     method: 'PATCH', body: JSON.stringify({ guildId, disabled }),
+  }),
+  hostedBots: () => request<HostedBot[]>('/api/bot-hosted'),
+  saveHostedBot: (token: string, clientName: string) => request<{ botUserId: string; botName: string; created: boolean; enabled: boolean }>('/api/bot-hosted', {
+    method: 'POST', body: JSON.stringify({ token, clientName }),
+  }),
+  setHostedBot: (botUserId: string, enabled: boolean) => request<{ ok: true }>('/api/bot-hosted', {
+    method: 'PATCH', body: JSON.stringify({ botUserId, enabled }),
+  }),
+  removeHostedBot: (botUserId: string) => request<{ ok: true }>('/api/bot-hosted', {
+    method: 'DELETE', body: JSON.stringify({ botUserId }),
   }),
   collection: (guildId: string, collection: string, method: 'POST' | 'PATCH' | 'DELETE', data: Record<string, unknown> = {}, resourceId?: string) =>
     request<Record<string, unknown>>('/api/bot-config-collection', {

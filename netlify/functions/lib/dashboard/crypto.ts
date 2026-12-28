@@ -15,12 +15,15 @@ function sessionSecret(): Buffer {
   return Buffer.from(value, 'utf8');
 }
 
-function encryptionKey(): Buffer {
-  const value = process.env.DASHBOARD_TOKEN_ENCRYPTION_KEY;
-  if (!value) throw new Error('DASHBOARD_TOKEN_ENCRYPTION_KEY is required');
+// BOT_TOKENS_KEY é separada porque o servidor do bot também a tem: ele não deve conseguir ler as sessões do site.
+type KeyName = 'DASHBOARD_TOKEN_ENCRYPTION_KEY' | 'BOT_TOKENS_KEY';
+
+function encryptionKey(name: KeyName): Buffer {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is required`);
   const key = Buffer.from(value, 'base64');
   if (key.length !== 32) {
-    throw new Error('DASHBOARD_TOKEN_ENCRYPTION_KEY must be 32 bytes encoded as base64');
+    throw new Error(`${name} must be 32 bytes encoded as base64`);
   }
   return key;
 }
@@ -45,17 +48,17 @@ export function verifySessionCookie(value: string): string | null {
   return a.length === b.length && timingSafeEqual(a, b) ? id : null;
 }
 
-export function encryptToken(value: string): string {
+export function encryptToken(value: string, keyName: KeyName = 'DASHBOARD_TOKEN_ENCRYPTION_KEY'): string {
   const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', encryptionKey(), iv);
+  const cipher = createCipheriv('aes-256-gcm', encryptionKey(keyName), iv);
   const encrypted = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
   return [iv, cipher.getAuthTag(), encrypted].map((part) => part.toString('base64url')).join('.');
 }
 
-export function decryptToken(value: string): string {
+export function decryptToken(value: string, keyName: KeyName = 'DASHBOARD_TOKEN_ENCRYPTION_KEY'): string {
   const [ivValue, tagValue, encryptedValue, extra] = value.split('.');
   if (!ivValue || !tagValue || !encryptedValue || extra) throw new Error('Invalid encrypted token');
-  const decipher = createDecipheriv('aes-256-gcm', encryptionKey(), Buffer.from(ivValue, 'base64url'));
+  const decipher = createDecipheriv('aes-256-gcm', encryptionKey(keyName), Buffer.from(ivValue, 'base64url'));
   decipher.setAuthTag(Buffer.from(tagValue, 'base64url'));
   return Buffer.concat([
     decipher.update(Buffer.from(encryptedValue, 'base64url')),

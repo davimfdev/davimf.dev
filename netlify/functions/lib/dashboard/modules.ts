@@ -3,7 +3,8 @@ import { writeAudit, type AuditEntry } from './audit';
 import type { GuildAccess } from './types';
 
 // Nomes de BotModule no bot. "Base" fica de fora: é o módulo do /setup e não desliga.
-const TOGGLEABLE_MODULES = ['Tickets', 'Sales', 'Facs'];
+// Também é o estado de um servidor novo: tudo desligado (mesmo padrão da coluna no banco).
+export const TOGGLEABLE_MODULES = ['Tickets', 'Sales', 'Facs'];
 
 export class ModulesError extends Error {
   constructor(public status: 403 | 422, public code: string) { super(code); }
@@ -29,6 +30,6 @@ export async function updateDisabledModules(
   await deps.audit({
     actorUserId: access.userId, accessLevel: access.accessLevel, targetGuildId: access.guildId,
     method: 'PATCH', route: '/api/bot-config-modules', operation: 'update-modules', resourceType: 'disabled_modules',
-    changeSummary: { before: rows[0]?.disabled_modules ?? [], after }, result: 'success',
+    changeSummary: { before: rows[0]?.disabled_modules ?? TOGGLEABLE_MODULES, after }, result: 'success',
   });
 }

@@ -1,6 +1,7 @@
 import type { Handler } from '@netlify/functions';
 import { botSql } from './lib/botDb';
 import { requireGuildAccess } from './lib/dashboard/guildAccess';
+import { TOGGLEABLE_MODULES } from './lib/dashboard/modules';
 import { buildGuildHealth, type ChannelSnapshot, type RoleSnapshot } from './lib/dashboard/snapshots';
 
 export const handler: Handler = async (event) => {
@@ -20,7 +21,7 @@ export const handler: Handler = async (event) => {
     botSql`SELECT * FROM shop_items WHERE guild_id = ${access.guildId} ORDER BY created_at, id`,
     botSql`SELECT * FROM fac_action_types WHERE guild_id = ${access.guildId} ORDER BY name, id`,
   ]);
-  const rawConfig = configRows[0] ?? { guild_id: access.guildId, channels: {}, roles: {}, toggles: {}, settings: {}, dashboard_access: {} };
+  const rawConfig = configRows[0] ?? { guild_id: access.guildId, channels: {}, roles: {}, toggles: {}, settings: {}, dashboard_access: {}, disabled_modules: TOGGLEABLE_MODULES };
   const bot = botRows[0] ?? {};
   const channels: ChannelSnapshot[] = channelRows.map((row) => ({
     channelId: String(row.channel_id), type: String(row.type),

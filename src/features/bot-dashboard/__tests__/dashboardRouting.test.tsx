@@ -23,6 +23,7 @@ beforeEach(() => { vi.clearAllMocks(); });
 const fakeData = {
   guild: { id: 'g1', name: 'Aurora', accessLevel: 'owner', canManageAccess: false },
   config: { toggles: {} }, channels: [], roles: [],
+  info: { icon: null, online: true },
   health: { channelCount: 1, roleCount: 1 }, collections: {},
 };
 

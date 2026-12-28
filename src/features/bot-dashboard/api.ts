@@ -20,9 +20,17 @@ export type HostedBot = {
   id: string; botUserId: string; clientName: string; enabled: boolean;
   status: 'online' | 'starting' | 'error' | null; statusDetail: string | null; statusFresh: boolean; guilds: string[];
 };
+export type GuildInfo = {
+  icon: string | null; online: boolean; lastSeenAt: string | null; ownerId: string | null; ownerName: string | null;
+  members: number | null; joinedAt: string | null; admin: boolean | null;
+  botName: string | null; botUserId: string | null; startedAt: string | null;
+  build?: { clientName: string | null; version: string | null; outdated: boolean };
+  access?: { users: string[]; roles: string[] };
+};
 export type Health = { status?: string; issues?: unknown[]; channelCount?: number; roleCount?: number; [key: string]: unknown };
 export type GuildConfigResponse = {
   guild: { id: string; name: string; accessLevel: 'support' | 'owner' | 'delegate'; canManageAccess: boolean };
+  info: GuildInfo;
   config: Record<string, unknown>;
   channels: Array<Record<string, unknown>>;
   roles: Array<Record<string, unknown>>;

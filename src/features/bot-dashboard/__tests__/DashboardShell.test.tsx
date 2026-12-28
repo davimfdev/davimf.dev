@@ -7,7 +7,7 @@ describe('DashboardShell', () => {
   it('combines the global rail, contextual navigation and support notice', () => {
     const html = renderToStaticMarkup(
       <MemoryRouter>
-        <DashboardShell guildName="Comunidade Aurora" accessLevel="support">
+        <DashboardShell guild={{ id: '1', name: 'Comunidade Aurora', icon: null, online: true }} accessLevel="support">
           <p>Conteúdo</p>
         </DashboardShell>
       </MemoryRouter>,

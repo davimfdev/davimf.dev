@@ -6,7 +6,7 @@ export function OverviewSection() {
   const { guildId, data } = useDashboardContext();
   return (
     <>
-      <Overview health={data.health} accessLevel={data.guild.accessLevel} />
+      <Overview data={data} />
       {data.guild.accessLevel === 'support' && <SupportPanel guildId={guildId} />}
     </>
   );

@@ -16,6 +16,10 @@ const data = {
   guild: { id: 'g1', name: 'Aurora', accessLevel: 'owner', canManageAccess: true },
   config: { toggles: { 'sec:automod': true } },
   channels: [], roles: [],
+  info: {
+    icon: null, online: true, lastSeenAt: null, ownerId: '1', ownerName: 'dono', members: 10, joinedAt: null, admin: true,
+    botName: 'Principal', botUserId: '2', startedAt: null,
+  },
   health: { channelCount: 3, roleCount: 2 },
   collections: {},
 } as unknown as GuildConfigResponse;

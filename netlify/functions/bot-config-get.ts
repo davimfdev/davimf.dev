@@ -1,6 +1,7 @@
 import type { Handler } from '@netlify/functions';
 import { botSql } from './lib/botDb';
 import { requireGuildAccess } from './lib/dashboard/guildAccess';
+import { buildGuildInfo } from './lib/dashboard/guildInfo';
 import { TOGGLEABLE_MODULES } from './lib/dashboard/modules';
 import { buildGuildHealth, type ChannelSnapshot, type RoleSnapshot } from './lib/dashboard/snapshots';
 
@@ -11,7 +12,10 @@ export const handler: Handler = async (event) => {
   if (!access.ok) return { statusCode: access.status, body: JSON.stringify({ error: { code: access.code, message: 'Guild access denied.' } }) };
   const [configRows, botRows, channelRows, roleRows, tickets, selfRoles, rewards, quiz, shopItems, actionTypes] = await Promise.all([
     botSql`SELECT * FROM guild_config WHERE guild_id = ${access.guildId}`,
-    botSql`SELECT guild_name, bot_present, last_seen_at FROM bot_guilds WHERE guild_id = ${access.guildId}`,
+    botSql`SELECT g.guild_name, g.bot_present, g.last_seen_at, g.last_seen_at > now() - interval '3 minutes' AS online,
+                  g.owner_id, g.info, i.client_name, i.bot_name, i.bot_user_id, i.version, i.started_at,
+                  (SELECT max(version) FROM bot_instances) AS latest_version
+             FROM bot_guilds g JOIN bot_instances i ON i.id = g.bot_instance_id WHERE g.guild_id = ${access.guildId}`,
     botSql`SELECT * FROM guild_channels_snapshot WHERE guild_id = ${access.guildId} ORDER BY position, name`,
     botSql`SELECT * FROM guild_roles_snapshot WHERE guild_id = ${access.guildId} ORDER BY position DESC, name`,
     botSql`SELECT * FROM ticket_categories WHERE guild_id = ${access.guildId} ORDER BY position, id`,
@@ -46,6 +50,7 @@ export const handler: Handler = async (event) => {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       guild: { id: access.guildId, name: String(bot.guild_name ?? access.guildId), accessLevel: access.accessLevel, canManageAccess: access.canManageAccess },
+      info: buildGuildInfo(access, bot, rawConfig.dashboard_access ?? {}, roleRows),
       config,
       channels: channelRows,
       roles: roleRows,

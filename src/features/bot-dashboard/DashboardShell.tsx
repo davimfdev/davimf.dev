@@ -2,12 +2,13 @@ import type { ReactNode } from 'react';
 import { Activity, ArrowLeft, Bot, ChevronDown, Headphones, HelpCircle, LayoutDashboard, LogOut, Menu, Settings, Shield, SlidersHorizontal, Users, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
+import { GuildIcon } from './GuildIcon';
 import type { AccessLevel } from './types';
 import './dashboard.css';
 
 type Props = {
   children: ReactNode;
-  guildName: string;
+  guild: { id: string; name: string; icon: string | null; online: boolean };
   accessLevel: AccessLevel;
 };
 
@@ -20,7 +21,7 @@ const sections = [
   { id: 'modules', label: 'Módulos', icon: Settings },
 ];
 
-export function DashboardShell({ children, guildName, accessLevel }: Props) {
+export function DashboardShell({ children, guild, accessLevel }: Props) {
   const [open, setOpen] = useState(false);
   return (
     <div className="bd-shell">
@@ -40,8 +41,8 @@ export function DashboardShell({ children, guildName, accessLevel }: Props) {
       <aside className={`bd-sidebar ${open ? 'is-open' : ''}`}>
         <Link className="bd-back" to="/dashboard"><ArrowLeft /> Todos os servidores</Link>
         <button className="bd-server-switch" type="button">
-          <span className="bd-server-mark">{guildName.slice(0, 1).toUpperCase()}</span>
-          <span><small>Servidor atual</small><strong>{guildName}</strong></span>
+          <span className="bd-server-mark"><GuildIcon id={guild.id} name={guild.name} icon={guild.icon} /></span>
+          <span><small>Servidor atual</small><strong>{guild.name}</strong></span>
           <ChevronDown aria-hidden="true" />
         </button>
         {accessLevel === 'support' && (
@@ -54,7 +55,7 @@ export function DashboardShell({ children, guildName, accessLevel }: Props) {
             </NavLink>
           ))}
         </nav>
-        <div className="bd-sidebar-health"><span className="is-good" /><div><strong>BaseBot conectado</strong><small>Snapshots monitorados</small></div></div>
+        <div className="bd-sidebar-health"><span className={guild.online ? 'is-good' : 'is-warning'} /><div><strong>{guild.online ? 'Bot online' : 'Bot sem sinal'}</strong><small>Sinal conferido ao abrir a página</small></div></div>
       </aside>
 
       <main className="bd-main">{children}</main>

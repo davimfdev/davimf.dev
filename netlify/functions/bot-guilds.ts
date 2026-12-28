@@ -11,9 +11,9 @@ export const handler: Handler = async (event) => {
   const guilds = await getVisibleGuilds(session.session, {
     supportIds: configuredSupportIds(),
     listBotGuilds: async () => (await botSql`
-      SELECT guild_id, guild_name, bot_present, last_seen_at
+      SELECT guild_id, guild_name, bot_present, last_seen_at, info->>'icon' AS icon
         FROM bot_guilds WHERE bot_present = true ORDER BY guild_name ASC`).map((row) => ({
-      guildId: String(row.guild_id), name: String(row.guild_name ?? row.guild_id),
+      guildId: String(row.guild_id), name: String(row.guild_name ?? row.guild_id), icon: row.icon ? String(row.icon) : undefined,
       botPresent: Boolean(row.bot_present), lastSeenAt: row.last_seen_at ? String(row.last_seen_at) : undefined,
     })),
     listDiscordGuilds: async (token) => {

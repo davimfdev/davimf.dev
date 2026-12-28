@@ -93,7 +93,7 @@ export default function BotConfig() {
   if (error || !data || !ctx) return <div className="bd-full-error"><AlertTriangle /><h1>Configuração indisponível</h1><p>{error?.message ?? 'O servidor não retornou dados válidos.'}</p><button className="bd-button bd-button--quiet" onClick={() => void load()}><RefreshCw /> Tentar novamente</button></div>;
 
   return (
-    <DashboardShell guildName={data.guild.name} accessLevel={data.guild.accessLevel}>
+    <DashboardShell guild={{ id: data.guild.id, name: data.guild.name, icon: data.info.icon, online: data.info.online }} accessLevel={data.guild.accessLevel}>
       <Outlet context={ctx} />
     </DashboardShell>
   );

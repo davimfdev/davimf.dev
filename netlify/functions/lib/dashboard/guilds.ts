@@ -1,6 +1,6 @@
 import type { DashboardSession } from './session';
 
-export type BotGuildSummary = { guildId: string; name: string; botPresent: boolean; lastSeenAt?: string };
+export type BotGuildSummary = { guildId: string; name: string; icon?: string; botPresent: boolean; lastSeenAt?: string };
 type DiscordGuildSummary = { id: string; name: string; owner?: boolean; icon?: string };
 export type VisibleGuild = {
   id: string;
@@ -23,7 +23,7 @@ export async function getVisibleGuilds(session: DashboardSession, deps: GuildLis
   const botGuilds = (await deps.listBotGuilds()).filter((guild) => guild.botPresent);
   if (deps.supportIds.has(session.userId)) {
     return botGuilds.map((guild) => ({
-      id: guild.guildId, name: guild.name, botPresent: true, lastSeenAt: guild.lastSeenAt, accessLevel: 'support',
+      id: guild.guildId, name: guild.name, icon: guild.icon, botPresent: true, lastSeenAt: guild.lastSeenAt, accessLevel: 'support',
     }));
   }
   const [discordGuilds, directIds, roleIds] = await Promise.all([
@@ -40,7 +40,7 @@ export async function getVisibleGuilds(session: DashboardSession, deps: GuildLis
     return accessLevel ? [{
       id: guild.guildId,
       name: discord?.name ?? guild.name,
-      icon: discord?.icon,
+      icon: discord?.icon ?? guild.icon,
       botPresent: true,
       lastSeenAt: guild.lastSeenAt,
       accessLevel,

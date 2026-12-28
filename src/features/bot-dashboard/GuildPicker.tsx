@@ -1,5 +1,6 @@
 import { ArrowUpRight, Bot, Headphones, ShieldCheck, UserRoundCog } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { GuildIcon } from './GuildIcon';
 import type { AccessLevel, DashboardGuild } from './types';
 import './dashboard.css';
 
@@ -34,15 +35,7 @@ export function GuildPicker({ guilds }: { guilds: DashboardGuild[] }) {
         return (
           <article className="bd-guild-row" key={guild.id}>
             <div className="bd-guild-avatar" aria-hidden="true">
-              {guild.name.slice(0, 1).toUpperCase()}
-              {guild.icon && (
-                <img
-                  src={`https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.${guild.icon.startsWith('a_') ? 'gif' : 'webp'}?size=96`}
-                  alt=""
-                  loading="lazy"
-                  onError={(event) => { event.currentTarget.style.display = 'none'; }}
-                />
-              )}
+              <GuildIcon id={guild.id} name={guild.name} icon={guild.icon} />
             </div>
             <div className="bd-guild-main">
               <div className="bd-guild-title">

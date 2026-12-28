@@ -32,6 +32,13 @@
 .bd-toggle input:disabled { opacity: 0.5; cursor: not-allowed; }
 .bd-toggle input:focus-visible { outline: 2px solid var(--bd-accent-dim); outline-offset: 2px; }
 
+/* Vários botões no mesmo cartão; as colunas fixas alinham os cartões que só têm o primeiro */
+.bd-toggle--multi { flex-wrap: wrap; gap: 12px 20px; }
+.bd-toggle--multi > span { flex: 1 1 130px; }
+.bd-switches { display: grid; grid-template-columns: repeat(2, 68px); gap: 18px; margin-left: auto; }
+.bd-switches label { display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+.bd-switches svg { width: 17px; height: 17px; color: var(--bd-muted); }
+
 /* ---------- Footer + buttons ---------- */
 .bd-editor footer { display: flex; align-items: center; justify-content: flex-end; gap: 16px; margin-top: 22px; }
 .bd-editor footer [role=status] { margin-right: auto; color: var(--bd-muted); font-size: 0.82rem; font-weight: 600; }

@@ -1,3 +1,4 @@
+import { Image, MessageSquare } from 'lucide-react';
 import type { ConfigField } from '../ConfigMapEditor';
 
 export const channelFields: ConfigField[] = [
@@ -24,10 +25,13 @@ export const automodSettingFields: ConfigField[] = [
   { key: 'sec:automod-keywords', label: 'Palavras bloqueadas', kind: 'string[]', maxLength: 500, description: 'Uma por linha, até 30.' },
 ];
 
-// Chaves = categorias da Moderation API, as mesmas do /setup.
+// Chaves dos botões = o que o bot salva para cada categoria da Moderation API, as mesmas do /setup.
 export const contentFields: ConfigField[] = [
   ['harassment','Assédio',false],['harassment/threatening','Assédio com ameaça',false],['hate','Discurso de ódio',false],['hate/threatening','Ódio com ameaça',false],['illicit','Atividade ilícita',false],['illicit/violent','Atividade ilícita violenta',false],['self-harm','Autolesão',true],['self-harm/intent','Intenção de autolesão',true],['self-harm/instructions','Instruções de autolesão',true],['sexual','Conteúdo sexual',true],['sexual/minors','Conteúdo sexual com menores',false],['violence','Violência',true],['violence/graphic','Violência explícita',true],
-].map(([key,label,images]) => ({ key: String(key), label: String(label), kind: 'boolean', description: images ? 'Texto e imagens' : 'Somente texto' }));
+].map(([id,label,images]) => ({ key: String(id), label: String(label), kind: 'boolean', switches: [
+  { key: images ? `${id}:text` : String(id), label: 'texto', icon: MessageSquare },
+  ...(images ? [{ key: `${id}:image`, label: 'imagens', icon: Image }] : []),
+] }));
 
 // Chaves = nomes dos módulos no bot. A Base não aparece: é ela que mantém o /setup, então não desliga.
 export const moduleFields: ConfigField[] = [

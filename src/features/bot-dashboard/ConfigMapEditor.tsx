@@ -1,4 +1,5 @@
 import { useId, useState, type FormEvent } from 'react';
+import type { LucideIcon } from 'lucide-react';
 import { SelectField, type SelectOption } from './SelectField';
 import type { RoleOption } from './types';
 
@@ -11,6 +12,8 @@ export type ConfigField = {
   min?: number;
   max?: number;
   maxLength?: number;
+  /** Vários botões no mesmo cartão, cada um com sua chave; a chave do campo não é salva. */
+  switches?: Array<{ key: string; label: string; icon: LucideIcon }>;
 };
 
 // O bot guarda listas como texto separado por vírgula; na tela é um item por linha.
@@ -38,7 +41,7 @@ export function ConfigMapEditor({ title, description, column, values, fields, ch
   const submit = async (event: FormEvent) => {
     event.preventDefault(); setSaving(true); setMessage('');
     // Só os campos deste editor saem do rascunho: outro editor da mesma página pode ter salvado os demais.
-    const own = Object.fromEntries(fields.map(({ key, kind }) => [key, kind === 'string[]' && draft[key] !== undefined ? cleanList(draft[key]) : draft[key]]));
+    const own = Object.fromEntries(fields.flatMap((field) => field.switches?.map(({ key }) => ({ ...field, key })) ?? [field]).map(({ key, kind }) => [key, kind === 'string[]' && draft[key] !== undefined ? cleanList(draft[key]) : draft[key]]));
     try { await onSave(column, { ...values, ...own }); setMessage('Alterações salvas.'); }
     catch (error) { setMessage(error instanceof Error ? error.message : 'Não foi possível salvar.'); }
     finally { setSaving(false); }
@@ -50,6 +53,13 @@ export function ConfigMapEditor({ title, description, column, values, fields, ch
       <div className="bd-editor-grid">{fields.map((field) => {
         const id = `${column}-${field.key}`;
         const value = draft[field.key];
+        if (field.switches) return <div className="bd-toggle bd-toggle--multi" key={field.key}>
+          <span><strong>{field.label}</strong></span>
+          <div className="bd-switches">{field.switches.map(({ key, label, icon: Icon }) => <label key={key} title={label}>
+            <Icon aria-hidden />
+            <input type="checkbox" aria-label={`${field.label}: ${label}`} checked={Boolean(draft[key])} disabled={disabled || saving} onChange={(event) => setValue(key, event.target.checked)} />
+          </label>)}</div>
+        </div>;
         if (field.kind === 'boolean') return <label className="bd-toggle" key={field.key} htmlFor={id}>
           <span><strong>{field.label}</strong>{field.description && <small>{field.description}</small>}</span>
           <input id={id} type="checkbox" checked={Boolean(value)} disabled={disabled || saving} onChange={(event) => setValue(field.key, event.target.checked)} />

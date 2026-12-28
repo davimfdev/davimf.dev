@@ -10,7 +10,7 @@ describe('config field definitions', () => {
     expect(settingFields).toHaveLength(5);
   });
   it('only offers AutoMod fields the server accepts', () => {
-    expect(contentFields.map((f) => f.key)).toEqual(CONTENT_CATEGORIES);
+    expect(contentFields.flatMap((f) => f.switches?.map((s) => s.key)).sort()).toEqual([...CONTENT_CATEGORIES].sort());
     expect(automodToggleFields.every((f) => CONFIG_RULES.toggles[f.key])).toBe(true);
     for (const f of automodSettingFields) expect(CONFIG_RULES.settings[f.key]).toMatchObject({ ...(f.min && { min: f.min, max: f.max }), ...(f.maxLength && { maxLength: f.maxLength }) });
   });

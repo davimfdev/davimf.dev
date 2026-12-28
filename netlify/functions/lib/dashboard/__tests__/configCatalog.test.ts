@@ -16,9 +16,9 @@ describe('dashboard config catalog', () => {
   });
 
   it('takes lists only as comma-separated text, the format the bot reads', () => {
-    expect(validateMapPatch('settings', { 'sec:automod-keywords': 'a,b', 'sec:automod-content': 'sexual,violence/graphic' })).toEqual({ ok: true });
+    expect(validateMapPatch('settings', { 'sec:automod-keywords': 'a,b', 'sec:automod-content': 'hate,sexual:image' })).toEqual({ ok: true });
     expect(validateMapPatch('settings', { 'sec:automod-keywords': ['a', 'b'] })).toMatchObject({ code: 'INVALID_TYPE' });
-    expect(validateMapPatch('settings', { 'sec:automod-content': 'sexual,outra' })).toMatchObject({ code: 'INVALID_ENUM' });
+    expect(validateMapPatch('settings', { 'sec:automod-content': 'sexual:image,hate:image' })).toMatchObject({ code: 'INVALID_ENUM' });
     expect(validateMapPatch('settings', { 'sec:automod-keywords': 'a'.repeat(501) })).toMatchObject({ code: 'TOO_LONG' });
   });
 

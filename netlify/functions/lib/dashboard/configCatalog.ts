@@ -17,10 +17,11 @@ const boolean: ConfigRule = { value: 'boolean' };
 const string: ConfigRule = { value: 'string' };
 const nonNegative: ConfigRule = { value: 'number', min: 0 };
 
-/** Categorias da Moderation API que o bot conhece (ContentCategory no bot). */
+/** Categorias da Moderation API que o bot conhece (ContentCategory no bot); com sufixo onde texto e imagem são separados. */
 export const CONTENT_CATEGORIES = [
-  'harassment', 'harassment/threatening', 'hate', 'hate/threatening', 'illicit', 'illicit/violent', 'self-harm',
-  'self-harm/intent', 'self-harm/instructions', 'sexual', 'sexual/minors', 'violence', 'violence/graphic',
+  'harassment', 'harassment/threatening', 'hate', 'hate/threatening', 'illicit', 'illicit/violent', 'self-harm:text',
+  'self-harm/intent:text', 'self-harm/instructions:text', 'sexual:text', 'sexual/minors', 'violence:text', 'violence/graphic:text',
+  'self-harm:image', 'self-harm/intent:image', 'self-harm/instructions:image', 'sexual:image', 'violence:image', 'violence/graphic:image',
 ];
 
 // Listas são texto separado por vírgula: o bot lê settings como texto, e um array o impede de ler a config inteira.

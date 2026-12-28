@@ -67,9 +67,10 @@ describe('dashboard sections', () => {
     save('Limites e palavras');
     await waitFor(() => expect(saveMap).toHaveBeenLastCalledWith('settings', expect.objectContaining({ 'sec:automod-keywords': 'foo,bar', 'sec:automod-content': 'sexual', 'eco:daily': 5 })));
 
-    fireEvent.click(screen.getByLabelText(/^Violência explícita/));
+    // 'sexual' sozinho é o formato antigo: vale para texto e imagem.
+    fireEvent.click(screen.getByLabelText('Conteúdo sexual: texto'));
     save('Verificação de conteúdo (IA)');
-    await waitFor(() => expect(saveMap).toHaveBeenLastCalledWith('settings', { 'eco:daily': 5, 'sec:automod-content': 'sexual,violence/graphic' }));
+    await waitFor(() => expect(saveMap).toHaveBeenLastCalledWith('settings', { 'eco:daily': 5, 'sec:automod-content': 'sexual:image' }));
   });
   it('ModulesSection hides the module switches from the guild owner', () => {
     renderSection(<ModulesSection />);

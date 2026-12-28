@@ -1,11 +1,14 @@
 import type { Handler } from '@netlify/functions';
 import { botSql } from './lib/botDb';
+import { allowedOrigin } from './lib/cors';
 import { configuredSupportIds } from './lib/dashboard/guildAccess';
 import { getVisibleGuilds } from './lib/dashboard/guilds';
 import { requireDashboardSession } from './lib/dashboard/session';
 
+/** GET lista os servidores; POST pede a cada bot deles que se sincronize agora. */
 export const handler: Handler = async (event) => {
-  if (event.httpMethod !== 'GET') return { statusCode: 405, body: 'Method Not Allowed' };
+  if (!['GET', 'POST'].includes(event.httpMethod)) return { statusCode: 405, body: 'Method Not Allowed' };
+  if (event.httpMethod === 'POST' && !allowedOrigin(event)) return { statusCode: 403, body: JSON.stringify({ error: { code: 'BAD_ORIGIN', message: 'Origin not allowed.' } }) };
   const session = await requireDashboardSession(event);
   if (!session.ok) return { statusCode: 401, body: JSON.stringify({ error: { code: session.code, message: 'Unauthorized' } }) };
   const guilds = await getVisibleGuilds(session.session, {
@@ -42,5 +45,10 @@ export const handler: Handler = async (event) => {
       return matches.filter((id): id is string => Boolean(id));
     },
   });
+  if (event.httpMethod === 'POST') {
+    await botSql`
+      UPDATE bot_instances SET sync_requested_at = now()
+       WHERE id IN (SELECT bot_instance_id FROM bot_guilds WHERE guild_id = ANY(${guilds.map((guild) => guild.id)}))`;
+  }
   return { statusCode: 200, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(guilds) };
 };

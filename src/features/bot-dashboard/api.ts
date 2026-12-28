@@ -41,6 +41,7 @@ export type GuildConfigResponse = {
 export const dashboardApi = {
   session: () => request<DashboardSession>('/api/dashboard-session'),
   guilds: () => request<DashboardGuild[]>('/api/bot-guilds'),
+  syncGuilds: () => request<DashboardGuild[]>('/api/bot-guilds', { method: 'POST' }),
   config: (guildId: string, signal?: AbortSignal) => request<GuildConfigResponse>(`/api/bot-config-get?guildId=${encodeURIComponent(guildId)}`, { signal }),
   patch: (guildId: string, column: string, set: Record<string, unknown>, remove: string[] = []) => request<{ ok: true }>('/api/bot-config-patch', {
     method: 'PATCH', body: JSON.stringify({ guildId, column, set, remove }),

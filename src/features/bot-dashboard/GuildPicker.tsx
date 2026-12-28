@@ -12,7 +12,7 @@ const accessLabels: Record<AccessLevel, string> = {
 
 function isRecentlySeen(value?: string) {
   if (!value) return false;
-  return Date.now() - new Date(value).getTime() < 15 * 60_000;
+  return Date.now() - new Date(value).getTime() < 3 * 60_000;
 }
 
 export function GuildPicker({ guilds }: { guilds: DashboardGuild[] }) {

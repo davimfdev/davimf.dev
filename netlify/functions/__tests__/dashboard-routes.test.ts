@@ -15,6 +15,12 @@ describe('dashboard route guards', () => {
     expect(response.statusCode).toBe(401);
   });
 
+  it('rejects a sync request from an invalid origin', async () => {
+    const response = await guilds({ httpMethod: 'POST', headers: { origin: 'https://evil.example' } } as never, {} as never);
+    if (!response) throw new Error('Expected response');
+    expect(response.statusCode).toBe(403);
+  });
+
   it('requires a dashboard session for config reads', async () => {
     const response = await getConfig({ httpMethod: 'GET', headers: {}, queryStringParameters: { guildId: 'g1' } } as never, {} as never);
     if (!response) throw new Error('Expected response');

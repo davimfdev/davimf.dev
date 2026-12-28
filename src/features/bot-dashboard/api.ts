@@ -54,6 +54,11 @@ export const dashboardApi = {
   removeHostedBot: (botUserId: string) => request<{ ok: true }>('/api/bot-hosted', {
     method: 'DELETE', body: JSON.stringify({ botUserId }),
   }),
+  createSupportRequest: (guildId: string, kind: 'invite' | 'access') => request<{ id: string }>('/api/bot-support', {
+    method: 'POST', body: JSON.stringify({ guildId, kind }),
+  }),
+  supportRequest: (guildId: string, id: string) => request<{ status: 'pending' | 'running' | 'done' | 'failed'; result: string | null; expiresAt: string | null }>(
+    `/api/bot-support?guildId=${encodeURIComponent(guildId)}&id=${encodeURIComponent(id)}`),
   collection: (guildId: string, collection: string, method: 'POST' | 'PATCH' | 'DELETE', data: Record<string, unknown> = {}, resourceId?: string) =>
     request<Record<string, unknown>>('/api/bot-config-collection', {
       method, body: JSON.stringify({ guildId, collection, resourceId, data }),

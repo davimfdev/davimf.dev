@@ -88,6 +88,13 @@ describe('dashboard sections', () => {
     expect(await screen.findByText('Alterações salvas.')).toBeTruthy();
     expect(ctx.saveModules).toHaveBeenCalledWith(['Tickets', 'Facs']);
   });
+  it('OverviewSection offers the support access only to the global support', () => {
+    renderSection(<OverviewSection />);
+    expect(screen.queryByText('Liberar meu acesso')).toBeNull();
+    cleanup();
+    renderSection(<OverviewSection />, { ...ctx, data: { ...data, guild: { ...data.guild, accessLevel: 'support' } } });
+    expect(screen.getByText('Liberar meu acesso')).toBeTruthy();
+  });
   it('OverviewSection renders the overview heading', () => {
     renderSection(<OverviewSection />);
     expect(screen.getByRole('heading', { name: 'Visão geral' })).toBeTruthy();

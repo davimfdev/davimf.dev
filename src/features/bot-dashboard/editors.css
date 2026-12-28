@@ -39,6 +39,15 @@
 .bd-switches label { display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
 .bd-switches svg { width: 17px; height: 17px; color: var(--bd-muted); }
 
+/* ---------- Suporte ---------- */
+.bd-support { margin-top: 26px; }
+.bd-support-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 22px; }
+.bd-support-actions .bd-button { padding: 0 16px; }
+.bd-support-actions .bd-button:disabled { opacity: 0.55; cursor: not-allowed; }
+.bd-support-actions > span { flex-basis: 100%; color: var(--bd-muted); font-size: 0.82rem; overflow-wrap: anywhere; }
+.bd-support-actions > span:empty { display: none; }
+.bd-support-actions a { color: var(--bd-accent); text-decoration: underline; }
+
 /* ---------- Footer + buttons ---------- */
 .bd-editor footer { display: flex; align-items: center; justify-content: flex-end; gap: 16px; margin-top: 22px; }
 .bd-editor footer [role=status] { margin-right: auto; color: var(--bd-muted); font-size: 0.82rem; font-weight: 600; }

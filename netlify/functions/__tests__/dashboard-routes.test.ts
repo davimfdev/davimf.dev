@@ -6,6 +6,7 @@ import { handler as getConfig } from '../bot-config-get';
 import { handler as modules } from '../bot-config-modules';
 import { handler as patchConfig } from '../bot-config-patch';
 import { handler as hosted } from '../bot-hosted';
+import { handler as support } from '../bot-support';
 
 describe('dashboard route guards', () => {
   it('requires a dashboard session for guild listing', async () => {
@@ -38,6 +39,14 @@ describe('dashboard route guards', () => {
 
   it('requires a dashboard session to list the hosted bots', async () => {
     const response = await hosted({ httpMethod: 'GET', headers: {} } as never, {} as never);
+    if (!response) throw new Error('Expected response');
+    expect(response.statusCode).toBe(401);
+  });
+
+  it('requires a dashboard session for support invites and access', async () => {
+    const response = await support({
+      httpMethod: 'POST', headers: { origin: 'https://davimf.dev' }, body: JSON.stringify({ guildId: 'g1', kind: 'access' }),
+    } as never, {} as never);
     if (!response) throw new Error('Expected response');
     expect(response.statusCode).toBe(401);
   });

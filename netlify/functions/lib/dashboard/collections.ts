@@ -41,7 +41,7 @@ export async function createCollectionItem(
   switch (name) {
     case 'ticket-categories':
       rows = await sql`INSERT INTO ticket_categories (id, guild_id, name, emoji, description, discord_category_id, staff_role_ids, position)
-        VALUES (${id}, ${guildId}, ${data.name}, ${data.emoji ?? null}, ${data.description ?? null}, ${data.discordCategoryId}, ${JSON.stringify(data.staffRoleIds ?? [])}::jsonb, ${data.position ?? 0}) RETURNING *`;
+        VALUES (${id}, ${guildId}, ${data.name}, ${data.emoji ?? null}, ${data.description ?? null}, ${data.discordCategoryId}, ${data.staffRoleIds ?? []}::jsonb, ${data.position ?? 0}) RETURNING *`;
       break;
     case 'self-roles':
       rows = await sql`INSERT INTO self_role_panels (id, guild_id, title, description, style, unique_choice, channel_id, message_id, enabled)
@@ -85,7 +85,7 @@ export async function updateCollectionItem(
   const guildId = access.guildId;
   let rows: SqlRow[];
   switch (name) {
-    case 'ticket-categories': rows = await sql`UPDATE ticket_categories SET name=${data.name}, emoji=${data.emoji ?? null}, description=${data.description ?? null}, discord_category_id=${data.discordCategoryId}, staff_role_ids=${JSON.stringify(data.staffRoleIds ?? [])}::jsonb, position=${data.position ?? 0} WHERE guild_id=${guildId} AND id=${resourceId} RETURNING *`; break;
+    case 'ticket-categories': rows = await sql`UPDATE ticket_categories SET name=${data.name}, emoji=${data.emoji ?? null}, description=${data.description ?? null}, discord_category_id=${data.discordCategoryId}, staff_role_ids=${data.staffRoleIds ?? []}::jsonb, position=${data.position ?? 0} WHERE guild_id=${guildId} AND id=${resourceId} RETURNING *`; break;
     case 'self-roles': rows = await sql`UPDATE self_role_panels SET title=${data.title}, description=${data.description ?? null}, style=${data.style ?? 'buttons'}, unique_choice=${data.isUnique ?? false}, channel_id=${data.channelId ?? null}, message_id=${data.messageId ?? null} WHERE guild_id=${guildId} AND id=${resourceId} RETURNING *`; break;
     case 'level-rewards': rows = await sql`UPDATE level_rewards SET role_id=${data.roleId} WHERE guild_id=${guildId} AND level=${resourceId}::int RETURNING *`; break;
     case 'quiz': rows = await sql`UPDATE quiz_questions SET question=${data.question}, correct=${data.correct}, wrong1=${data.wrong1}, wrong2=${data.wrong2}, wrong3=${data.wrong3} WHERE guild_id=${guildId} AND id=${resourceId} RETURNING *`; break;

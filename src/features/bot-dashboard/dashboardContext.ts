@@ -13,6 +13,7 @@ export type DashboardContext = {
   accessMap: DashboardAccessMap;
   setAccessMap: (next: DashboardAccessMap) => void;
   saveMap: (column: 'channels' | 'roles' | 'toggles' | 'settings', values: Record<string, unknown>) => Promise<void>;
+  saveModules: (disabled: string[]) => Promise<void>;
   mutateCollection: (collection: string, method: 'POST' | 'PATCH' | 'DELETE', payload: Record<string, unknown>, resourceId?: string) => Promise<void>;
 };
 

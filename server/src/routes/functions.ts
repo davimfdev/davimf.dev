@@ -30,6 +30,7 @@ export const NETLIFY_STYLE_ROUTES: NetlifyStyleRoute[] = [
   { name: 'bot-config-access', paths: ['/api/bot-config-access'], load: () => import('../../../netlify/functions/bot-config-access') },
   { name: 'bot-config-collection', paths: ['/api/bot-config-collection'], load: () => import('../../../netlify/functions/bot-config-collection') },
   { name: 'bot-config-get', paths: ['/api/bot-config-get'], load: () => import('../../../netlify/functions/bot-config-get') },
+  { name: 'bot-config-modules', paths: ['/api/bot-config-modules'], load: () => import('../../../netlify/functions/bot-config-modules') },
   { name: 'bot-config-patch', paths: ['/api/bot-config-patch'], load: () => import('../../../netlify/functions/bot-config-patch') },
   { name: 'bot-guilds', paths: ['/api/bot-guilds'], load: () => import('../../../netlify/functions/bot-guilds') },
   { name: 'bot-guilds-list', paths: ['/api/bot-guilds-list'], load: () => import('../../../netlify/functions/bot-guilds-list') },

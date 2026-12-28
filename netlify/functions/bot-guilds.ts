@@ -23,7 +23,7 @@ export const handler: Handler = async (event) => {
     },
     listDirectDelegations: async (userId) => (await botSql`
       SELECT guild_id FROM guild_config
-       WHERE coalesce(dashboard_access->'users', '[]'::jsonb) @> ${JSON.stringify([userId])}::jsonb`).map((row) => String(row.guild_id)),
+       WHERE coalesce(dashboard_access->'users', '[]'::jsonb) @> ${[userId]}::jsonb`).map((row) => String(row.guild_id)),
     listRoleDelegations: async (current, botGuilds) => {
       if (!current.scopes.includes('guilds.members.read')) return [];
       const configured = await botSql`

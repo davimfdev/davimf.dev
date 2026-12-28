@@ -54,9 +54,8 @@ export async function updateDashboardAccess(access: GuildAccess, input: AccessIn
     roles: Array.isArray(current.roles) ? current.roles.map(String).sort() : [],
   };
   const after = { users, roles };
-  const json = JSON.stringify({ users, roles });
   await deps.sql`INSERT INTO guild_config (guild_id, dashboard_access, updated_by, updated_at)
-    VALUES (${access.guildId}, ${json}::jsonb, ${access.userId}, now())
-    ON CONFLICT (guild_id) DO UPDATE SET dashboard_access=${json}::jsonb, updated_by=${access.userId}, updated_at=now()`;
+    VALUES (${access.guildId}, ${after}::jsonb, ${access.userId}, now())
+    ON CONFLICT (guild_id) DO UPDATE SET dashboard_access=${after}::jsonb, updated_by=${access.userId}, updated_at=now()`;
   await deps.audit({ actorUserId: access.userId, accessLevel: access.accessLevel, targetGuildId: access.guildId, method: 'PATCH', route: '/api/bot-config-access', operation: 'update-access', resourceType: 'dashboard_access', changeSummary: { before, after }, result: 'success' });
 }

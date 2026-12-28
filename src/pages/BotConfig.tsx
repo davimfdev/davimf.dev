@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { dashboardApi, DashboardApiError, type GuildConfigResponse } from '../features/bot-dashboard/api';
 import { DashboardShell } from '../features/bot-dashboard/DashboardShell';
-import { mergeConfigColumn, collectionKeyFor, applyCollectionMutation } from '../features/bot-dashboard/optimistic';
+import { configDiff, mergeConfigColumn, collectionKeyFor, applyCollectionMutation } from '../features/bot-dashboard/optimistic';
 import type { DashboardAccessMap, DashboardContext } from '../features/bot-dashboard/dashboardContext';
 import type { RoleOption } from '../features/bot-dashboard/types';
 import '../features/bot-dashboard/editors.css';
@@ -61,8 +61,14 @@ export default function BotConfig() {
   }, []);
 
   const saveMap = useCallback(async (column: 'channels' | 'roles' | 'toggles' | 'settings', values: Record<string, unknown>) => {
-    await dashboardApi.patch(guildId, column, values);
+    const { set, remove } = configDiff((data?.config[column] ?? {}) as Record<string, unknown>, values);
+    await dashboardApi.patch(guildId, column, set, remove);
     setData((prev) => (prev ? mergeConfigColumn(prev, column, values) : prev));
+  }, [guildId, data]);
+
+  const saveModules = useCallback(async (disabled: string[]) => {
+    await dashboardApi.updateModules(guildId, disabled);
+    setData((prev) => (prev ? mergeConfigColumn(prev, 'disabled_modules', disabled) : prev));
   }, [guildId]);
 
   const mutateCollection = useCallback(async (collection: string, method: 'POST' | 'PATCH' | 'DELETE', payload: Record<string, unknown>, resourceId?: string) => {
@@ -80,8 +86,8 @@ export default function BotConfig() {
     })).filter((item) => item.id);
     const channels = data.channels.map((item) => ({ id: String(item.channel_id ?? item.channelId ?? ''), name: String(item.name ?? item.channel_name ?? 'Canal') })).filter((item) => item.id);
     const configMap = (key: string) => (data.config[key] && typeof data.config[key] === 'object' ? data.config[key] as Record<string, unknown> : {});
-    return { guildId, data, configMap, channels, roles, accessMap, setAccessMap, saveMap, mutateCollection };
-  }, [guildId, data, accessMap, saveMap, mutateCollection]);
+    return { guildId, data, configMap, channels, roles, accessMap, setAccessMap, saveMap, saveModules, mutateCollection };
+  }, [guildId, data, accessMap, saveMap, saveModules, mutateCollection]);
 
   if (loading) return <div className="bd-full-loading"><span /><p>Preparando configuração do servidor…</p></div>;
   if (error || !data || !ctx) return <div className="bd-full-error"><AlertTriangle /><h1>Configuração indisponível</h1><p>{error?.message ?? 'O servidor não retornou dados válidos.'}</p><button className="bd-button bd-button--quiet" onClick={() => void load()}><RefreshCw /> Tentar novamente</button></div>;

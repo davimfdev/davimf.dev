@@ -3,6 +3,7 @@ import { handler as guilds } from '../bot-guilds';
 import { handler as access } from '../bot-config-access';
 import { handler as collection } from '../bot-config-collection';
 import { handler as getConfig } from '../bot-config-get';
+import { handler as modules } from '../bot-config-modules';
 import { handler as patchConfig } from '../bot-config-patch';
 
 describe('dashboard route guards', () => {
@@ -24,6 +25,14 @@ describe('dashboard route guards', () => {
     } as never, {} as never);
     if (!response) throw new Error('Expected response');
     expect(response.statusCode).toBe(403);
+  });
+
+  it('requires a dashboard session for module switches', async () => {
+    const response = await modules({
+      httpMethod: 'PATCH', headers: { origin: 'https://davimf.dev' }, body: JSON.stringify({ guildId: 'g1', disabled: ['Facs'] }),
+    } as never, {} as never);
+    if (!response) throw new Error('Expected response');
+    expect(response.statusCode).toBe(401);
   });
 
   it('requires a dashboard session for access reads', async () => {

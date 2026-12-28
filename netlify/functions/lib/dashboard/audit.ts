@@ -27,7 +27,7 @@ export function sanitizeAuditValue(value: unknown): unknown {
 }
 
 export async function writeAudit(entry: AuditEntry, sql: DashboardSql = botSql): Promise<void> {
-  const summary = JSON.stringify(sanitizeAuditValue(entry.changeSummary));
+  const summary = sanitizeAuditValue(entry.changeSummary);
   await sql`
     INSERT INTO dashboard_config_audit (
       actor_user_id, access_level, target_guild_id, method, route, operation,

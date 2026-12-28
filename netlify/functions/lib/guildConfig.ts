@@ -49,33 +49,33 @@ export async function getGuildConfigRow(guildId: string, sql = botSql) {
 export async function patchMap(
   guildId: string, column: MapColumn, patch: Record<string, unknown>, updatedBy: string, sql = botSql,
 ) {
+  // Objeto cru: o postgres.js já serializa para jsonb (JSON.stringify antes corromperia o merge).
   const clean = sanitizePatch(column, patch);
-  const json = JSON.stringify(clean);
   // Coluna é estática por ramo (tagged templates não parametrizam identificadores).
   switch (column) {
     case 'channels':
       return sql`INSERT INTO guild_config (guild_id, channels, updated_by, updated_at)
-                 VALUES (${guildId}, ${json}::jsonb, ${updatedBy}, now())
+                 VALUES (${guildId}, ${clean}::jsonb, ${updatedBy}, now())
                  ON CONFLICT (guild_id) DO UPDATE SET
-                   channels = coalesce(guild_config.channels,'{}'::jsonb) || ${json}::jsonb,
+                   channels = coalesce(guild_config.channels,'{}'::jsonb) || ${clean}::jsonb,
                    updated_by = ${updatedBy}, updated_at = now()`;
     case 'roles':
       return sql`INSERT INTO guild_config (guild_id, roles, updated_by, updated_at)
-                 VALUES (${guildId}, ${json}::jsonb, ${updatedBy}, now())
+                 VALUES (${guildId}, ${clean}::jsonb, ${updatedBy}, now())
                  ON CONFLICT (guild_id) DO UPDATE SET
-                   roles = coalesce(guild_config.roles,'{}'::jsonb) || ${json}::jsonb,
+                   roles = coalesce(guild_config.roles,'{}'::jsonb) || ${clean}::jsonb,
                    updated_by = ${updatedBy}, updated_at = now()`;
     case 'toggles':
       return sql`INSERT INTO guild_config (guild_id, toggles, updated_by, updated_at)
-                 VALUES (${guildId}, ${json}::jsonb, ${updatedBy}, now())
+                 VALUES (${guildId}, ${clean}::jsonb, ${updatedBy}, now())
                  ON CONFLICT (guild_id) DO UPDATE SET
-                   toggles = coalesce(guild_config.toggles,'{}'::jsonb) || ${json}::jsonb,
+                   toggles = coalesce(guild_config.toggles,'{}'::jsonb) || ${clean}::jsonb,
                    updated_by = ${updatedBy}, updated_at = now()`;
     case 'settings':
       return sql`INSERT INTO guild_config (guild_id, settings, updated_by, updated_at)
-                 VALUES (${guildId}, ${json}::jsonb, ${updatedBy}, now())
+                 VALUES (${guildId}, ${clean}::jsonb, ${updatedBy}, now())
                  ON CONFLICT (guild_id) DO UPDATE SET
-                   settings = coalesce(guild_config.settings,'{}'::jsonb) || ${json}::jsonb,
+                   settings = coalesce(guild_config.settings,'{}'::jsonb) || ${clean}::jsonb,
                    updated_by = ${updatedBy}, updated_at = now()`;
   }
 }

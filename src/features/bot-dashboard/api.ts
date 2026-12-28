@@ -37,6 +37,9 @@ export const dashboardApi = {
   updateAccess: (guildId: string, users: string[], roles: string[]) => request<{ ok: true }>('/api/bot-config-access', {
     method: 'PATCH', body: JSON.stringify({ guildId, users, roles }),
   }),
+  updateModules: (guildId: string, disabled: string[]) => request<{ ok: true }>('/api/bot-config-modules', {
+    method: 'PATCH', body: JSON.stringify({ guildId, disabled }),
+  }),
   collection: (guildId: string, collection: string, method: 'POST' | 'PATCH' | 'DELETE', data: Record<string, unknown> = {}, resourceId?: string) =>
     request<Record<string, unknown>>('/api/bot-config-collection', {
       method, body: JSON.stringify({ guildId, collection, resourceId, data }),

@@ -12,6 +12,13 @@ export const toggleFields: ConfigField[] = [
   ['mod:dm-on-action','Avisar ações por DM'],['sec:automod','Automod'],['sec:verify','Verificação'],['sec:antiraid','Antiraid'],['sec:antinuke','Antinuke'],['welcome:enabled','Boas-vindas'],['level:enabled','Níveis'],['eco:enabled','Economia'],['event:enabled','Eventos'],
 ].map(([key,label]) => ({ key, label, kind: 'boolean' }));
 
+// Chaves = nomes dos módulos no bot. A Base não aparece: é ela que mantém o /setup, então não desliga.
+export const moduleFields: ConfigField[] = [
+  { key: 'Tickets', label: 'Tickets', kind: 'boolean', description: 'Painel e atendimento. Tickets abertos param de responder até religar.' },
+  { key: 'Sales', label: 'Vendas', kind: 'boolean', description: 'Pix, tabela de produtos e orçamentos.' },
+  { key: 'Facs', label: 'Facs', kind: 'boolean', description: 'Hierarquia, punições, farm, recrutamento, financeiro e ações.' },
+];
+
 export const settingFields: ConfigField[] = [
   { key: 'mod:warn-ttl-days', label: 'Validade de avisos (dias)', kind: 'number' },
   { key: 'sec:automod-mention-limit', label: 'Limite de menções', kind: 'number' },

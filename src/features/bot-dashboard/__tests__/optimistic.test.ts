@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mergeConfigColumn, collectionKeyFor, applyCollectionMutation } from '../optimistic';
+import { configDiff, mergeConfigColumn, collectionKeyFor, applyCollectionMutation } from '../optimistic';
 import type { GuildConfigResponse } from '../api';
 
 describe('mergeConfigColumn', () => {
@@ -9,6 +9,16 @@ describe('mergeConfigColumn', () => {
     expect(next.config.channels).toEqual({ a: '9' });
     expect(next.config.roles).toEqual({ b: '2' });
     expect(next).not.toBe(data);
+  });
+});
+
+describe('configDiff', () => {
+  it('sends only changed fields, leaving out keys and formats the site does not know', () => {
+    const before = { 'log-vip': '1', 'eco:daily': '300', 'level:notify': 'dm', list: ['a'] };
+    expect(configDiff(before, { ...before, list: ['a'], 'mod:warn-ttl-days': 5 })).toEqual({ set: { 'mod:warn-ttl-days': 5 }, remove: [] });
+  });
+  it('removes a field that was cleared', () => {
+    expect(configDiff({ staff: '1' }, { staff: '' })).toEqual({ set: {}, remove: ['staff'] });
   });
 });
 

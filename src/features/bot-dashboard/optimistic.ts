@@ -3,9 +3,18 @@ import type { GuildConfigResponse } from './api';
 export function mergeConfigColumn(
   data: GuildConfigResponse,
   column: string,
-  values: Record<string, unknown>,
+  values: Record<string, unknown> | string[],
 ): GuildConfigResponse {
   return { ...data, config: { ...data.config, [column]: values } };
+}
+
+/** Só o que mudou: o servidor recusa o envio inteiro se vier uma chave do bot que o site não conhece. */
+export function configDiff(before: Record<string, unknown>, after: Record<string, unknown>) {
+  const changed = Object.entries(after).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(before[key]));
+  return {
+    set: Object.fromEntries(changed.filter(([, value]) => value !== '')),
+    remove: changed.filter(([, value]) => value === '').map(([key]) => key),
+  };
 }
 
 const COLLECTION_KEYS: Record<string, string> = {

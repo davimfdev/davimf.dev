@@ -88,29 +88,30 @@ export async function patchGuildConfig(
   }
   const deps = injected ?? defaults();
   await validateResources(access, patch, deps);
-  const setJson = JSON.stringify(patch.set);
-  const remove = patch.remove;
+  // Objeto cru: o postgres.js já serializa para jsonb. Com JSON.stringify antes, o merge (||) vira um
+  // array de strings e o bot não consegue mais ler a config do servidor.
+  const { set, remove } = patch;
   const { guildId, userId } = access;
   switch (patch.column) {
     case 'channels':
       await deps.sql`INSERT INTO guild_config (guild_id, channels, updated_by, updated_at)
-        VALUES (${guildId}, ${setJson}::jsonb, ${userId}, now())
-        ON CONFLICT (guild_id) DO UPDATE SET channels = (coalesce(guild_config.channels, '{}'::jsonb) || ${setJson}::jsonb) - ${remove}, updated_by = ${userId}, updated_at = now()`;
+        VALUES (${guildId}, ${set}::jsonb, ${userId}, now())
+        ON CONFLICT (guild_id) DO UPDATE SET channels = (coalesce(guild_config.channels, '{}'::jsonb) || ${set}::jsonb) - ${remove}::text[], updated_by = ${userId}, updated_at = now()`;
       break;
     case 'roles':
       await deps.sql`INSERT INTO guild_config (guild_id, roles, updated_by, updated_at)
-        VALUES (${guildId}, ${setJson}::jsonb, ${userId}, now())
-        ON CONFLICT (guild_id) DO UPDATE SET roles = (coalesce(guild_config.roles, '{}'::jsonb) || ${setJson}::jsonb) - ${remove}, updated_by = ${userId}, updated_at = now()`;
+        VALUES (${guildId}, ${set}::jsonb, ${userId}, now())
+        ON CONFLICT (guild_id) DO UPDATE SET roles = (coalesce(guild_config.roles, '{}'::jsonb) || ${set}::jsonb) - ${remove}::text[], updated_by = ${userId}, updated_at = now()`;
       break;
     case 'toggles':
       await deps.sql`INSERT INTO guild_config (guild_id, toggles, updated_by, updated_at)
-        VALUES (${guildId}, ${setJson}::jsonb, ${userId}, now())
-        ON CONFLICT (guild_id) DO UPDATE SET toggles = (coalesce(guild_config.toggles, '{}'::jsonb) || ${setJson}::jsonb) - ${remove}, updated_by = ${userId}, updated_at = now()`;
+        VALUES (${guildId}, ${set}::jsonb, ${userId}, now())
+        ON CONFLICT (guild_id) DO UPDATE SET toggles = (coalesce(guild_config.toggles, '{}'::jsonb) || ${set}::jsonb) - ${remove}::text[], updated_by = ${userId}, updated_at = now()`;
       break;
     case 'settings':
       await deps.sql`INSERT INTO guild_config (guild_id, settings, updated_by, updated_at)
-        VALUES (${guildId}, ${setJson}::jsonb, ${userId}, now())
-        ON CONFLICT (guild_id) DO UPDATE SET settings = (coalesce(guild_config.settings, '{}'::jsonb) || ${setJson}::jsonb) - ${remove}, updated_by = ${userId}, updated_at = now()`;
+        VALUES (${guildId}, ${set}::jsonb, ${userId}, now())
+        ON CONFLICT (guild_id) DO UPDATE SET settings = (coalesce(guild_config.settings, '{}'::jsonb) || ${set}::jsonb) - ${remove}::text[], updated_by = ${userId}, updated_at = now()`;
       break;
   }
   await deps.audit({

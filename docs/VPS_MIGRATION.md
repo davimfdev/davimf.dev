@@ -182,6 +182,7 @@ endpoint, não o servidor inteiro.
 | `bot-guilds-list` | `/api/bot-guilds-list` | GET | discord | `BOT_CONFIG_DATABASE_URL` | |
 | `bot-config-get` | `/api/bot-config-get` | GET | cookie | `BOT_CONFIG_DATABASE_URL` | |
 | `bot-config-patch` | `/api/bot-config-patch` | PATCH | cookie | `BOT_CONFIG_DATABASE_URL` | Checa `Origin`/`Referer` contra allowlist antes da auth |
+| `bot-config-modules` | `/api/bot-config-modules` | PATCH | cookie, só suporte | `BOT_CONFIG_DATABASE_URL` | idem |
 | `bot-config-access` | `/api/bot-config-access` | GET, PATCH | cookie | `BOT_CONFIG_DATABASE_URL` | idem |
 | `bot-config-collection` | `/api/bot-config-collection` | GET, POST, PATCH, DELETE | cookie | `BOT_CONFIG_DATABASE_URL` | idem |
 | `guild-config-get` | `/api/guild-config-get` | GET | discord | `BOT_CONFIG_DATABASE_URL` | rota legada (owner-first) |

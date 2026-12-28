@@ -1,11 +1,11 @@
 import { botSql, type DashboardSql } from '../botDb';
 import { writeAudit, type AuditEntry } from './audit';
 import { CONFIG_RULES, type MapColumn, validateMapPatch } from './configCatalog';
-import { classifySnapshotAge, validateChannel, validateRole, type ChannelSnapshot, type RoleSnapshot } from './snapshots';
+import { validateChannel, validateRole, type ChannelSnapshot, type RoleSnapshot } from './snapshots';
 import type { GuildAccess } from './types';
 
 export class DashboardConfigError extends Error {
-  constructor(public status: 409 | 422, public code: string, public field?: string) {
+  constructor(public status: 422, public code: string, public field?: string) {
     super(code);
   }
 }
@@ -20,7 +20,6 @@ type PatchDeps = {
   sql: DashboardSql;
   getChannel: (guildId: string, channelId: string) => Promise<ChannelSnapshot | undefined>;
   getRole: (guildId: string, roleId: string) => Promise<RoleSnapshot | undefined>;
-  getSnapshotUpdatedAt: (guildId: string) => Promise<Date | null>;
   audit: (entry: AuditEntry) => Promise<void>;
 };
 
@@ -42,14 +41,6 @@ function defaults(sql: DashboardSql = botSql): PatchDeps {
          WHERE guild_id = ${guildId} AND role_id = ${roleId}`;
       return rows[0] ? { roleId: String(rows[0].role_id), botCanAssign: Boolean(rows[0].bot_can_assign) } : undefined;
     },
-    getSnapshotUpdatedAt: async (guildId) => {
-      const rows = await sql`
-        SELECT LEAST(
-          (SELECT min(updated_at) FROM guild_channels_snapshot WHERE guild_id = ${guildId}),
-          (SELECT min(updated_at) FROM guild_roles_snapshot WHERE guild_id = ${guildId})
-        ) AS updated_at`;
-      return rows[0]?.updated_at ? new Date(String(rows[0].updated_at)) : null;
-    },
     audit: (entry) => writeAudit(entry, sql),
   };
 }
@@ -59,11 +50,7 @@ async function validateResources(access: GuildAccess, patch: ConfigPatch, deps: 
     const valueType = CONFIG_RULES[patch.column][key]?.value;
     return valueType === 'channel' || valueType === 'role';
   });
-  if (resourceEntries.length === 0) return;
-  const updatedAt = await deps.getSnapshotUpdatedAt(access.guildId);
-  if (!updatedAt || classifySnapshotAge(updatedAt) === 'blocked') {
-    throw new DashboardConfigError(409, 'SNAPSHOT_STALE');
-  }
+  // A idade da linha não conta: o bot só regrava um canal ou cargo quando ele muda no Discord.
   for (const [key, value] of resourceEntries) {
     const rule = CONFIG_RULES[patch.column][key];
     const result = rule.value === 'channel'

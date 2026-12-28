@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, cleanup } from '@testing-library/react';
+import { fireEvent, render, screen, cleanup, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, Outlet } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { RolesSection } from '../sections/RolesSection';
@@ -54,6 +54,22 @@ describe('dashboard sections', () => {
   it('SecuritySection renders the toggles editor', () => {
     renderSection(<SecuritySection />);
     expect(screen.getByText('Módulos e proteções')).toBeTruthy();
+  });
+  it('SecuritySection saves each AutoMod block without undoing the others', async () => {
+    const saveMap = vi.fn().mockResolvedValue(undefined);
+    const config = { toggles: {}, settings: { 'eco:daily': 5, 'sec:automod-content': 'sexual' } } as Record<string, Record<string, unknown>>;
+    renderSection(<SecuritySection />, { ...ctx, saveMap, configMap: (key) => config[key] ?? {} });
+    const save = (title: string) => fireEvent.click(within(screen.getByRole('region', { name: title })).getByRole('button', { name: 'Salvar alterações' }));
+
+    expect((screen.getByLabelText(/^Bloquear convites/) as HTMLInputElement).checked).toBe(true); // padrão do bot
+    fireEvent.change(screen.getByLabelText(/^Palavras bloqueadas/), { target: { value: 'foo\n bar \n' } });
+    expect((screen.getByLabelText(/^Palavras bloqueadas/) as HTMLTextAreaElement).value).toContain('\n');
+    save('Limites e palavras');
+    await waitFor(() => expect(saveMap).toHaveBeenLastCalledWith('settings', expect.objectContaining({ 'sec:automod-keywords': 'foo,bar', 'sec:automod-content': 'sexual', 'eco:daily': 5 })));
+
+    fireEvent.click(screen.getByLabelText(/^Violência explícita/));
+    save('Verificação de conteúdo (IA)');
+    await waitFor(() => expect(saveMap).toHaveBeenLastCalledWith('settings', { 'eco:daily': 5, 'sec:automod-content': 'sexual,violence/graphic' }));
   });
   it('ModulesSection hides the module switches from the guild owner', () => {
     renderSection(<ModulesSection />);

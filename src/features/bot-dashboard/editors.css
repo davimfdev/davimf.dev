@@ -6,6 +6,7 @@
 .bd-editor header p { margin: 0 0 5px; color: var(--bd-accent); font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; }
 .bd-editor h2, .bd-editor h3 { margin: 0; color: var(--bd-ink); font-family: var(--bd-display); font-weight: 700; letter-spacing: -0.01em; }
 .bd-editor h2 { font-size: 1.15rem; }
+.bd-editor header small { display: block; margin-top: 7px; max-width: 62ch; color: var(--bd-muted); font-size: 0.78rem; line-height: 1.5; }
 .bd-editor header > span { color: var(--bd-faint); font-size: 0.78rem; font-weight: 500; white-space: nowrap; }
 .bd-editor form { padding: 22px; }
 .bd-editor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }

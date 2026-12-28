@@ -9,8 +9,25 @@ export const roleFields: ConfigField[] = [
 ].map(([key,label]) => ({ key, label, kind: 'role' }));
 
 export const toggleFields: ConfigField[] = [
-  ['mod:dm-on-action','Avisar ações por DM'],['sec:automod','Automod'],['sec:verify','Verificação'],['sec:antiraid','Antiraid'],['sec:antinuke','Antinuke'],['welcome:enabled','Boas-vindas'],['level:enabled','Níveis'],['eco:enabled','Economia'],['event:enabled','Eventos'],
+  ['mod:dm-on-action','Avisar ações por DM'],['sec:verify','Verificação'],['sec:antiraid','Antiraid'],['sec:antinuke','Antinuke'],['welcome:enabled','Boas-vindas'],['level:enabled','Níveis'],['eco:enabled','Economia'],['event:enabled','Eventos'],
 ].map(([key,label]) => ({ key, label, kind: 'boolean' }));
+
+export const automodToggleFields: ConfigField[] = [
+  { key: 'sec:automod', label: 'AutoMod', kind: 'boolean', description: 'Bloqueia spam, excesso de menções e palavrões. Desligado, nada abaixo funciona.' },
+  { key: 'sec:automod-warn', label: 'Avisar quem violar', kind: 'boolean', description: 'Cada violação conta para um aviso (warn).' },
+  { key: 'sec:automod-block-invites', label: 'Bloquear convites', kind: 'boolean', description: 'Links de convite para outros servidores.' },
+];
+
+export const automodSettingFields: ConfigField[] = [
+  { key: 'sec:automod-mention-limit', label: 'Limite de menções por mensagem', kind: 'number', min: 1, max: 50, description: 'De 1 a 50. Vazio usa 5.' },
+  { key: 'sec:automod-warn-per', label: 'Violações para gerar um aviso', kind: 'number', min: 1, max: 999, description: 'Vazio usa 1.' },
+  { key: 'sec:automod-keywords', label: 'Palavras bloqueadas', kind: 'string[]', maxLength: 500, description: 'Uma por linha, até 30.' },
+];
+
+// Chaves = categorias da Moderation API, as mesmas do /setup.
+export const contentFields: ConfigField[] = [
+  ['harassment','Assédio',false],['harassment/threatening','Assédio com ameaça',false],['hate','Discurso de ódio',false],['hate/threatening','Ódio com ameaça',false],['illicit','Atividade ilícita',false],['illicit/violent','Atividade ilícita violenta',false],['self-harm','Autolesão',true],['self-harm/intent','Intenção de autolesão',true],['self-harm/instructions','Instruções de autolesão',true],['sexual','Conteúdo sexual',true],['sexual/minors','Conteúdo sexual com menores',false],['violence','Violência',true],['violence/graphic','Violência explícita',true],
+].map(([key,label,images]) => ({ key: String(key), label: String(label), kind: 'boolean', description: images ? 'Texto e imagens' : 'Somente texto' }));
 
 // Chaves = nomes dos módulos no bot. A Base não aparece: é ela que mantém o /setup, então não desliga.
 export const moduleFields: ConfigField[] = [
@@ -21,7 +38,6 @@ export const moduleFields: ConfigField[] = [
 
 export const settingFields: ConfigField[] = [
   { key: 'mod:warn-ttl-days', label: 'Validade de avisos (dias)', kind: 'number' },
-  { key: 'sec:automod-mention-limit', label: 'Limite de menções', kind: 'number' },
   { key: 'welcome:message', label: 'Mensagem de boas-vindas', kind: 'string' },
   { key: 'level:notify', label: 'Destino dos avisos de nível', kind: 'string', options: [{value:'atual',label:'Canal atual'},{value:'canal',label:'Canal configurado'},{value:'dm',label:'Mensagem direta'},{value:'off',label:'Desativado'}] },
   { key: 'eco:currency-name', label: 'Nome da moeda', kind: 'string' },

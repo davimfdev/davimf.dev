@@ -12,7 +12,6 @@ function deps() {
     sql: vi.fn().mockResolvedValue([]),
     getChannel: vi.fn().mockResolvedValue({ channelId: 'c1', type: 'TEXT', botCanView: true, botCanSend: true }),
     getRole: vi.fn().mockResolvedValue({ roleId: 'r1', botCanAssign: true }),
-    getSnapshotUpdatedAt: vi.fn().mockResolvedValue(new Date()),
     audit: vi.fn().mockResolvedValue(undefined),
   };
 }
@@ -30,11 +29,15 @@ describe('guild config patches', () => {
     expect(d.audit).toHaveBeenCalledWith(expect.objectContaining({ targetGuildId: 'g1', result: 'success' }));
   });
 
-  it('blocks resource writes with stale snapshots', async () => {
+  it('rejects a channel or role the bot has not published', async () => {
     const d = deps();
-    d.getSnapshotUpdatedAt.mockResolvedValue(new Date(Date.now() - 16 * 60_000));
+    d.getChannel.mockResolvedValue(undefined);
+    d.getRole.mockResolvedValue(undefined);
+    await expect(patchGuildConfig(access, { column: 'channels', set: { 'log-mensagens': 'c1' }, remove: [] }, d as never))
+      .rejects.toMatchObject({ code: 'CHANNEL_NOT_FOUND', status: 422 });
     await expect(patchGuildConfig(access, { column: 'roles', set: { staff: 'r1' }, remove: [] }, d as never))
-      .rejects.toMatchObject({ code: 'SNAPSHOT_STALE', status: 409 });
+      .rejects.toMatchObject({ code: 'ROLE_NOT_FOUND', status: 422 });
+    expect(d.sql).not.toHaveBeenCalled();
   });
 
   it('never accepts dashboard_access through the generic patch', async () => {

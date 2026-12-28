@@ -15,6 +15,13 @@ describe('dashboard config catalog', () => {
     expect(validateMapPatch('channels', { unknown: '1' })).toMatchObject({ ok: false, code: 'UNKNOWN_KEY', field: 'unknown' });
   });
 
+  it('takes lists only as comma-separated text, the format the bot reads', () => {
+    expect(validateMapPatch('settings', { 'sec:automod-keywords': 'a,b', 'sec:automod-content': 'sexual,violence/graphic' })).toEqual({ ok: true });
+    expect(validateMapPatch('settings', { 'sec:automod-keywords': ['a', 'b'] })).toMatchObject({ code: 'INVALID_TYPE' });
+    expect(validateMapPatch('settings', { 'sec:automod-content': 'sexual,outra' })).toMatchObject({ code: 'INVALID_ENUM' });
+    expect(validateMapPatch('settings', { 'sec:automod-keywords': 'a'.repeat(501) })).toMatchObject({ code: 'TOO_LONG' });
+  });
+
   it('rejects negative constrained numbers', () => {
     expect(validateMapPatch('settings', { 'eco:daily': -1 })).toMatchObject({ ok: false, code: 'OUT_OF_RANGE' });
   });

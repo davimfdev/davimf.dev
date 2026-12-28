@@ -1,5 +1,3 @@
-export type SnapshotState = 'fresh' | 'stale' | 'blocked';
-
 export type ChannelSnapshot = {
   channelId: string;
   type: string;
@@ -11,12 +9,6 @@ export type RoleSnapshot = { roleId: string; botCanAssign: boolean };
 export type ResourceValidation = { ok: true } | { ok: false; code: string };
 
 const TEXT_TYPES = new Set(['TEXT', 'NEWS', 'FORUM', 'GUILD_TEXT', 'GUILD_ANNOUNCEMENT']);
-
-export function classifySnapshotAge(updatedAt: Date, now = Date.now()): SnapshotState {
-  const age = now - updatedAt.getTime();
-  if (!Number.isFinite(age) || age > 15 * 60_000) return 'blocked';
-  return age > 10 * 60_000 ? 'stale' : 'fresh';
-}
 
 export function validateChannel(channel: ChannelSnapshot | undefined, needsSend: boolean): ResourceValidation {
   if (!channel) return { ok: false, code: 'CHANNEL_NOT_FOUND' };
@@ -45,14 +37,13 @@ export type GuildHealth = {
   botPresent: boolean;
   lastSeenAt: string;
   lastConfigReadAt: string | null;
-  snapshotState: SnapshotState;
   channelCount: number;
   roleCount: number;
   missingCriticalPermissions: string[];
   inaccessibleConfiguredChannels: string[];
 };
 
-export function buildGuildHealth(input: GuildHealthInput, now = Date.now()): GuildHealth {
+export function buildGuildHealth(input: GuildHealthInput): GuildHealth {
   const channelById = new Map(input.channels.map((channel) => [channel.channelId, channel]));
   const inaccessibleConfiguredChannels = input.configuredSendingChannelIds.filter((id) => {
     const channel = channelById.get(id);
@@ -66,7 +57,6 @@ export function buildGuildHealth(input: GuildHealthInput, now = Date.now()): Gui
     botPresent: input.botPresent,
     lastSeenAt: input.lastSeenAt.toISOString(),
     lastConfigReadAt: input.lastConfigReadAt?.toISOString() ?? null,
-    snapshotState: classifySnapshotAge(input.lastSeenAt, now),
     channelCount: input.channels.length,
     roleCount: input.roles.length,
     missingCriticalPermissions: [...missing],

@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { channelFields, roleFields, toggleFields, settingFields } from '../sections/fields';
+import { CONFIG_RULES, CONTENT_CATEGORIES } from '../../../../netlify/functions/lib/dashboard/configCatalog';
+import { automodSettingFields, automodToggleFields, channelFields, contentFields, roleFields, toggleFields, settingFields } from '../sections/fields';
 
 describe('config field definitions', () => {
   it('has the expected field counts', () => {
     expect(channelFields).toHaveLength(8);
     expect(roleFields).toHaveLength(5);
-    expect(toggleFields).toHaveLength(9);
-    expect(settingFields).toHaveLength(6);
+    expect(toggleFields).toHaveLength(8);
+    expect(settingFields).toHaveLength(5);
+  });
+  it('only offers AutoMod fields the server accepts', () => {
+    expect(contentFields.map((f) => f.key)).toEqual(CONTENT_CATEGORIES);
+    expect(automodToggleFields.every((f) => CONFIG_RULES.toggles[f.key])).toBe(true);
+    for (const f of automodSettingFields) expect(CONFIG_RULES.settings[f.key]).toMatchObject({ ...(f.min && { min: f.min, max: f.max }), ...(f.maxLength && { maxLength: f.maxLength }) });
   });
   it('tags each group with its kind and keeps the level:notify options', () => {
     expect(channelFields.every((f) => f.kind === 'channel')).toBe(true);

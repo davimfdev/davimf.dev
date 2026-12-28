@@ -1,9 +1,12 @@
 export type MapColumn = 'channels' | 'roles' | 'toggles' | 'settings';
 export type ConfigRule = {
-  value: 'boolean' | 'string' | 'number' | 'string[]' | 'channel' | 'role';
+  value: 'boolean' | 'string' | 'number' | 'channel' | 'role';
   min?: number;
   max?: number;
   enum?: readonly string[];
+  maxLength?: number;
+  /** Lista separada por vírgula que só aceita estes itens. */
+  listOf?: readonly string[];
   channelNeedsSend?: boolean;
   roleNeedsAssign?: boolean;
 };
@@ -13,6 +16,14 @@ const role = (roleNeedsAssign = true): ConfigRule => ({ value: 'role', roleNeeds
 const boolean: ConfigRule = { value: 'boolean' };
 const string: ConfigRule = { value: 'string' };
 const nonNegative: ConfigRule = { value: 'number', min: 0 };
+
+/** Categorias da Moderation API que o bot conhece (ContentCategory no bot). */
+export const CONTENT_CATEGORIES = [
+  'harassment', 'harassment/threatening', 'hate', 'hate/threatening', 'illicit', 'illicit/violent', 'self-harm',
+  'self-harm/intent', 'self-harm/instructions', 'sexual', 'sexual/minors', 'violence', 'violence/graphic',
+];
+
+// Listas são texto separado por vírgula: o bot lê settings como texto, e um array o impede de ler a config inteira.
 
 export const CONFIG_RULES: Record<MapColumn, Record<string, ConfigRule>> = {
   channels: Object.fromEntries([
@@ -35,24 +46,25 @@ export const CONFIG_RULES: Record<MapColumn, Record<string, ConfigRule>> = {
   settings: {
     'mod:warn-ttl-days': nonNegative,
     'mod:escalation': string,
-    'sec:automod-warn-per': nonNegative,
+    'sec:automod-warn-per': { value: 'number', min: 1, max: 999 },
     'sec:automod-window-s': nonNegative,
-    'sec:automod-mention-limit': nonNegative,
-    'sec:automod-keywords': { value: 'string[]' },
-    'sec:exempt-roles': { value: 'string[]' },
-    'sec:exempt-channels': { value: 'string[]' },
+    'sec:automod-mention-limit': { value: 'number', min: 1, max: 50 },
+    'sec:automod-keywords': { value: 'string', maxLength: 500 }, // teto do campo no /setup
+    'sec:automod-content': { value: 'string', listOf: CONTENT_CATEGORIES },
+    'sec:exempt-roles': string,
+    'sec:exempt-channels': string,
     'sec:antiraid-joins': nonNegative,
     'sec:antiraid-window-s': nonNegative,
     'sec:antiraid-min-age-days': nonNegative,
     'sec:antiraid-lock-level': nonNegative,
     'sec:antinuke-max': nonNegative,
     'sec:antinuke-window-s': nonNegative,
-    'sec:antinuke-whitelist': { value: 'string[]' },
+    'sec:antinuke-whitelist': string,
     'welcome:message': string,
     'welcome:image': string,
     'welcome:farewell-message': string,
     'level:notify': { value: 'string', enum: ['atual', 'canal', 'dm', 'off'] },
-    'level:ignored-channels': { value: 'string[]' },
+    'level:ignored-channels': string,
     'eco:currency-name': string,
     'eco:currency-emoji': string,
     'eco:daily': nonNegative,
@@ -78,7 +90,6 @@ export type ValidationResult = { ok: true } | { ok: false; code: string; field: 
 function valueMatches(rule: ConfigRule, value: unknown): boolean {
   if (rule.value === 'boolean') return typeof value === 'boolean';
   if (rule.value === 'number') return typeof value === 'number' && Number.isFinite(value);
-  if (rule.value === 'string[]') return Array.isArray(value) && value.every((item) => typeof item === 'string');
   return typeof value === 'string';
 }
 
@@ -88,6 +99,8 @@ export function validateMapPatch(column: MapColumn, patch: Record<string, unknow
     if (!rule) return { ok: false, code: 'UNKNOWN_KEY', field: key };
     if (!valueMatches(rule, value)) return { ok: false, code: 'INVALID_TYPE', field: key };
     if (rule.enum && !rule.enum.includes(String(value))) return { ok: false, code: 'INVALID_ENUM', field: key };
+    if (typeof value === 'string' && rule.maxLength !== undefined && value.length > rule.maxLength) return { ok: false, code: 'TOO_LONG', field: key };
+    if (typeof value === 'string' && rule.listOf && !value.split(',').every((item) => rule.listOf?.includes(item))) return { ok: false, code: 'INVALID_ENUM', field: key };
     if (typeof value === 'number' && ((rule.min !== undefined && value < rule.min) || (rule.max !== undefined && value > rule.max))) {
       return { ok: false, code: 'OUT_OF_RANGE', field: key };
     }

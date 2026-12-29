@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
+import { ColorField } from './ColorField';
 import { useDashboardContext } from './dashboardContext';
 import { RoleChip } from './RoleChip';
 import { SelectField, type SelectOption } from './SelectField';
@@ -56,9 +57,8 @@ export function FieldControl({ field, id, value, disabled = false, onChange }: C
     case 'escalation': return box(<EscalationRules value={text} disabled={disabled} onChange={onChange} />);
     case 'content': return box(<ContentSwitches value={text} disabled={disabled} onChange={onChange} />);
     case 'color': return box(<div className="bd-color">
-      <input id={id} type="color" aria-label={field.label} value={(text || String(field.fallback)).toLowerCase()} disabled={disabled} onChange={(event) => onChange(event.target.value)} />
-      <code>{(text || String(field.fallback)).toUpperCase()}</code>
-      {text && text !== field.fallback && <button type="button" className="bd-link" disabled={disabled} onClick={() => onChange('')}>Voltar à cor padrão</button>}
+      <ColorField id={id} label={field.label} value={text || String(field.fallback)} disabled={disabled} onChange={onChange} />
+      {text && text.toUpperCase() !== field.fallback && <button type="button" className="bd-link" disabled={disabled} onClick={() => onChange('')}>Voltar à cor padrão</button>}
     </div>);
     default: {
       const shared = { id, value: text, required: field.required, maxLength: field.maxLength, placeholder: field.placeholder, disabled };

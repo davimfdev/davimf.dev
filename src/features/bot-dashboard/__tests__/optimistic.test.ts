@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { configDiff, mergeConfigColumn, collectionKeyFor, applyCollectionMutation } from '../optimistic';
+import { applyConfigChanges, configDiff, mergeConfigColumn, collectionKeyFor, applyCollectionMutation } from '../optimistic';
 import type { GuildConfigResponse } from '../api';
 
 describe('mergeConfigColumn', () => {
@@ -18,7 +18,12 @@ describe('configDiff', () => {
     expect(configDiff(before, { ...before, list: ['a'], 'mod:warn-ttl-days': 5 })).toEqual({ set: { 'mod:warn-ttl-days': 5 }, remove: [] });
   });
   it('removes a field that was cleared', () => {
-    expect(configDiff({ staff: '1' }, { staff: '' })).toEqual({ set: {}, remove: ['staff'] });
+    expect(configDiff({ staff: '1' }, { staff: undefined })).toEqual({ set: {}, remove: ['staff'] });
+    expect(configDiff({ 'perm:farm': 'lider' }, { 'perm:farm': '' })).toEqual({ set: { 'perm:farm': '' }, remove: [] });
+  });
+  it('merges the same changes into the page, keeping what another card saved', () => {
+    const data = { config: { settings: { a: 1, b: 2 } } } as unknown as GuildConfigResponse;
+    expect(applyConfigChanges(data, 'settings', { b: undefined, c: 3 }).config.settings).toEqual({ a: 1, c: 3 });
   });
 });
 
@@ -40,6 +45,9 @@ describe('applyCollectionMutation', () => {
   it('appends the new item on POST', () => {
     const next = applyCollectionMutation(base, 'shopItems', 'POST', { id: '2', name: 'B' }, undefined);
     expect(next.shopItems).toHaveLength(2);
+  });
+  it('replaces the row when creating an id that exists, like a level reward', () => {
+    expect(applyCollectionMutation({ levelRewards: [{ id: 5, role_id: 'a' }] }, 'levelRewards', 'POST', { id: 5, role_id: 'b' }, undefined).levelRewards).toEqual([{ id: 5, role_id: 'b' }]);
   });
   it('replaces the matching item on PATCH', () => {
     const next = applyCollectionMutation(base, 'shopItems', 'PATCH', { id: '1', name: 'Z' }, '1');

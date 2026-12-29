@@ -25,7 +25,7 @@ export function AccessEditor({ users, roles, availableRoles, canManage, onSave }
     finally { setSaving(false); }
   };
 
-  return <section className="bd-editor" aria-labelledby="access-editor-title"><header><div><p>Governança</p><h2 id="access-editor-title">Quem pode configurar</h2></div></header>
+  return <section className="bd-editor" aria-labelledby="access-editor-title"><header><div><h2 id="access-editor-title">Quem pode configurar</h2></div></header>
     <form onSubmit={submit}><div className="bd-editor-grid">
       <label className="bd-field"><span>IDs de usuários</span><small>Um ID Discord por linha.</small><textarea value={userText} onChange={(event) => setUserText(event.target.value)} disabled={saving} /></label>
       <div className="bd-field">

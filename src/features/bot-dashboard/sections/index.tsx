@@ -1,0 +1,64 @@
+import type { ReactNode } from 'react';
+import {
+  Activity, BadgeCheck, Bot, Brain, Coins, Crown, Gavel, LayoutDashboard, PartyPopper, Puzzle, ShieldCheck, Smile, Swords, Tags, Ticket, TrendingUp, Users, Users2,
+  type LucideIcon,
+} from 'lucide-react';
+import { useDashboardContext } from '../dashboardContext';
+import { BotSection } from './BotSection';
+import { ChannelsSection } from './ChannelsSection';
+import { EconomySection, EventsSection, LevelsSection, QuizSection, SelfRolesSection, VipSection } from './CommunitySections';
+import { moduleFields } from './fields';
+import { ModerationSection } from './ModerationSection';
+import { ModulesSection } from './ModulesSection';
+import { OverviewSection } from './OverviewSection';
+import { RolesSection } from './RolesSection';
+import { SecuritySection } from './SecuritySection';
+import { ActionsSection, FactionSection, TicketsSection } from './ServiceSections';
+import { VerificationSection } from './VerificationSection';
+import { WelcomeSection } from './WelcomeSection';
+
+export type DashboardSection = {
+  id: string;
+  label: string;
+  /** Uma frase no topo da página; sem ela a seção cuida do próprio cabeçalho. */
+  intro?: string;
+  group: string;
+  icon: LucideIcon;
+  element: ReactNode;
+  module?: string;
+  supportOnly?: boolean;
+};
+
+/** Uma entrada por página: daqui saem o menu e as rotas. */
+export const dashboardSections: DashboardSection[] = [
+  { id: 'overview', label: 'Visão geral', group: 'Geral', icon: LayoutDashboard, element: <OverviewSection /> },
+  { id: 'bot', label: 'Bot', intro: 'A cara do bot no seu servidor.', group: 'Geral', icon: Bot, element: <BotSection /> },
+  { id: 'channels', label: 'Canais e logs', intro: 'Escolha onde o bot registra o que acontece.', group: 'Geral', icon: Activity, element: <ChannelsSection /> },
+  { id: 'roles', label: 'Cargos e acessos', intro: 'Diga ao bot qual cargo faz o quê e quem mais pode configurar.', group: 'Geral', icon: Users, element: <RolesSection /> },
+  { id: 'modules', label: 'Módulos', intro: 'Ligue e desligue partes inteiras do bot.', group: 'Geral', icon: Puzzle, element: <ModulesSection />, supportOnly: true },
+  { id: 'moderation', label: 'Moderação', intro: 'Regras de avisos e punições.', group: 'Proteção', icon: Gavel, element: <ModerationSection /> },
+  { id: 'security', label: 'Segurança', intro: 'Proteções automáticas contra spam, invasões e contas roubadas.', group: 'Proteção', icon: ShieldCheck, element: <SecuritySection /> },
+  { id: 'verification', label: 'Verificação', intro: 'O que uma pessoa precisa fazer para entrar.', group: 'Proteção', icon: BadgeCheck, element: <VerificationSection /> },
+  { id: 'welcome', label: 'Boas-vindas', intro: 'O que o bot diz quando alguém chega ou sai.', group: 'Comunidade', icon: Smile, element: <WelcomeSection /> },
+  { id: 'self-roles', label: 'Auto-cargos', intro: 'Painéis para os membros escolherem os próprios cargos.', group: 'Comunidade', icon: Tags, element: <SelfRolesSection /> },
+  { id: 'levels', label: 'Níveis', intro: 'XP por conversa e por tempo em call.', group: 'Comunidade', icon: TrendingUp, element: <LevelsSection /> },
+  { id: 'economy', label: 'Economia e loja', intro: 'A moeda do servidor e o que dá para comprar com ela.', group: 'Comunidade', icon: Coins, element: <EconomySection /> },
+  { id: 'vip', label: 'VIP', intro: 'Planos com bônus, cargo e call própria.', group: 'Comunidade', icon: Crown, element: <VipSection /> },
+  { id: 'events', label: 'Eventos', intro: 'Desafios que aparecem sozinhos no chat.', group: 'Comunidade', icon: PartyPopper, element: <EventsSection /> },
+  { id: 'fun', label: 'Quiz', intro: 'As perguntas do seu servidor.', group: 'Comunidade', icon: Brain, element: <QuizSection /> },
+  { id: 'tickets', label: 'Tickets', intro: 'O atendimento por canal privado.', group: 'Serviços', icon: Ticket, element: <TicketsSection />, module: 'Tickets' },
+  { id: 'faction', label: 'Facção', intro: 'Permissões, farm, financeiro e painéis da facção.', group: 'Serviços', icon: Users2, element: <FactionSection />, module: 'Facs' },
+  { id: 'actions', label: 'Ações', intro: 'Os tipos de ação e onde elas são escaladas.', group: 'Serviços', icon: Swords, element: <ActionsSection />, module: 'Facs' },
+];
+
+/** Cabeçalho da página e o aviso quando ela não está disponível neste servidor. */
+export function SectionPage({ section }: { section: DashboardSection }) {
+  const { data, moduleOn } = useDashboardContext();
+  if (!section.intro) return <>{section.element}</>;
+  const blocked = section.supportOnly && data.guild.accessLevel !== 'support' ? 'Só o suporte global liga e desliga módulos.'
+    : section.module && !moduleOn(section.module) ? `O módulo ${moduleFields.find(({ key }) => key === section.module)?.label} está desligado neste servidor. Fale com o suporte para ligar.` : null;
+  return <div className="bd-section">
+    <header className="bd-page-header"><div><p>{section.group}</p><h1>{section.label}</h1><span>{section.intro}</span></div></header>
+    {blocked ? <p className="bd-guidance">{blocked}</p> : section.element}
+  </div>;
+}

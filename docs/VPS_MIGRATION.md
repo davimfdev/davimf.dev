@@ -184,6 +184,7 @@ endpoint, não o servidor inteiro.
 | `bot-config-patch` | `/api/bot-config-patch` | PATCH | cookie | `BOT_CONFIG_DATABASE_URL` | Checa `Origin`/`Referer` contra allowlist antes da auth |
 | `bot-config-modules` | `/api/bot-config-modules` | PATCH | cookie, só suporte | `BOT_CONFIG_DATABASE_URL` | idem |
 | `bot-hosted` | `/api/bot-hosted` | GET/POST/PATCH/DELETE | cookie, só suporte | `BOT_CONFIG_DATABASE_URL`, `BOT_SUPPORT_USER_IDS`, `BOT_TOKENS_KEY` | Bots da instalação única |
+| `bot-hosted-manage` | `/api/bot-hosted-manage` | GET/POST | cookie, só suporte | `BOT_CONFIG_DATABASE_URL`, `BOT_SUPPORT_USER_IDS`, `BOT_TOKENS_KEY` | Perfil, servidores, status e reinício de um bot |
 | `bot-config-access` | `/api/bot-config-access` | GET, PATCH | cookie | `BOT_CONFIG_DATABASE_URL` | idem |
 | `bot-config-collection` | `/api/bot-config-collection` | GET, POST, PATCH, DELETE | cookie | `BOT_CONFIG_DATABASE_URL` | idem |
 | `guild-config-get` | `/api/guild-config-get` | GET | discord | `BOT_CONFIG_DATABASE_URL` | rota legada (owner-first) |

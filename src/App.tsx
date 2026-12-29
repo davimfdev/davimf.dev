@@ -26,14 +26,10 @@ import RefundPolicy from './pages/RefundPolicy';
 import LegalCatchAll from './pages/LegalCatchAll';
 import Test from './pages/Test';
 import Dashboard from './pages/Dashboard';
+import HostedBot from './pages/HostedBot';
 import HostedBots from './pages/HostedBots';
 import BotConfig from './pages/BotConfig';
-import { OverviewSection } from './features/bot-dashboard/sections/OverviewSection';
-import { ChannelsSection } from './features/bot-dashboard/sections/ChannelsSection';
-import { RolesSection } from './features/bot-dashboard/sections/RolesSection';
-import { ModerationSection } from './features/bot-dashboard/sections/ModerationSection';
-import { SecuritySection } from './features/bot-dashboard/sections/SecuritySection';
-import { ModulesSection } from './features/bot-dashboard/sections/ModulesSection';
+import { dashboardSections, SectionPage } from './features/bot-dashboard/sections';
 import FmmPlans from './pages/FmmPlans';
 import FmmActivated from './pages/FmmActivated';
 import MyKeys from './pages/MyKeys';
@@ -76,14 +72,10 @@ function App() {
               <Route path="/test" element={<Test/>} />
               <Route path="/dashboard" element={<Dashboard/>} />
               <Route path="/dashboard/bots" element={<HostedBots/>} />
+              <Route path="/dashboard/bots/:botUserId" element={<HostedBot/>} />
               <Route path="/dashboard/:guildId" element={<BotConfig/>}>
                 <Route index element={<Navigate to="overview" replace />} />
-                <Route path="overview" element={<OverviewSection/>} />
-                <Route path="channels" element={<ChannelsSection/>} />
-                <Route path="roles" element={<RolesSection/>} />
-                <Route path="moderation" element={<ModerationSection/>} />
-                <Route path="security" element={<SecuritySection/>} />
-                <Route path="modules" element={<ModulesSection/>} />
+                {dashboardSections.map((section) => <Route key={section.id} path={section.id} element={<SectionPage key={section.id} section={section}/>} />)}
               </Route>
               <Route path="/privacy-policy" element={<PrivacyPolicy />} />
               <Route path="/terms-of-service" element={<TermsOfService />} />

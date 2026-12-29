@@ -1,17 +1,13 @@
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { dashboardApi, DashboardApiError, type GuildConfigResponse } from '../features/bot-dashboard/api';
+import { dashboardApi, DashboardApiError, waitForBot, type GuildConfigResponse } from '../features/bot-dashboard/api';
 import { DashboardShell } from '../features/bot-dashboard/DashboardShell';
-import { configDiff, mergeConfigColumn, collectionKeyFor, applyCollectionMutation } from '../features/bot-dashboard/optimistic';
+import { dashboardSections } from '../features/bot-dashboard/sections';
+import { applyConfigChanges, configDiff, mergeConfigColumn, collectionKeyFor, applyCollectionMutation } from '../features/bot-dashboard/optimistic';
 import type { DashboardAccessMap, DashboardContext } from '../features/bot-dashboard/dashboardContext';
 import type { RoleOption } from '../features/bot-dashboard/types';
 import '../features/bot-dashboard/editors.css';
-
-const hashToRoute: Record<string, string> = {
-  overview: 'overview', channels: 'channels', roles: 'roles',
-  moderation: 'moderation', security: 'security', modules: 'modules',
-};
 
 export default function BotConfig() {
   const { guildId = '' } = useParams();
@@ -55,15 +51,15 @@ export default function BotConfig() {
 
   // Soft-migrate old hash deep-links (/dashboard/:id#security) once on mount.
   useEffect(() => {
-    const target = hashToRoute[location.hash.replace(/^#/, '')];
-    if (target) navigate(target, { replace: true });
+    const target = dashboardSections.find(({ id }) => location.hash === `#${id}`);
+    if (target) navigate(target.id, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const saveMap = useCallback(async (column: 'channels' | 'roles' | 'toggles' | 'settings', values: Record<string, unknown>) => {
-    const { set, remove } = configDiff((data?.config[column] ?? {}) as Record<string, unknown>, values);
+  const saveMap = useCallback(async (column: 'channels' | 'roles' | 'toggles' | 'settings', changes: Record<string, unknown>) => {
+    const { set, remove } = configDiff((data?.config[column] ?? {}) as Record<string, unknown>, changes);
     await dashboardApi.patch(guildId, column, set, remove);
-    setData((prev) => (prev ? mergeConfigColumn(prev, column, values) : prev));
+    setData((prev) => (prev ? applyConfigChanges(prev, column, changes) : prev));
   }, [guildId, data]);
 
   const saveModules = useCallback(async (disabled: string[]) => {
@@ -77,6 +73,15 @@ export default function BotConfig() {
     if (key) setData((prev) => (prev ? { ...prev, collections: applyCollectionMutation(prev.collections, key, method, res.item, resourceId) } : prev));
   }, [guildId]);
 
+  const runAction = useCallback(async (kind: string, payload: Record<string, string> = {}) => {
+    const { id } = await dashboardApi.createAction(guildId, kind, payload);
+    const { status, result } = await waitForBot(() => dashboardApi.action(guildId, id));
+    if (status === 'failed') throw new Error(result ?? 'O bot não conseguiu concluir.');
+    return result ?? 'Pronto.';
+  }, [guildId]);
+
+  const reload = useCallback(async () => setData(await dashboardApi.config(guildId)), [guildId]);
+
   const ctx = useMemo<DashboardContext | null>(() => {
     if (!data) return null;
     const roles: RoleOption[] = data.roles.map((item) => ({
@@ -84,16 +89,18 @@ export default function BotConfig() {
       name: String(item.name ?? item.role_name ?? 'Cargo'),
       color: typeof item.color === 'number' ? item.color : null,
     })).filter((item) => item.id);
-    const channels = data.channels.map((item) => ({ id: String(item.channel_id ?? item.channelId ?? ''), name: String(item.name ?? item.channel_name ?? 'Canal') })).filter((item) => item.id);
+    const channels = data.channels.map((item) => ({ id: String(item.channel_id ?? item.channelId ?? ''), name: String(item.name ?? item.channel_name ?? 'Canal'), type: String(item.type ?? ''), canSend: item.bot_can_send !== false })).filter((item) => item.id);
+    const disabled = Array.isArray(data.config.disabled_modules) ? data.config.disabled_modules : [];
+    const moduleOn = (module: string) => !disabled.includes(module);
     const configMap = (key: string) => (data.config[key] && typeof data.config[key] === 'object' ? data.config[key] as Record<string, unknown> : {});
-    return { guildId, data, configMap, channels, roles, accessMap, setAccessMap, saveMap, saveModules, mutateCollection };
-  }, [guildId, data, accessMap, saveMap, saveModules, mutateCollection]);
+    return { guildId, data, configMap, channels, roles, accessMap, setAccessMap, moduleOn, saveMap, saveModules, mutateCollection, runAction, reload };
+  }, [guildId, data, accessMap, saveMap, saveModules, mutateCollection, runAction, reload]);
 
   if (loading) return <div className="bd-full-loading"><span /><p>Preparando configuração do servidor…</p></div>;
   if (error || !data || !ctx) return <div className="bd-full-error"><AlertTriangle /><h1>Configuração indisponível</h1><p>{error?.message ?? 'O servidor não retornou dados válidos.'}</p><button className="bd-button bd-button--quiet" onClick={() => void load()}><RefreshCw /> Tentar novamente</button></div>;
 
   return (
-    <DashboardShell guild={{ id: data.guild.id, name: data.guild.name, icon: data.info.icon, online: data.info.online }} accessLevel={data.guild.accessLevel}>
+    <DashboardShell guild={{ id: data.guild.id, name: data.guild.name, icon: data.info.icon, online: data.info.online }} accessLevel={data.guild.accessLevel} moduleOn={ctx.moduleOn}>
       <Outlet context={ctx} />
     </DashboardShell>
   );

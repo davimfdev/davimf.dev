@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, cleanup, waitFor, within } from '@testing-library/react';
-import { MemoryRouter, Routes, Route, Outlet } from 'react-router-dom';
+import { afterEach, describe, expect, it } from 'vitest';
+import { fireEvent, screen, cleanup, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { RolesSection } from '../sections/RolesSection';
 import { SecuritySection } from '../sections/SecuritySection';
 import { ModulesSection } from '../sections/ModulesSection';
 import { OverviewSection } from '../sections/OverviewSection';
-import type { DashboardContext } from '../dashboardContext';
+import { VerificationSection } from '../sections/VerificationSection';
+import { dashboardSections, SectionPage } from '../sections';
+import { fakeContext, renderSection as renderWith } from './context';
 import type { GuildConfigResponse } from '../api';
 
 afterEach(cleanup);
@@ -17,37 +18,15 @@ const data = {
   config: { toggles: { 'sec:automod': true } },
   channels: [], roles: [],
   info: {
-    icon: null, online: true, lastSeenAt: null, ownerId: '1', ownerName: 'dono', members: 10, joinedAt: null, admin: true,
+    icon: null, online: true, lastSeenAt: null, ownerId: '1', ownerName: 'dono', ownerAvatar: null, members: 10, joinedAt: null, admin: true,
     botName: 'Principal', botUserId: '2', startedAt: null,
   },
   health: { channelCount: 3, roleCount: 2 },
   collections: {},
 } as unknown as GuildConfigResponse;
 
-const ctx: DashboardContext = {
-  guildId: 'g1',
-  data,
-  configMap: (key) => (data.config[key] && typeof data.config[key] === 'object' ? data.config[key] as Record<string, unknown> : {}),
-  channels: [],
-  roles: [{ id: 'r1', name: 'Moderador' }],
-  accessMap: { users: [], roles: [] },
-  setAccessMap: vi.fn(),
-  saveMap: vi.fn().mockResolvedValue(undefined),
-  saveModules: vi.fn().mockResolvedValue(undefined),
-  mutateCollection: vi.fn().mockResolvedValue(undefined),
-};
-
-function renderSection(ui: ReactNode, context: DashboardContext = ctx) {
-  return render(
-    <MemoryRouter>
-      <Routes>
-        <Route path="/" element={<Outlet context={context} />}>
-          <Route index element={ui} />
-        </Route>
-      </Routes>
-    </MemoryRouter>,
-  );
-}
+const ctx = fakeContext({ toggles: { 'sec:automod': true } }, { data });
+const renderSection = (ui: ReactNode, context = ctx) => renderWith(ui, context);
 
 describe('dashboard sections', () => {
   it('RolesSection renders the role editor and the access editor', () => {
@@ -55,40 +34,49 @@ describe('dashboard sections', () => {
     expect(screen.getByText('Cargos operacionais')).toBeTruthy();
     expect(screen.getByText('Quem pode configurar')).toBeTruthy();
   });
-  it('SecuritySection renders the toggles editor', () => {
-    renderSection(<SecuritySection />);
-    expect(screen.getByText('Módulos e proteções')).toBeTruthy();
-  });
-  it('SecuritySection saves each AutoMod block without undoing the others', async () => {
-    const saveMap = vi.fn().mockResolvedValue(undefined);
-    const config = { toggles: {}, settings: { 'eco:daily': 5, 'sec:automod-content': 'sexual' } } as Record<string, Record<string, unknown>>;
-    renderSection(<SecuritySection />, { ...ctx, saveMap, configMap: (key) => config[key] ?? {} });
+  it('SecuritySection saves the AutoMod and asks the bot to apply it', async () => {
+    const context = fakeContext({ settings: { 'eco:daily': 5, 'sec:automod-content': 'sexual' } });
+    renderSection(<SecuritySection />, context);
     const save = (title: string) => fireEvent.click(within(screen.getByRole('region', { name: title })).getByRole('button', { name: 'Salvar alterações' }));
 
     expect((screen.getByLabelText(/^Bloquear convites/) as HTMLInputElement).checked).toBe(true); // padrão do bot
     fireEvent.change(screen.getByLabelText(/^Palavras bloqueadas/), { target: { value: 'foo\n bar \n' } });
     expect((screen.getByLabelText(/^Palavras bloqueadas/) as HTMLTextAreaElement).value).toContain('\n');
-    save('Limites e palavras');
-    await waitFor(() => expect(saveMap).toHaveBeenLastCalledWith('settings', expect.objectContaining({ 'sec:automod-keywords': 'foo,bar', 'sec:automod-content': 'sexual', 'eco:daily': 5 })));
+    save('AutoMod');
+    expect(await screen.findByText('Alterações salvas. Feito pelo bot.')).toBeTruthy();
+    expect(context.saveMap).toHaveBeenLastCalledWith('settings', { 'sec:automod-keywords': 'foo,bar' });
+    expect(context.runAction).toHaveBeenCalledWith('automod-sync');
 
     // 'sexual' sozinho é o formato antigo: vale para texto e imagem.
     fireEvent.click(screen.getByLabelText('Conteúdo sexual: texto'));
     save('Verificação de conteúdo (IA)');
-    await waitFor(() => expect(saveMap).toHaveBeenLastCalledWith('settings', { 'eco:daily': 5, 'sec:automod-content': 'sexual:image' }));
+    await waitFor(() => expect(context.saveMap).toHaveBeenLastCalledWith('settings', { 'sec:automod-content': 'sexual:image' }));
   });
-  it('ModulesSection hides the module switches from the guild owner', () => {
-    renderSection(<ModulesSection />);
-    expect(screen.queryByText('Módulos do bot')).toBeNull();
-    expect(screen.getByText('Categorias de tickets')).toBeTruthy();
+  it('VerificationSection hides the channels when turned on, like the /setup', async () => {
+    const context = fakeContext();
+    renderSection(<VerificationSection />, context);
+    fireEvent.click(screen.getByLabelText(/^Verificação/));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    await waitFor(() => expect(context.runAction).toHaveBeenCalledWith('verify-hide'));
+    expect(context.saveMap).toHaveBeenCalledWith('toggles', { 'sec:verify': true });
   });
-  it('ModulesSection lets support turn a module off, keeping the ones already off', async () => {
-    renderSection(<ModulesSection />, {
-      ...ctx,
-      data: { ...data, guild: { ...data.guild, accessLevel: 'support' }, config: { disabled_modules: ['Facs'] } },
-    });
+  it.each(dashboardSections.map((section) => [section.id, section] as const))('%s renders with an empty configuration', (_id, section) => {
+    renderSection(<SectionPage section={section} />, { ...ctx, data: { ...data, guild: { ...data.guild, accessLevel: 'support' }, config: {} } });
+    expect(screen.getByRole('heading', { level: 1, name: section.label })).toBeTruthy();
+  });
+  it('explains why a page is not available instead of showing it', () => {
+    const page = (id: string) => <SectionPage section={dashboardSections.find((section) => section.id === id)!} />;
+    renderSection(page('modules'));
+    expect(screen.getByText('Só o suporte global liga e desliga módulos.')).toBeTruthy();
+    cleanup();
+    renderSection(page('tickets'), { ...ctx, moduleOn: (name) => name !== 'Tickets' });
+    expect(screen.getByText(/O módulo Tickets está desligado/)).toBeTruthy();
+    expect(screen.queryByText('Categorias de tickets')).toBeNull();
+  });
+  it('ModulesSection turns a module off, keeping the ones already off', async () => {
+    renderSection(<ModulesSection />, { ...ctx, moduleOn: (name) => name !== 'Facs' });
     expect((screen.getByLabelText(/^Facs/) as HTMLInputElement).checked).toBe(false);
     fireEvent.click(screen.getByLabelText(/^Tickets/));
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
     expect(await screen.findByText('Alterações salvas.')).toBeTruthy();
     expect(ctx.saveModules).toHaveBeenCalledWith(['Tickets', 'Facs']);
   });

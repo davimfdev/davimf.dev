@@ -1,0 +1,31 @@
+import type { Handler } from '@netlify/functions';
+import { allowedOrigin } from './lib/cors';
+import { ActionError, createAction, readAction } from './lib/dashboard/actions';
+import { requireGuildAccess } from './lib/dashboard/guildAccess';
+
+const json = (statusCode: number, body: unknown) => ({
+  statusCode,
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+});
+
+/** Botões que agem no Discord: POST pede ao bot, GET acompanha a resposta. */
+export const handler: Handler = async (event) => {
+  if (!['GET', 'POST'].includes(event.httpMethod)) return { statusCode: 405, body: 'Method Not Allowed' };
+  if (!allowedOrigin(event)) return json(403, { error: { code: 'BAD_ORIGIN', message: 'Origin not allowed.' } });
+  let input: { guildId?: string; id?: string; kind?: unknown; payload?: unknown };
+  try {
+    input = event.httpMethod === 'GET' ? event.queryStringParameters ?? {} : JSON.parse(event.body ?? '{}') ?? {};
+  } catch {
+    return json(400, { error: { code: 'INVALID_JSON', message: 'Invalid JSON body.' } });
+  }
+  const access = await requireGuildAccess(event, input.guildId);
+  if (!access.ok) return json(access.status, { error: { code: access.code, message: 'Guild access denied.' } });
+  try {
+    return json(200, event.httpMethod === 'GET' ? await readAction(access, input.id) : await createAction(access, input.kind, input.payload));
+  } catch (error) {
+    if (error instanceof ActionError) return json(error.status, { error: { code: error.code, message: 'Pedido recusado.', field: error.field } });
+    console.error('bot-action failed', error);
+    return json(500, { error: { code: 'INTERNAL_ERROR', message: 'Erro interno. Veja o log do site.' } });
+  }
+};

@@ -11,8 +11,10 @@ export function filterOptions(options: SelectOption[], query: string): SelectOpt
   return options.filter((option) => option.label.toLowerCase().includes(q));
 }
 
-export function SelectField({ id, value, options, placeholder = 'Não definido', disabled = false, onChange }: {
+export function SelectField({ id, label, value, options, placeholder = 'Não definido', disabled = false, onChange }: {
   id: string;
+  /** Nome do campo para leitores de tela. */
+  label?: string;
   value: string;
   options: SelectOption[];
   placeholder?: string;
@@ -22,7 +24,7 @@ export function SelectField({ id, value, options, placeholder = 'Não definido',
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
-  const [pos, setPos] = useState<{ top: number; left: number; width: number }>({ top: 0, left: 0, width: 0 });
+  const [pos, setPos] = useState<{ top?: number; bottom?: number; left: number; width: number }>({ top: 0, left: 0, width: 0 });
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -34,7 +36,10 @@ export function SelectField({ id, value, options, placeholder = 'Não definido',
 
   const updatePosition = () => {
     const rect = triggerRef.current?.getBoundingClientRect();
-    if (rect) setPos({ top: rect.bottom + 6, left: rect.left, width: rect.width });
+    if (!rect) return;
+    // Perto do fim da tela a lista abre para cima.
+    const up = window.innerHeight - rect.bottom < 320 && rect.top > 320;
+    setPos({ ...(up ? { bottom: window.innerHeight - rect.top + 6 } : { top: rect.bottom + 6 }), left: rect.left, width: rect.width });
   };
 
   const openMenu = () => { updatePosition(); setQuery(''); setActiveIndex(0); setOpen(true); };
@@ -74,6 +79,7 @@ export function SelectField({ id, value, options, placeholder = 'Não definido',
   return (
     <div className="bd-select" ref={rootRef}>
       <button type="button" id={id} ref={triggerRef} className="bd-select-trigger" disabled={disabled}
+        aria-label={label && `${label}: ${selected?.label ?? placeholder}`}
         aria-haspopup="listbox" aria-expanded={open} aria-controls={listId}
         onClick={() => (open ? closeMenu() : openMenu())}>
         <span className="bd-select-value">
@@ -85,7 +91,7 @@ export function SelectField({ id, value, options, placeholder = 'Não definido',
       </button>
       {open && createPortal(
         <div ref={popoverRef} className="bd-select-popover" onKeyDown={onKeyDown}
-          style={{ position: 'fixed', top: pos.top, left: pos.left, width: pos.width }}>
+          style={{ position: 'fixed', ...pos }}>
           <input ref={inputRef} type="search" className="bd-select-filter" placeholder="Filtrar…"
             aria-label="Filtrar opções" role="combobox" aria-expanded={true} aria-controls={listId}
             aria-autocomplete="list"

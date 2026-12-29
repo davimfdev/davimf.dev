@@ -27,6 +27,7 @@ export type WebStyleRoute = {
 
 export const NETLIFY_STYLE_ROUTES: NetlifyStyleRoute[] = [
   { name: 'accounts', paths: ['/api/accounts'], load: () => import('../../../netlify/functions/accounts') },
+  { name: 'bot-action', paths: ['/api/bot-action'], load: () => import('../../../netlify/functions/bot-action') },
   { name: 'bot-config-access', paths: ['/api/bot-config-access'], load: () => import('../../../netlify/functions/bot-config-access') },
   { name: 'bot-config-collection', paths: ['/api/bot-config-collection'], load: () => import('../../../netlify/functions/bot-config-collection') },
   { name: 'bot-config-get', paths: ['/api/bot-config-get'], load: () => import('../../../netlify/functions/bot-config-get') },
@@ -35,6 +36,7 @@ export const NETLIFY_STYLE_ROUTES: NetlifyStyleRoute[] = [
   { name: 'bot-guilds', paths: ['/api/bot-guilds'], load: () => import('../../../netlify/functions/bot-guilds') },
   { name: 'bot-guilds-list', paths: ['/api/bot-guilds-list'], load: () => import('../../../netlify/functions/bot-guilds-list') },
   { name: 'bot-hosted', paths: ['/api/bot-hosted'], load: () => import('../../../netlify/functions/bot-hosted') },
+  { name: 'bot-hosted-manage', paths: ['/api/bot-hosted-manage'], load: () => import('../../../netlify/functions/bot-hosted-manage') },
   { name: 'bot-support', paths: ['/api/bot-support'], load: () => import('../../../netlify/functions/bot-support') },
   { name: 'create-short-url', paths: ['/api/create-short-url'], load: () => import('../../../netlify/functions/create-short-url') },
   { name: 'dashboard-login', paths: ['/api/dashboard-login'], load: () => import('../../../netlify/functions/dashboard-login') },

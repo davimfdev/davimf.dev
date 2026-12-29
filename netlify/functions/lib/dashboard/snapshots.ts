@@ -8,7 +8,8 @@ export type ChannelSnapshot = {
 export type RoleSnapshot = { roleId: string; botCanAssign: boolean };
 export type ResourceValidation = { ok: true } | { ok: false; code: string };
 
-const TEXT_TYPES = new Set(['TEXT', 'NEWS', 'FORUM', 'GUILD_TEXT', 'GUILD_ANNOUNCEMENT']);
+// Só canal de texto comum: é o único tipo que o /setup oferece e que o bot procura na hora de enviar.
+const TEXT_TYPES = new Set(['TEXT', 'GUILD_TEXT']);
 
 export function validateChannel(channel: ChannelSnapshot | undefined, needsSend: boolean): ResourceValidation {
   if (!channel) return { ok: false, code: 'CHANNEL_NOT_FOUND' };

@@ -1,36 +1,86 @@
-import { useState, type FormEvent } from 'react';
-import type { ConfigField } from './ConfigMapEditor';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { describeError } from './api';
+import { useDashboardContext } from './dashboardContext';
+import { FieldControl } from './FieldControl';
+import { collectionKeyFor } from './optimistic';
+import { collectionFields, type CollectionName, type ConfigField } from './sections/fields';
 
-export function CollectionEditor({ title, collection, items, fields, onCreate, onUpdate, onDelete }: {
+type Item = Record<string, unknown>;
+const NEW = 'new';
+
+/** Lista de itens com criar, editar e excluir; os campos vêm de `collectionFields`. */
+export function CollectionEditor({ collection, title, description, empty, limit, itemTitle, itemDetail, children }: {
+  collection: CollectionName;
   title: string;
-  collection: string;
-  items: Array<Record<string, unknown>>;
-  fields: ConfigField[];
-  onCreate: (data: Record<string, unknown>) => Promise<unknown>;
-  onUpdate: (resourceId: string, data: Record<string, unknown>) => Promise<unknown>;
-  onDelete?: (resourceId: string) => Promise<unknown>;
+  description?: ReactNode;
+  empty: string;
+  limit?: number;
+  itemTitle: (item: Item) => string;
+  itemDetail?: (item: Item) => ReactNode;
+  /** Ações extras de cada item, como publicar o painel. */
+  children?: (item: Item) => ReactNode;
 }) {
-  const empty = Object.fromEntries(fields.map((field) => [field.key, field.kind === 'boolean' ? false : field.kind === 'number' ? 0 : '']));
-  const [draft, setDraft] = useState<Record<string, unknown>>(empty);
-  const [busy, setBusy] = useState('');
+  const { data, mutateCollection } = useDashboardContext();
+  const headingId = useId();
+  const [open, setOpen] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const submit = async (event: FormEvent) => { event.preventDefault(); setBusy('new'); setMessage(''); try { await onCreate(draft); setDraft(empty); setMessage('Item criado.'); } catch (error) { setMessage(error instanceof Error ? error.message : 'Não foi possível criar.'); } finally { setBusy(''); } };
+  const fields: ConfigField[] = collectionFields[collection];
+  const items = (data.collections[collectionKeyFor(collection) ?? ''] ?? []) as Item[];
+  const full = limit !== undefined && items.length >= limit;
 
-  const control = (field: ConfigField) => <label className="bd-field" key={field.key}><span>{field.label}</span>{field.kind === 'boolean'
-    ? <input type="checkbox" checked={Boolean(draft[field.key])} onChange={(event) => setDraft((current) => ({ ...current, [field.key]: event.target.checked }))} />
-    : <input type={field.kind === 'number' ? 'number' : 'text'} value={String(draft[field.key] ?? '')} onChange={(event) => setDraft((current) => ({ ...current, [field.key]: field.kind === 'number' ? Number(event.target.value) : event.target.value }))} />}</label>;
+  const run = async (done: string, action: () => Promise<unknown>) => {
+    setBusy(true); setMessage('');
+    try { await action(); setOpen(null); setMessage(done); }
+    catch (error) { setMessage(describeError(error, fields)); }
+    finally { setBusy(false); }
+  };
 
-  return <section className="bd-editor bd-collection" data-collection={collection}><header><div><p>Coleção</p><h2>{title}</h2></div><span>{items.length} itens</span></header>
-    <div className="bd-collection-list">{items.length === 0 ? <p className="bd-empty">Nenhum item cadastrado.</p> : items.map((item, index) => {
-      const resourceId = String(item.id ?? item.level ?? index);
-      const label = String(item.name ?? item.title ?? item.label ?? resourceId);
-      return <CollectionItem key={resourceId} resourceId={resourceId} label={label} item={item} fields={fields} busy={Boolean(busy)} onSave={async (data) => { setBusy(resourceId); try { await onUpdate(resourceId, data); setMessage('Item atualizado.'); } finally { setBusy(''); } }} onDelete={onDelete ? async () => { setBusy(resourceId); try { await onDelete(resourceId); setMessage('Item desativado.'); } finally { setBusy(''); } } : undefined} />;
-    })}</div>
-    <form onSubmit={submit}><h3>Novo item</h3><div className="bd-editor-grid">{fields.map(control)}</div><footer><span role="status">{message}</span><button type="submit" disabled={Boolean(busy)}>{busy === 'new' ? 'Criando…' : 'Adicionar item'}</button></footer></form>
+  return <section className="bd-editor bd-collection" aria-labelledby={headingId}>
+    <header><div><h2 id={headingId}>{title}</h2>{description && <small>{description}</small>}</div><span>{items.length}{limit ? ` de ${limit}` : ''}</span></header>
+    <div className="bd-collection-list">
+      {items.length === 0 && open !== NEW && <p className="bd-collection-empty">{empty}</p>}
+      {items.map((item) => {
+        const id = String(item.id);
+        const name = itemTitle(item);
+        return <article className="bd-collection-item" key={id} aria-label={name}>
+          <div className="bd-item-row">
+            <div className="bd-item-heading"><strong>{name}</strong>{itemDetail && <small>{itemDetail(item)}</small>}</div>
+            <div className="bd-item-actions">
+              <button type="button" className="is-quiet" aria-expanded={open === id} disabled={busy} onClick={() => { setMessage(''); setOpen(open === id ? null : id); }}><Pencil /> Editar</button>
+              <button type="button" className="is-danger" aria-label={`Excluir ${name}`} disabled={busy} onClick={() => {
+                if (window.confirm(`Excluir "${name}"? Isso não pode ser desfeito.`)) void run('Item excluído.', () => mutateCollection(collection, 'DELETE', {}, id));
+              }}><Trash2 /></button>
+            </div>
+          </div>
+          {open === id && <ItemForm fields={fields} item={item} busy={busy} submitLabel="Salvar" onCancel={() => setOpen(null)}
+            onSubmit={(draft) => run('Item atualizado.', () => mutateCollection(collection, 'PATCH', draft, id))} />}
+          {children?.(item)}
+        </article>;
+      })}
+      {open === NEW && <article className="bd-collection-item" aria-label="Novo item">
+        <div className="bd-item-heading"><strong>Novo item</strong></div>
+        <ItemForm fields={fields} item={{}} busy={busy} submitLabel="Criar" onCancel={() => setOpen(null)} onSubmit={(draft) => run('Item criado.', () => mutateCollection(collection, 'POST', draft))} />
+      </article>}
+    </div>
+    <div className="bd-card-actions">
+      {open !== NEW && <button type="button" className="bd-button bd-button--quiet" disabled={busy || full} onClick={() => { setMessage(''); setOpen(NEW); }}><Plus /> {full ? `Limite de ${limit} atingido` : 'Adicionar'}</button>}
+      <span role="status">{message}</span>
+    </div>
   </section>;
 }
 
-function CollectionItem({ resourceId, label, item, fields, busy, onSave, onDelete }: { resourceId: string; label: string; item: Record<string, unknown>; fields: ConfigField[]; busy: boolean; onSave: (data: Record<string, unknown>) => Promise<void>; onDelete?: () => Promise<void> }) {
-  const [draft, setDraft] = useState(item);
-  return <article className="bd-collection-item"><div className="bd-item-heading"><strong>{label}</strong><small>{resourceId}</small></div><div className="bd-item-fields">{fields.map((field) => <label className="bd-field" key={field.key}><span>{field.label}</span>{field.kind === 'boolean' ? <input type="checkbox" checked={Boolean(draft[field.key])} onChange={(event) => setDraft((current) => ({ ...current, [field.key]: event.target.checked }))} /> : <input type={field.kind === 'number' ? 'number' : 'text'} value={String(draft[field.key] ?? '')} onChange={(event) => setDraft((current) => ({ ...current, [field.key]: field.kind === 'number' ? Number(event.target.value) : event.target.value }))} />}</label>)}</div><div className="bd-item-actions"><button type="button" disabled={busy} onClick={() => void onSave(draft)}>Salvar</button>{onDelete && <button className="is-danger" type="button" disabled={busy} onClick={() => void onDelete()}>Desativar</button>}</div></article>;
+function ItemForm({ fields, item, busy, submitLabel, onSubmit, onCancel }: {
+  fields: ConfigField[]; item: Item; busy: boolean; submitLabel: string; onSubmit: (draft: Item) => Promise<void>; onCancel: () => void;
+}) {
+  const formId = useId();
+  const [draft, setDraft] = useState<Item>(() => Object.fromEntries(fields.map((field) => [field.key, item[field.key] ?? field.fallback ?? (field.kind === 'boolean' ? false : field.kind === 'roles' ? [] : '')])));
+  const visible = fields.filter((field) => !field.showIf || field.showIf((key) => draft[key]));
+  const submit = (event: FormEvent) => { event.preventDefault(); void onSubmit(draft); };
+  return <form onSubmit={submit}>
+    <div className="bd-editor-grid">{visible.map((field) => <FieldControl key={field.key} id={`${formId}-${field.key}`} field={field} value={draft[field.key]} disabled={busy}
+      onChange={(value) => setDraft((current) => ({ ...current, [field.key]: value }))} />)}</div>
+    <footer><button type="button" className="is-quiet" disabled={busy} onClick={onCancel}>Cancelar</button><button type="submit" disabled={busy}>{busy ? 'Salvando…' : submitLabel}</button></footer>
+  </form>;
 }

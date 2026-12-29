@@ -1,7 +1,7 @@
 import type { SqlRow } from '../botDb';
 import type { GuildAccess } from './types';
 
-type Published = { icon?: string | null; members?: number; joinedAt?: string; admin?: boolean; ownerName?: string | null; accessNames?: Record<string, string | null> };
+type Published = { icon?: string | null; members?: number; joinedAt?: string; admin?: boolean; ownerName?: string | null; ownerAvatar?: string | null; accessNames?: Record<string, string | null> };
 type DashboardAccess = { users?: unknown; roles?: unknown };
 
 const list = (value: unknown) => (Array.isArray(value) ? value.map(String) : []);
@@ -16,6 +16,7 @@ export function buildGuildInfo(access: GuildAccess, bot: SqlRow, delegated: Dash
     lastSeenAt: bot.last_seen_at ?? null,
     ownerId: bot.owner_id ?? null,
     ownerName: info.ownerName ?? null,
+    ownerAvatar: info.ownerAvatar ?? null,
     members: info.members ?? null,
     joinedAt: info.joinedAt ?? null,
     admin: info.admin ?? null,

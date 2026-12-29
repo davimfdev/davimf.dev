@@ -1,23 +1,37 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG_RULES, CONTENT_CATEGORIES } from '../../../../netlify/functions/lib/dashboard/configCatalog';
-import { automodSettingFields, automodToggleFields, channelFields, contentFields, roleFields, toggleFields, settingFields } from '../sections/fields';
+import { CONFIG_RULES, CONTENT_CATEGORIES, validateMapPatch } from '../../../../netlify/functions/lib/dashboard/configCatalog';
+import { formatRules, parseRules } from '../FieldControl';
+import { configFields, contentCategories, type MapField } from '../sections/fields';
+
+const all: MapField[] = Object.values(configFields).flat();
+
+/** Aceitas pelo servidor, mas sem tela no /setup também: ajuste fino ou gravadas só pelo bot. */
+const withoutScreen = ['sec:automod-window-s', 'sec:exempt-roles', 'sec:exempt-channels', 'farm-payout-cents', 'hierarchy-channel-id', 'hierarchy-message-id'];
+const ownControl = ['welcome:image'];
 
 describe('config field definitions', () => {
-  it('has the expected field counts', () => {
-    expect(channelFields).toHaveLength(8);
-    expect(roleFields).toHaveLength(5);
-    expect(toggleFields).toHaveLength(8);
-    expect(settingFields).toHaveLength(5);
+  it('has a field for every key of the /setup, and none the server refuses', () => {
+    const offered = new Set(all.map(({ column, key }) => `${column}/${key}`));
+    const accepted = Object.entries(CONFIG_RULES).flatMap(([column, rules]) => Object.keys(rules)
+      .filter((key) => !withoutScreen.includes(key) && !ownControl.includes(key)).map((key) => `${column}/${key}`));
+    expect([...offered].sort()).toEqual(accepted.sort());
   });
-  it('only offers AutoMod fields the server accepts', () => {
-    expect(contentFields.flatMap((f) => f.switches?.map((s) => s.key)).sort()).toEqual([...CONTENT_CATEGORIES].sort());
-    expect(automodToggleFields.every((f) => CONFIG_RULES.toggles[f.key])).toBe(true);
-    for (const f of automodSettingFields) expect(CONFIG_RULES.settings[f.key]).toMatchObject({ ...(f.min && { min: f.min, max: f.max }), ...(f.maxLength && { maxLength: f.maxLength }) });
+
+  it('uses the same limits and options as the server', () => {
+    for (const field of all) {
+      const rule = CONFIG_RULES[field.column][field.key];
+      if (field.kind === 'number') expect([field.key, field.min, field.max]).toEqual([field.key, rule.min, rule.max]);
+      if (field.maxLength) expect([field.key, field.maxLength]).toEqual([field.key, rule.maxLength]);
+      if (field.kind === 'select') expect(field.options?.map(({ value }) => value)).toEqual(rule.enum);
+      if (typeof field.fallback === 'string') expect(validateMapPatch(field.column, { [field.key]: field.fallback })).toEqual({ ok: true });
+    }
+    expect(contentCategories.flatMap(({ switches }) => switches.map(({ key }) => key)).sort()).toEqual([...CONTENT_CATEGORIES].sort());
   });
-  it('tags each group with its kind and keeps the level:notify options', () => {
-    expect(channelFields.every((f) => f.kind === 'channel')).toBe(true);
-    expect(roleFields.every((f) => f.kind === 'role')).toBe(true);
-    expect(toggleFields.every((f) => f.kind === 'boolean')).toBe(true);
-    expect(settingFields.find((f) => f.key === 'level:notify')?.options).toHaveLength(4);
+
+  it('reads and writes the punishment rules in the bot format', () => {
+    const rules = parseRules('3=timeout:1h30m,5=kick,7=tempban:7d');
+    expect(rules).toEqual([{ warns: '3', action: 'timeout', seconds: 5400 }, { warns: '5', action: 'kick', seconds: null }, { warns: '7', action: 'tempban', seconds: 604800 }]);
+    expect(formatRules(rules)).toBe('3=timeout:90m,5=kick,7=tempban:7d');
+    expect(validateMapPatch('settings', { 'mod:escalation': formatRules(rules) })).toEqual({ ok: true });
   });
 });

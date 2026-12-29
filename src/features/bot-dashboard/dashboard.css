@@ -55,8 +55,10 @@
 .bd-support-note span { color: var(--bd-muted); }
 .bd-support-note strong { color: var(--bd-accent-soft); margin-bottom: 2px; }
 
-.bd-section-nav { margin-top: 20px; display: flex; flex-direction: column; gap: 2px; }
-.bd-section-nav a { color: var(--bd-muted); padding: 9px 11px; border-radius: 10px; display: flex; align-items: center; gap: 11px; font-size: 0.85rem; font-weight: 500; position: relative; transition: color 150ms var(--bd-ease), background 150ms var(--bd-ease); }
+.bd-section-nav { margin: 14px 0; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--bd-line-strong) transparent; display: flex; flex-direction: column; gap: 13px; }
+.bd-section-nav > div { display: flex; flex-direction: column; gap: 1px; }
+.bd-section-nav p { margin: 0 11px 5px; color: var(--bd-faint); font-size: 0.7rem; font-weight: 700; }
+.bd-section-nav a { color: var(--bd-muted); padding: 7px 11px; border-radius: 10px; display: flex; align-items: center; gap: 11px; font-size: 0.85rem; font-weight: 500; position: relative; transition: color 150ms var(--bd-ease), background 150ms var(--bd-ease); }
 .bd-section-nav a svg { width: 17px; color: var(--bd-faint); transition: color 150ms var(--bd-ease); }
 .bd-section-nav a:hover { color: var(--bd-ink); background: rgb(var(--fg) / 0.04); }
 .bd-section-nav a:hover svg { color: var(--bd-muted); }
@@ -87,6 +89,8 @@
 .bd-picker-heading h1 { margin: 0; font-size: clamp(2.1rem, 4vw, 2.9rem); font-weight: 800; letter-spacing: -0.035em; text-wrap: balance; }
 .bd-picker-heading span { display: block; color: var(--bd-muted); margin-top: 12px; font-size: 0.98rem; max-width: 56ch; }
 
+.bd-picker-heading .bd-status { display: flex; }
+.bd-picker-heading .bd-status > span { margin: 0; }
 .bd-picker-heading .bd-button { margin: 18px 8px 0 0; vertical-align: top; }
 .bd-picker-content .bd-editor { margin-top: 34px; }
 
@@ -153,6 +157,7 @@
 .bd-guild-card dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 22px 20px; margin: 0; padding: 22px; }
 .bd-guild-card dt { color: var(--bd-muted); font-size: 0.7rem; letter-spacing: 0.02em; }
 .bd-guild-card dd { margin: 5px 0 0; font-size: 0.88rem; font-weight: 700; overflow-wrap: anywhere; }
+.bd-guild-card dd > img { display: inline-block; width: 22px; height: 22px; margin-right: 8px; border-radius: 50%; vertical-align: middle; }
 .bd-guild-card dd > small { display: block; margin-top: 4px; color: var(--bd-muted); font-size: 0.74rem; font-weight: 500; }
 .bd-health-strip small { color: var(--bd-muted); font-size: 0.68rem; letter-spacing: 0.02em; }
 .bd-health-strip strong { margin-top: 4px; font-size: 0.88rem; font-weight: 700; }

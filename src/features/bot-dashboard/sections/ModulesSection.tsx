@@ -1,18 +1,27 @@
-import { CollectionEditor } from '../CollectionEditor';
-import { ConfigMapEditor } from '../ConfigMapEditor';
+import { useState } from 'react';
+import { describeError } from '../api';
 import { useDashboardContext } from '../dashboardContext';
+import { FieldControl } from '../FieldControl';
 import { moduleFields } from './fields';
 
+/** Só o suporte global liga e desliga módulos. */
 export function ModulesSection() {
-  const { data, saveModules, mutateCollection } = useDashboardContext();
-  const disabled = Array.isArray(data.config.disabled_modules) ? data.config.disabled_modules : [];
-  return (
-    <>
-      {data.guild.accessLevel === 'support' && <ConfigMapEditor title="Módulos do bot" column="toggles" fields={moduleFields}
-        values={Object.fromEntries(moduleFields.map(({ key }) => [key, !disabled.includes(key)]))}
-        onSave={(_column, values) => saveModules(moduleFields.map(({ key }) => key).filter((key) => !values[key]))} />}
-      <CollectionEditor title="Categorias de tickets" collection="ticket-categories" items={data.collections.ticketCategories ?? []} fields={[{key:'name',label:'Nome',kind:'string'},{key:'description',label:'Descrição',kind:'string'},{key:'position',label:'Posição',kind:'number'}]} onCreate={(payload) => mutateCollection('ticket-categories','POST',payload)} onUpdate={(id,payload) => mutateCollection('ticket-categories','PATCH',payload,id)} />
-      <CollectionEditor title="Itens da loja" collection="shop-items" items={data.collections.shopItems ?? []} fields={[{key:'name',label:'Nome',kind:'string'},{key:'type',label:'Tipo',kind:'string'},{key:'price',label:'Preço',kind:'number'}]} onCreate={(payload) => mutateCollection('shop-items','POST',payload)} onUpdate={(id,payload) => mutateCollection('shop-items','PATCH',payload,id)} onDelete={(id) => mutateCollection('shop-items','DELETE',{},id)} />
-    </>
-  );
+  const { moduleOn, saveModules } = useDashboardContext();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const change = async (key: string, on: boolean) => {
+    setBusy(true); setMessage('');
+    try {
+      await saveModules(moduleFields.map((field) => field.key).filter((other) => (other === key ? !on : !moduleOn(other))));
+      setMessage('Alterações salvas.');
+    } catch (error) { setMessage(describeError(error)); }
+    finally { setBusy(false); }
+  };
+  return <section className="bd-editor" aria-labelledby="modules-title">
+    <header><div><h2 id="modules-title">Módulos do bot</h2><small>Desligado, os comandos somem do servidor e as configurações ficam guardadas.</small></div></header>
+    <div className="bd-editor-body">
+      <div className="bd-editor-grid">{moduleFields.map((field) => <FieldControl key={field.key} id={`module-${field.key}`} field={field} value={moduleOn(field.key)} disabled={busy} onChange={(on) => void change(field.key, on === true)} />)}</div>
+      <p role="status">{message}</p>
+    </div>
+  </section>;
 }

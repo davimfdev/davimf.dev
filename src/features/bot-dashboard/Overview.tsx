@@ -31,7 +31,8 @@ export function Overview({ data }: { data: GuildConfigResponse }) {
           <div><h2>{guild.name}</h2><small>ID {guild.id}</small></div>
         </div>
         <dl>
-          <Fact label="Dono" detail={info.ownerName && info.ownerId}>{info.ownerName ?? info.ownerId}</Fact>
+          <Fact label="Dono" detail={info.ownerName && info.ownerId}>
+            {info.ownerId && <>{info.ownerAvatar && <img src={`${info.ownerAvatar}?size=64`} alt="" onError={(event) => { event.currentTarget.style.display = 'none'; }} />}{info.ownerName ?? info.ownerId}</>}</Fact>
           <Fact label="Membros">{info.members?.toLocaleString('pt-BR')}</Fact>
           <Fact label="Recursos sincronizados">{health.channelCount ?? 0} canais · {health.roleCount ?? 0} cargos</Fact>
           <Fact label="Bot" detail={info.build?.clientName && `Cliente: ${info.build.clientName}`}>{info.botName ?? info.botUserId}</Fact>

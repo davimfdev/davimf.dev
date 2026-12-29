@@ -1,6 +1,6 @@
 import { KeyRound, Link2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { dashboardApi } from './api';
+import { dashboardApi, waitForBot } from './api';
 
 const errors: Record<string, string> = {
   NO_INVITE_PERMISSION: 'O bot não tem permissão para criar convites neste servidor.',
@@ -9,16 +9,11 @@ const errors: Record<string, string> = {
   DISCORD_ERROR: 'O Discord recusou o pedido. O motivo está no log do bot.',
 };
 
-/** Cria o pedido e espera o bot responder (ele confere a fila a cada 5s). */
 async function ask(guildId: string, kind: 'invite' | 'access') {
   const { id } = await dashboardApi.createSupportRequest(guildId, kind);
-  for (let attempt = 0; attempt < 15; attempt++) {
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-    const request = await dashboardApi.supportRequest(guildId, id);
-    if (request.status === 'done') return request;
-    if (request.status === 'failed') throw new Error(errors[request.result ?? ''] ?? errors.DISCORD_ERROR);
-  }
-  throw new Error('O bot não respondeu. Confira se ele está online e atualizado.');
+  const request = await waitForBot(() => dashboardApi.supportRequest(guildId, id));
+  if (request.status === 'failed') throw new Error(errors[request.result ?? ''] ?? errors.DISCORD_ERROR);
+  return request;
 }
 
 export function SupportPanel({ guildId }: { guildId: string }) {

@@ -10,12 +10,7 @@ vi.mock('../api', async (importActual) => {
 
 import { dashboardApi } from '../api';
 import BotConfig from '../../../pages/BotConfig';
-import { OverviewSection } from '../sections/OverviewSection';
-import { ChannelsSection } from '../sections/ChannelsSection';
-import { RolesSection } from '../sections/RolesSection';
-import { ModerationSection } from '../sections/ModerationSection';
-import { SecuritySection } from '../sections/SecuritySection';
-import { ModulesSection } from '../sections/ModulesSection';
+import { dashboardSections, SectionPage } from '../sections';
 
 afterEach(cleanup);
 beforeEach(() => { vi.clearAllMocks(); });
@@ -34,12 +29,7 @@ function renderAt(path: string) {
       <Routes>
         <Route path="/dashboard/:guildId" element={<BotConfig />}>
           <Route index element={<Navigate to="overview" replace />} />
-          <Route path="overview" element={<OverviewSection />} />
-          <Route path="channels" element={<ChannelsSection />} />
-          <Route path="roles" element={<RolesSection />} />
-          <Route path="moderation" element={<ModerationSection />} />
-          <Route path="security" element={<SecuritySection />} />
-          <Route path="modules" element={<ModulesSection />} />
+          {dashboardSections.map((section) => <Route key={section.id} path={section.id} element={<SectionPage key={section.id} section={section} />} />)}
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -49,18 +39,18 @@ function renderAt(path: string) {
 describe('dashboard routing', () => {
   it('renders the security section at /security', async () => {
     renderAt('/dashboard/g1/security');
-    expect(await screen.findByText('Módulos e proteções')).toBeTruthy();
-    expect(screen.queryByText('Preferências gerais')).toBeNull();
+    expect(await screen.findByRole('heading', { name: 'Anti-raid' })).toBeTruthy();
+    expect(screen.queryByText('Punições e avisos')).toBeNull();
     expect(screen.queryByText('Central de configuração')).toBeNull();
   });
   it('redirects the index to overview', async () => {
     renderAt('/dashboard/g1');
     expect(await screen.findByRole('heading', { name: 'Visão geral' })).toBeTruthy();
-    expect(screen.queryByText('Módulos e proteções')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Anti-raid' })).toBeNull();
   });
   it('soft-migrates an old hash deep-link to its section', async () => {
     renderAt('/dashboard/g1#security');
-    expect(await screen.findByText('Módulos e proteções')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Anti-raid' })).toBeTruthy();
     expect(screen.queryByText('Central de configuração')).toBeNull();
   });
   it('loads config once and stays mounted when navigating between sections', async () => {
@@ -68,7 +58,7 @@ describe('dashboard routing', () => {
     expect(await screen.findByRole('heading', { name: 'Visão geral' })).toBeTruthy();
     expect(dashboardApi.config).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('link', { name: /Segurança/ }));
-    expect(await screen.findByText('Módulos e proteções')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Anti-raid' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Visão geral' })).toBeNull();
     expect(dashboardApi.config).toHaveBeenCalledTimes(1);
   });

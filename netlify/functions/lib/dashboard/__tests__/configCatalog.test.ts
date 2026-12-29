@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG_RULES, validateMapPatch } from '../configCatalog';
 
 describe('dashboard config catalog', () => {
-  it('contains all 24 log channel keys', () => {
-    expect(Object.keys(CONFIG_RULES.channels).filter((key) => key.startsWith('log-'))).toHaveLength(24);
+  it('contains all 25 log channel keys', () => {
+    expect(Object.keys(CONFIG_RULES.channels).filter((key) => key.startsWith('log-'))).toHaveLength(25);
   });
 
   it('accepts a valid enum and rejects an invalid one', () => {
-    expect(validateMapPatch('settings', { 'level:notify': 'canal' })).toEqual({ ok: true });
+    expect(validateMapPatch('settings', { 'level:notify': 'channel' })).toEqual({ ok: true });
     expect(validateMapPatch('settings', { 'level:notify': 'invalid' })).toMatchObject({ ok: false, code: 'INVALID_ENUM' });
   });
 
@@ -24,5 +24,20 @@ describe('dashboard config catalog', () => {
 
   it('rejects negative constrained numbers', () => {
     expect(validateMapPatch('settings', { 'eco:daily': -1 })).toMatchObject({ ok: false, code: 'OUT_OF_RANGE' });
+  });
+
+  it.each([
+    ['sec:antiraid-lock-level', 'HIGH', 3],
+    ['farm-items', 'Madeira\nFerro', 'Madeira: x'],
+    ['mod:escalation', '3=timeout:1h30m,5=kick', '3=timeout'],
+    ['level:ignored-channels', '123456789012345678,123456789012345679', 'geral'],
+    ['perm:farm', '', 'qualquer-um'],
+    ['perm:farm', 'gerente-farm,role:123456789012345678', 'role:x'],
+    ['sec:antinuke-whitelist', 'user:123456789012345678,role:123456789012345678', '123456789012345678'],
+    ['embed-color', '#5865F2', 'azul'],
+    ['welcome:image', '', '1:2'],
+  ])('takes %s only in the format the bot reads', (key, good, bad) => {
+    expect(validateMapPatch('settings', { [key]: good })).toEqual({ ok: true });
+    expect(validateMapPatch('settings', { [key]: bad }).ok).toBe(false);
   });
 });

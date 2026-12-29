@@ -2,16 +2,9 @@ import { AlertTriangle, Bot, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { dashboardApi, DashboardApiError, type HostedBot } from '../features/bot-dashboard/api';
+import { hostedBotStatus } from '../features/bot-dashboard/hostedBotStatus';
 import '../features/bot-dashboard/dashboard.css';
 import '../features/bot-dashboard/editors.css';
-
-function statusOf(bot: HostedBot): { label: string; good: boolean } {
-  if (!bot.enabled) return { label: 'Suspenso', good: false };
-  if (!bot.status) return { label: 'Aguardando a instalação', good: false };
-  if (!bot.statusFresh) return { label: 'Instalação sem resposta', good: false };
-  if (bot.status === 'online') return { label: 'Online', good: true };
-  return { label: bot.status === 'error' ? 'Com erro' : 'Conectando', good: false };
-}
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : 'Falha na solicitação.');
 
@@ -84,7 +77,7 @@ export default function HostedBots() {
           <div className="bd-guild-list">
             {bots.length === 0 && <p className="bd-empty">Nenhum bot cadastrado.</p>}
             {bots.map((bot) => {
-              const status = statusOf(bot);
+              const status = hostedBotStatus(bot);
               return (
                 <article className="bd-guild-row" key={bot.id}>
                   <div className="bd-guild-main">
@@ -95,6 +88,7 @@ export default function HostedBots() {
                     <p>{bot.guilds.length > 0 ? bot.guilds.join(', ') : 'Nenhum servidor no momento'}</p>
                     {bot.enabled && bot.statusDetail && <p role="alert">{bot.statusDetail}</p>}
                   </div>
+                  <Link className="bd-button bd-button--quiet" to={`/dashboard/bots/${bot.botUserId}`} aria-label={`Gerenciar ${bot.clientName}`}>Gerenciar</Link>
                   <button className="bd-button bd-button--quiet" type="button" disabled={busy} aria-label={`${bot.enabled ? 'Suspender' : 'Ativar'} ${bot.clientName}`} onClick={() => toggle(bot)}>{bot.enabled ? 'Suspender' : 'Ativar'}</button>
                   <button className="bd-button bd-button--quiet" type="button" disabled={busy} aria-label={`Remover ${bot.clientName}`} onClick={() => remove(bot)}>Remover</button>
                 </article>

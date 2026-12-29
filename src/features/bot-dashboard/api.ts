@@ -4,6 +4,33 @@ export class DashboardApiError extends Error {
   constructor(public status: number, public code: string, message: string, public field?: string) { super(message); }
 }
 
+const messages: Record<string, string> = {
+  REQUIRED: 'preencha este campo.',
+  TOO_LONG: 'o texto passou do tamanho permitido.',
+  TOO_MANY: 'itens demais.',
+  INVALID_TYPE: 'o valor não é válido.',
+  INVALID_ENUM: 'escolha uma das opções.',
+  INVALID_FORMAT: 'o formato não é aceito pelo bot.',
+  OUT_OF_RANGE: 'o número está fora do limite.',
+  CHANNEL_NOT_FOUND: 'o canal não foi encontrado neste servidor.',
+  CHANNEL_TYPE_INVALID: 'escolha um canal de texto comum.',
+  CHANNEL_NOT_VISIBLE: 'o bot não consegue ver este canal.',
+  CHANNEL_CANNOT_SEND: 'o bot não pode escrever neste canal.',
+  ROLE_NOT_FOUND: 'o cargo não foi encontrado neste servidor.',
+  ROLE_NOT_ASSIGNABLE: 'o bot não consegue entregar este cargo. No Discord, coloque o cargo do bot acima dele.',
+  LIMIT_REACHED: 'O limite de itens foi atingido.',
+  NAME_TAKEN: 'já existe um item com este nome.',
+  IN_USE: 'Este item ainda está em uso por algum membro e não pode ser excluído.',
+  RESOURCE_NOT_FOUND: 'Este item não existe mais. Atualize a página.',
+};
+
+/** Frase para mostrar na tela, com o nome do campo quando o erro é dele. */
+export function describeError(error: unknown, fields: Array<{ key: string; label: string }> = []): string {
+  if (!(error instanceof Error)) return 'Não foi possível concluir.';
+  const label = error instanceof DashboardApiError && fields.find(({ key }) => key === error.field)?.label;
+  return label ? `${label}: ${error.message}` : error.message.charAt(0).toUpperCase() + error.message.slice(1);
+}
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(path, {
     ...init,
@@ -11,7 +38,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers: { 'Content-Type': 'application/json', ...init.headers },
   });
   const payload = await response.json().catch(() => ({})) as { error?: { code?: string; message?: string; field?: string } };
-  if (!response.ok) throw new DashboardApiError(response.status, payload.error?.code ?? 'REQUEST_FAILED', payload.error?.message ?? 'Falha na solicitação.', payload.error?.field);
+  if (!response.ok) throw new DashboardApiError(response.status, payload.error?.code ?? 'REQUEST_FAILED', messages[payload.error?.code ?? ''] ?? payload.error?.message ?? 'Falha na solicitação.', payload.error?.field);
   return payload as T;
 }
 
@@ -20,8 +47,15 @@ export type HostedBot = {
   id: string; botUserId: string; clientName: string; enabled: boolean;
   status: 'online' | 'starting' | 'error' | null; statusDetail: string | null; statusFresh: boolean; guilds: string[];
 };
+export type HostedBotDetails = Omit<HostedBot, 'id' | 'guilds'> & {
+  version: string | null; startedAt: string | null; isPublic: boolean; inviteUrl: string;
+  profile: { username: string; avatar: string | null; banner: string | null; description: string; tags: string[] };
+  presence: { status: string; type: string; text: string };
+  /** `configurable`: o bot já publicou este servidor no painel. */
+  guilds: Array<{ id: string; name: string; icon: string | null; members: number | null; admin: boolean; configurable: boolean }>;
+};
 export type GuildInfo = {
-  icon: string | null; online: boolean; lastSeenAt: string | null; ownerId: string | null; ownerName: string | null;
+  icon: string | null; online: boolean; lastSeenAt: string | null; ownerId: string | null; ownerName: string | null; ownerAvatar: string | null;
   members: number | null; joinedAt: string | null; admin: boolean | null;
   botName: string | null; botUserId: string | null; startedAt: string | null;
   build?: { clientName: string | null; version: string | null; outdated: boolean };
@@ -37,6 +71,20 @@ export type GuildConfigResponse = {
   health: Health;
   collections: Record<string, unknown[]>;
 };
+
+export type BotRequest = { status: 'pending' | 'running' | 'done' | 'failed'; result: string | null };
+
+/** Espera o bot responder a um pedido (ele confere a fila a cada 5s). */
+export async function waitForBot<T extends BotRequest>(read: () => Promise<T>): Promise<T> {
+  // 30s para o bot pegar o pedido; depois disso ele pode levar alguns minutos (o setup cria um canal por vez).
+  for (let attempt = 0; attempt < 120; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    const request = await read();
+    if (request.status === 'done' || request.status === 'failed') return request;
+    if (request.status === 'pending' && attempt >= 15) break;
+  }
+  throw new Error('O bot não respondeu. Confira se ele está online e atualizado.');
+}
 
 export const dashboardApi = {
   session: () => request<DashboardSession>('/api/dashboard-session'),
@@ -63,11 +111,19 @@ export const dashboardApi = {
   removeHostedBot: (botUserId: string) => request<{ ok: true }>('/api/bot-hosted', {
     method: 'DELETE', body: JSON.stringify({ botUserId }),
   }),
+  hostedBot: (botUserId: string) => request<HostedBotDetails>(`/api/bot-hosted-manage?botUserId=${encodeURIComponent(botUserId)}`),
+  manageHostedBot: (botUserId: string, action: string, data: Record<string, unknown>) => request<{ ok: true }>('/api/bot-hosted-manage', {
+    method: 'POST', body: JSON.stringify({ ...data, botUserId, action }),
+  }),
   createSupportRequest: (guildId: string, kind: 'invite' | 'access') => request<{ id: string }>('/api/bot-support', {
     method: 'POST', body: JSON.stringify({ guildId, kind }),
   }),
-  supportRequest: (guildId: string, id: string) => request<{ status: 'pending' | 'running' | 'done' | 'failed'; result: string | null; expiresAt: string | null }>(
+  supportRequest: (guildId: string, id: string) => request<BotRequest & { expiresAt: string | null }>(
     `/api/bot-support?guildId=${encodeURIComponent(guildId)}&id=${encodeURIComponent(id)}`),
+  createAction: (guildId: string, kind: string, payload: Record<string, string>) => request<{ id: string }>('/api/bot-action', {
+    method: 'POST', body: JSON.stringify({ guildId, kind, payload }),
+  }),
+  action: (guildId: string, id: string) => request<BotRequest>(`/api/bot-action?guildId=${encodeURIComponent(guildId)}&id=${encodeURIComponent(id)}`),
   collection: (guildId: string, collection: string, method: 'POST' | 'PATCH' | 'DELETE', data: Record<string, unknown> = {}, resourceId?: string) =>
     request<Record<string, unknown>>('/api/bot-config-collection', {
       method, body: JSON.stringify({ guildId, collection, resourceId, data }),

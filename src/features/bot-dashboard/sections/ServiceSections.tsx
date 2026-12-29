@@ -1,0 +1,42 @@
+import { PublishPanel } from '../BotActions';
+import { CollectionEditor } from '../CollectionEditor';
+import { ConfigCard } from '../ConfigCard';
+import { useDashboardContext } from '../dashboardContext';
+import { configFields } from './fields';
+
+export function TicketsSection() {
+  const { data } = useDashboardContext();
+  const hasCategories = (data.collections.ticketCategories ?? []).length > 0;
+  return <>
+    <CollectionEditor collection="ticket-categories" title="Categorias de tickets" limit={25} description="Cada uma vira uma opção no painel de atendimento." empty="Nenhuma categoria. Crie ao menos uma para abrir o atendimento."
+      itemTitle={(item) => [item.emoji, item.name].filter(Boolean).join(' ')} itemDetail={(item) => String(item.description ?? '')} />
+    {hasCategories && <section className="bd-editor" aria-label="Painel de atendimento">
+      <PublishPanel kind="ticket-panel" label="Publicar o painel de atendimento" description="A mensagem em que os membros escolhem a categoria e abrem o ticket. Publique de novo depois de mudar as categorias." />
+    </section>}
+  </>;
+}
+
+export function ActionsSection() {
+  return <>
+    <ConfigCard title="Canais" fields={configFields.actions} />
+    <CollectionEditor collection="action-types" title="Tipos de ação" empty="Nenhum tipo de ação." itemTitle={(item) => String(item.name)}
+      itemDetail={(item) => `${item.category === 'GRANDE' ? 'Grande' : 'Pequena'} · ${item.min_contingent} a ${Number(item.max_contingent) || '∞'} pessoas · R$ ${Number(item.dirty_money).toLocaleString('pt-BR')}`} />
+    <section className="bd-editor" aria-label="Painel de ações">
+      <PublishPanel kind="actions-panel" label="Publicar o painel de ações" description="Onde a gerência registra e edita as ações." />
+    </section>
+  </>;
+}
+
+export function FactionSection() {
+  return <>
+    <ConfigCard title="Quem pode usar cada área" description="Administradores do servidor sempre podem. Sem ninguém na lista, só eles." fields={configFields.permissions} />
+    <ConfigCard title="Farm" fields={configFields.farm} />
+    <ConfigCard title="Financeiro" fields={configFields.finance} />
+    <section className="bd-editor" aria-labelledby="faction-panels-title">
+      <header><div><h2 id="faction-panels-title">Painéis</h2><small>O bot publica a mensagem no canal que você escolher.</small></div></header>
+      <PublishPanel kind="hierarchy-panel" label="Hierarquia" description="A cadeia de comando, atualizada sozinha quando os cargos mudam." />
+      <PublishPanel kind="recruit-panel" label="Recrutamento" description="Onde os membros pedem para entrar." note />
+      <PublishPanel kind="finance-panel" label="Financeiro" description="O caixa da facção, com os botões de depósito e saque." />
+    </section>
+  </>;
+}

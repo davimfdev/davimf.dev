@@ -1,5 +1,6 @@
 import type { Handler } from '@netlify/functions';
 import { botSql } from './lib/botDb';
+import { listCollection } from './lib/dashboard/collections';
 import { requireGuildAccess } from './lib/dashboard/guildAccess';
 import { buildGuildInfo } from './lib/dashboard/guildInfo';
 import { TOGGLEABLE_MODULES } from './lib/dashboard/modules';
@@ -10,7 +11,7 @@ export const handler: Handler = async (event) => {
   const guildId = event.queryStringParameters?.guildId;
   const access = await requireGuildAccess(event, guildId);
   if (!access.ok) return { statusCode: access.status, body: JSON.stringify({ error: { code: access.code, message: 'Guild access denied.' } }) };
-  const [configRows, botRows, channelRows, roleRows, tickets, selfRoles, rewards, quiz, shopItems, actionTypes] = await Promise.all([
+  const [configRows, botRows, channelRows, roleRows, ticketCategories, selfRoles, levelRewards, quiz, shopItems, actionTypes, vipPlans, verificationQuestions] = await Promise.all([
     botSql`SELECT * FROM guild_config WHERE guild_id = ${access.guildId}`,
     botSql`SELECT g.guild_name, g.bot_present, g.last_seen_at, g.last_seen_at > now() - interval '3 minutes' AS online,
                   g.owner_id, g.info, i.client_name, i.bot_name, i.bot_user_id, i.version, i.started_at,
@@ -18,12 +19,14 @@ export const handler: Handler = async (event) => {
              FROM bot_guilds g JOIN bot_instances i ON i.id = g.bot_instance_id WHERE g.guild_id = ${access.guildId}`,
     botSql`SELECT * FROM guild_channels_snapshot WHERE guild_id = ${access.guildId} ORDER BY position, name`,
     botSql`SELECT * FROM guild_roles_snapshot WHERE guild_id = ${access.guildId} ORDER BY position DESC, name`,
-    botSql`SELECT * FROM ticket_categories WHERE guild_id = ${access.guildId} ORDER BY position, id`,
-    botSql`SELECT * FROM self_role_panels WHERE guild_id = ${access.guildId} ORDER BY created_at, id`,
-    botSql`SELECT * FROM level_rewards WHERE guild_id = ${access.guildId} ORDER BY level`,
-    botSql`SELECT * FROM quiz_questions WHERE guild_id = ${access.guildId} ORDER BY id`,
-    botSql`SELECT * FROM shop_items WHERE guild_id = ${access.guildId} ORDER BY created_at, id`,
-    botSql`SELECT * FROM fac_action_types WHERE guild_id = ${access.guildId} ORDER BY name, id`,
+    listCollection('ticket-categories', access),
+    listCollection('self-roles', access),
+    listCollection('level-rewards', access),
+    listCollection('quiz', access),
+    listCollection('shop-items', access),
+    listCollection('action-types', access),
+    listCollection('vip-plans', access),
+    listCollection('verification-questions', access),
   ]);
   const rawConfig = configRows[0] ?? { guild_id: access.guildId, channels: {}, roles: {}, toggles: {}, settings: {}, dashboard_access: {}, disabled_modules: TOGGLEABLE_MODULES };
   const bot = botRows[0] ?? {};
@@ -55,7 +58,7 @@ export const handler: Handler = async (event) => {
       channels: channelRows,
       roles: roleRows,
       health,
-      collections: { ticketCategories: tickets, selfRoles, levelRewards: rewards, quiz, shopItems, actionTypes },
+      collections: { ticketCategories, selfRoles, levelRewards, quiz, shopItems, actionTypes, vipPlans, verificationQuestions },
     }),
   };
 };

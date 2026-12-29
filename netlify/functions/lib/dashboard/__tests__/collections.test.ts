@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { COLLECTION_TABLES, createCollectionItem, disableCollectionItem, listCollection, updateCollectionItem } from '../collections';
+import { COLLECTION_TABLES, createCollectionItem, listCollection, removeCollectionItem, updateCollectionItem } from '../collections';
 import type { GuildAccess } from '../types';
 
 const access: GuildAccess = {
@@ -22,30 +22,59 @@ describe('guild-scoped collections', () => {
 
   it.each(['shop-items', 'self-roles'] as const)('soft deletes %s by guild and resource id', async (collection) => {
     const sql = vi.fn().mockResolvedValue([{ id: 'item-1' }]);
-    await disableCollectionItem(collection, access, 'item-1', sql as never);
+    await removeCollectionItem(collection, access, 'item-1', sql as never);
     const call = JSON.stringify(sql.mock.calls[0]);
     expect(call).toContain('enabled = false');
     expect(call).toContain('g1');
     expect(call).toContain('item-1');
   });
 
+  /** Banco de mentira: todo cargo e categoria pedidos existem; as demais consultas devolvem `rows`. */
+  const db = (rows: unknown[], roles: unknown[] = [{ role_id: '1', bot_can_assign: true }]) => vi.fn(async (strings: TemplateStringsArray) => {
+    const query = strings.join('?');
+    if (query.includes('guild_roles_snapshot WHERE')) return roles;
+    if (query.includes('guild_channels_snapshot')) return [{}];
+    return rows;
+  });
+  const item = { type: 'ROLE_PERM', role_id: '1', name: 'VIP', price: '100' };
+
   it('rejects a 26th enabled shop item', async () => {
-    const sql = vi.fn().mockResolvedValueOnce([{ count: 25 }]);
-    await expect(createCollectionItem('shop-items', access, {
-      type: 'role', roleId: '123456789012345678', name: 'VIP', price: 100,
-    }, sql as never)).rejects.toMatchObject({ code: 'DISCORD_COMPONENT_LIMIT', field: 'shop-items' });
-    expect(sql).toHaveBeenCalledOnce();
+    const sql = db(Array.from({ length: 25 }, (_, id) => ({ id })));
+    await expect(createCollectionItem('shop-items', access, item, sql as never)).rejects.toMatchObject({ code: 'LIMIT_REACHED' });
   });
 
-  it('updates self-role options only through their guild-owned panel', async () => {
-    const sql = vi.fn().mockResolvedValueOnce([{ panel_id: 'panel-1', role_id: '123456789012345678' }]).mockResolvedValueOnce([]);
-    await updateCollectionItem('self-role-options', access, '123456789012345678', {
-      panelId: 'panel-1', label: 'VIP', emoji: null, position: 2,
-    }, sql as never);
-    const query = JSON.stringify(sql.mock.calls[0]);
-    expect(query).toContain('self_role_panels');
-    expect(query).toContain('g1');
-    expect(query).toContain('panel-1');
-    expect(query).toContain('123456789012345678');
+  it.each([
+    ['shop-items', { ...item, price: 0 }, 'OUT_OF_RANGE', 'price'],
+    ['shop-items', { ...item, type: 'ROLE_TEMP' }, 'REQUIRED', 'duration_s'],
+    ['shop-items', { ...item, role_id: null }, 'REQUIRED', 'role_id'],
+    ['ticket-categories', { name: 'T', staff_role_ids: ['1'] }, 'REQUIRED', 'discord_category_id'],
+    ['ticket-categories', { name: 'T', discord_category_id: '9', staff_role_ids: [] }, 'REQUIRED', 'staff_role_ids'],
+    ['ticket-categories', { name: 'T', emoji: ':x:', discord_category_id: '9', staff_role_ids: ['1'] }, 'INVALID_FORMAT', 'emoji'],
+    ['action-types', { name: 'Banco', max_contingent: 0, min_contingent: 0, dirty_money: 0 }, 'REQUIRED', 'category'],
+    ['verification-questions', { prompt: 'a'.repeat(46) }, 'TOO_LONG', 'prompt'],
+  ] as const)('refuses an invalid %s before writing', async (name, data, code, field) => {
+    const sql = db([]);
+    await expect(createCollectionItem(name, access, data, sql as never)).rejects.toMatchObject({ status: 422, code, field });
+    expect(JSON.stringify(sql.mock.calls)).not.toContain('INSERT');
+  });
+
+  it('refuses roles from another guild or above the bot', async () => {
+    await expect(createCollectionItem('shop-items', access, item, db([], []) as never)).rejects.toMatchObject({ code: 'ROLE_NOT_FOUND' });
+    await expect(createCollectionItem('shop-items', access, item, db([], [{ role_id: '1', bot_can_assign: false }]) as never))
+      .rejects.toMatchObject({ code: 'ROLE_NOT_ASSIGNABLE' });
+  });
+
+  it('turns a repeated name and an item in use into readable errors', async () => {
+    const failing = (code: string) => vi.fn().mockRejectedValue(Object.assign(new Error(), { code }));
+    await expect(createCollectionItem('action-types', access, { name: 'B', category: 'GRANDE', max_contingent: 0, min_contingent: 0, dirty_money: 0 }, failing('23505') as never))
+      .rejects.toMatchObject({ code: 'NAME_TAKEN' });
+    await expect(removeCollectionItem('vip-plans', access, 'p1', failing('23503') as never)).rejects.toMatchObject({ code: 'IN_USE' });
+  });
+
+  it('updates a self-role panel only inside its guild', async () => {
+    const sql = db([]);
+    await expect(updateCollectionItem('self-roles', access, 'panel-1', { title: 'T', style: 'menu', role_ids: ['1'] }, sql as never))
+      .rejects.toMatchObject({ code: 'RESOURCE_NOT_FOUND' });
+    expect(JSON.stringify(sql.mock.calls.at(-1))).toMatch(/self_role_panels.*g1.*panel-1/);
   });
 });

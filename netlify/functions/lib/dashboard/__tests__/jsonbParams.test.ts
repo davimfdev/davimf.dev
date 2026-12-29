@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { patchMap } from '../../guildConfig';
+import { createAction } from '../actions';
 import { updateDashboardAccess } from '../access';
 import { writeAudit } from '../audit';
 import { createCollectionItem } from '../collections';
@@ -18,7 +19,7 @@ function strictSql() {
     values.forEach((value, i) => {
       if (strings[i + 1].startsWith('::jsonb')) expect(value).toBeTypeOf('object');
     });
-    return [{ id: 'x' }];
+    return [{ id: 'x', bot_can_assign: true }];
   });
 }
 
@@ -32,7 +33,8 @@ describe('parâmetros jsonb', () => {
     }
     await updateDashboardAccess(access, { users: [], roles: [] }, { sql, audit, validateRoleIds: vi.fn() });
     await updateDisabledModules(access, ['Facs'], { sql, audit });
-    await createCollectionItem('ticket-categories', access, { name: 'T', staffRoleIds: ['1'] }, sql);
+    await createCollectionItem('ticket-categories', access, { name: 'T', discord_category_id: '9', staff_role_ids: ['1'] }, sql);
+    await createAction(access, 'bot-nick', { nick: 'Zé' }, { sql, audit });
     await writeAudit({ actorUserId: '1', accessLevel: 'support', targetGuildId: 'g1', method: 'PATCH', route: '/', operation: 'x', resourceType: 'x', changeSummary: {}, result: 'success' }, sql);
     expect(sql).toHaveBeenCalled();
   });

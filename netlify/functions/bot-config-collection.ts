@@ -5,8 +5,8 @@ import {
   COLLECTION_TABLES,
   CollectionError,
   createCollectionItem,
-  disableCollectionItem,
   listCollection,
+  removeCollectionItem,
   updateCollectionItem,
   type CollectionName,
 } from './lib/dashboard/collections';
@@ -50,10 +50,7 @@ export const handler: Handler = async (event) => {
     const resourceId = typeof body.resourceId === 'string' ? body.resourceId : '';
     if (!resourceId) throw new CollectionError(400, 'RESOURCE_ID_REQUIRED', 'resourceId');
     if (event.httpMethod === 'PATCH') return json(200, { item: await updateCollectionItem(collection, access, resourceId, data) });
-    if (collection !== 'shop-items' && collection !== 'self-roles') {
-      throw new CollectionError(400, 'SOFT_DELETE_UNSUPPORTED', 'collection');
-    }
-    await disableCollectionItem(collection, access, resourceId);
+    await removeCollectionItem(collection, access, resourceId);
     return json(200, { ok: true });
   } catch (error) {
     if (error instanceof CollectionError) {

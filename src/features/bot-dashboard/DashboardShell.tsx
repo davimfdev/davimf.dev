@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import { Activity, ArrowLeft, Bot, ChevronDown, Headphones, HelpCircle, LayoutDashboard, LogOut, Menu, Settings, Shield, SlidersHorizontal, Users, X } from 'lucide-react';
+import { ArrowLeft, Bot, ChevronDown, Headphones, HelpCircle, LayoutDashboard, LogOut, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { GuildIcon } from './GuildIcon';
+import { dashboardSections } from './sections';
 import type { AccessLevel } from './types';
 import './dashboard.css';
 
@@ -10,19 +11,13 @@ type Props = {
   children: ReactNode;
   guild: { id: string; name: string; icon: string | null; online: boolean };
   accessLevel: AccessLevel;
+  moduleOn: (module: string) => boolean;
 };
 
-const sections = [
-  { id: 'overview', label: 'Visão geral', icon: LayoutDashboard },
-  { id: 'channels', label: 'Canais e logs', icon: Activity },
-  { id: 'roles', label: 'Cargos e acessos', icon: Users },
-  { id: 'moderation', label: 'Moderação', icon: Shield },
-  { id: 'security', label: 'Segurança', icon: SlidersHorizontal },
-  { id: 'modules', label: 'Módulos', icon: Settings },
-];
-
-export function DashboardShell({ children, guild, accessLevel }: Props) {
+export function DashboardShell({ children, guild, accessLevel, moduleOn }: Props) {
   const [open, setOpen] = useState(false);
+  const sections = dashboardSections.filter((section) => (!section.module || moduleOn(section.module)) && (!section.supportOnly || accessLevel === 'support'));
+  const groups = [...new Set(sections.map(({ group }) => group))];
   return (
     <div className="bd-shell">
       <nav className="bd-rail" aria-label="Navegação global do dashboard">
@@ -49,11 +44,14 @@ export function DashboardShell({ children, guild, accessLevel }: Props) {
           <div className="bd-support-note"><Headphones aria-hidden="true" /><span><strong>Modo suporte</strong>Alterações ficam vinculadas à sua conta.</span></div>
         )}
         <nav className="bd-section-nav" aria-label="Configurações do servidor">
-          {sections.map(({ id, label, icon: Icon }) => (
-            <NavLink key={id} to={id} className={({ isActive }) => (isActive ? 'is-active' : '')} onClick={() => setOpen(false)}>
-              <Icon aria-hidden="true" />{label}
-            </NavLink>
-          ))}
+          {groups.map((group) => <div key={group} role="group" aria-label={group}>
+            <p aria-hidden="true">{group}</p>
+            {sections.filter((section) => section.group === group).map(({ id, label, icon: Icon }) => (
+              <NavLink key={id} to={id} className={({ isActive }) => (isActive ? 'is-active' : '')} onClick={() => setOpen(false)}>
+                <Icon aria-hidden="true" />{label}
+              </NavLink>
+            ))}
+          </div>)}
         </nav>
         <div className="bd-sidebar-health"><span className={guild.online ? 'is-good' : 'is-warning'} /><div><strong>{guild.online ? 'Bot online' : 'Bot sem sinal'}</strong><small>Sinal conferido ao abrir a página</small></div></div>
       </aside>

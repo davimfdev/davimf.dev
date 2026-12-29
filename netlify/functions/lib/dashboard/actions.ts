@@ -56,10 +56,11 @@ const ACTIONS: Record<string, Record<string, Field>> = {
   'vip-role': { name: { max: 100, required: true }, color: { max: 7, pattern: /^#[0-9a-f]{6}$/i }, emoji: { max: 60 } },
   'vip-reveal': { on: { max: 1, required: true, pattern: /^[01]$/ } },
   'vip-access': { userId: snowflake, on: { max: 1, required: true, pattern: /^[01]$/ } },
+  'vip-access-all': { on: { max: 1, required: true, pattern: /^[01]$/ } },
 };
 
 /** Abertos a qualquer pessoa logada: é o bot que confere se ela é vendedora, dona ou VIP, e ele registra o que mudou. */
-export const MEMBER_ACTIONS = new Set(['pix', 'pix-save', 'pix-delete', 'vip', 'vip-search', 'vip-call', 'vip-role', 'vip-reveal', 'vip-access']);
+export const MEMBER_ACTIONS = new Set(['pix', 'pix-save', 'pix-delete', 'vip', 'vip-search', 'vip-call', 'vip-role', 'vip-reveal', 'vip-access', 'vip-access-all']);
 
 /** Só leem; não entram na auditoria. */
 const READS = new Set(['commands', 'autocomplete', 'wait', 'members', 'member']);

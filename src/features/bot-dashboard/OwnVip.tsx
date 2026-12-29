@@ -10,6 +10,7 @@ type People = { rows: Person[]; total: number; pageSize: number };
 type Answer = {
   plan: string; expiresAt: number | null; reveal: boolean; call: { name: string } | null;
   role: { name: string; color: string; icon: string | null } | null; access: Guest[]; note?: string;
+  bulk?: { text: string; running: boolean } | null;
 };
 type Card = 'page' | 'call' | 'role' | 'guests';
 type Run = (card: Card, kind: string, payload: Record<string, string>, done?: string) => Promise<void>;
@@ -36,6 +37,15 @@ export function OwnVip({ runAction }: Pick<DashboardContext, 'runAction'>) {
     finally { setBusy(false); }
   }, [runAction]);
   useEffect(() => { void run('page', 'vip', {}); }, [run]);
+  // Enquanto o bot marca ou desmarca todo mundo, a tela acompanha sozinha.
+  useEffect(() => {
+    if (!answer?.bulk?.running || busy) return;
+    let current = true;
+    const refresh = () => runAction('vip').then((result) => { if (current) setAnswer(JSON.parse(result) as Answer); })
+      .catch(() => { if (current) timer = setTimeout(refresh, 10_000); });
+    let timer = setTimeout(refresh, 10_000);
+    return () => { current = false; clearTimeout(timer); };
+  }, [answer, busy, runAction]);
 
   const cardProps = (card: Card): CardProps => ({ busy, run, status: <span role="status">{status.card === card && status.text}</span> });
   if (!answer) return <><p role="status">{status.text}</p>{!busy && <button type="button" className="bd-button bd-button--quiet" onClick={() => void run('page', 'vip', {})}>Tentar de novo</button>}</>;
@@ -46,7 +56,7 @@ export function OwnVip({ runAction }: Pick<DashboardContext, 'runAction'>) {
     {!answer.call && !answer.role && <p>Seu plano não dá call nem cargo próprios.</p>}
     {answer.call && <CallCard key={`call ${answer.call.name}`} name={answer.call.name} reveal={answer.reveal} {...cardProps('call')} />}
     {answer.role && <RoleCard key={`role ${JSON.stringify(answer.role)}`} role={answer.role} {...cardProps('role')} />}
-    {(answer.call || answer.role) && <GuestsCard guests={answer.access} hasCall={Boolean(answer.call)} hasRole={Boolean(answer.role)} runAction={runAction} {...cardProps('guests')} />}
+    {(answer.call || answer.role) && <GuestsCard guests={answer.access} bulk={answer.bulk?.text} hasCall={Boolean(answer.call)} hasRole={Boolean(answer.role)} runAction={runAction} {...cardProps('guests')} />}
   </>;
 }
 
@@ -98,7 +108,7 @@ function RoleCard({ role, busy, status, run }: CardProps & { role: NonNullable<A
 }
 
 /** Todo mundo do servidor com um check: marcar dá o cargo do VIP, ou libera direto na call se o plano não tem cargo. */
-function GuestsCard({ guests, hasCall, hasRole, runAction, busy, status, run }: CardProps & Pick<DashboardContext, 'runAction'> & { guests: Guest[]; hasCall: boolean; hasRole: boolean }) {
+function GuestsCard({ guests, bulk, hasCall, hasRole, runAction, busy, status, run }: CardProps & Pick<DashboardContext, 'runAction'> & { guests: Guest[]; bulk?: string; hasCall: boolean; hasRole: boolean }) {
   const [typed, setTyped] = useState('');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
@@ -122,6 +132,12 @@ function GuestsCard({ guests, hasCall, hasRole, runAction, busy, status, run }: 
     await run('guests', 'vip-access', { userId: person.id, on: on ? '1' : '0' }, on ? `${person.name} agora tem acesso.` : `${person.name} não tem mais acesso.`);
     setPending(null);
   };
+  const changeAll = (on: boolean) => {
+    const question = on
+      ? `Dar acesso a todas as pessoas do servidor?${hasRole ? ' Todas recebem o seu cargo.' : ''} Em servidor grande isso leva vários minutos.`
+      : `Tirar o acesso de todos os convidados?${hasRole ? ' Eles perdem o seu cargo.' : ''}`;
+    if (window.confirm(question)) void run('guests', 'vip-access-all', { on: on ? '1' : '0' });
+  };
   const pages = people ? Math.max(1, Math.ceil(people.total / people.pageSize)) : 1;
   const text = !hasCall ? 'Marque quem usa o seu cargo.' : hasRole ? 'Marque quem pode entrar na sua call. Quem você marcar recebe o seu cargo.' : 'Marque quem pode entrar na sua call.';
 
@@ -129,6 +145,11 @@ function GuestsCard({ guests, hasCall, hasRole, runAction, busy, status, run }: 
     <header><div><h2>Convidados</h2><small>{text}</small></div><span>{guests.length}</span></header>
     <div className="bd-editor-body">
       <div className="bd-field"><input type="search" aria-label="Buscar pessoa" placeholder="Buscar por nome ou ID" maxLength={100} value={typed} onChange={(event) => setTyped(event.target.value)} /></div>
+      {!query && <div className="bd-bot-row">
+        <button type="button" className="bd-button bd-button--quiet" disabled={busy} onClick={() => changeAll(true)}>Marcar todos</button>
+        <button type="button" className="bd-button bd-button--quiet" disabled={busy || (!guests.length && !bulk)} onClick={() => changeAll(false)}>Desmarcar todos</button>
+      </div>}
+      {bulk && <p role="status">{bulk}</p>}
       {error ? <p role="status">{error} <button type="button" className="bd-link" onClick={() => setVersion((value) => value + 1)}>Tentar de novo</button></p>
         : loading ? <p role="status">Carregando as pessoas…</p> : <p>{status}</p>}
       {people && !people.rows.length && !loading && !error && <p>{query ? 'Ninguém com esse nome no servidor.' : 'Ninguém para mostrar.'}</p>}

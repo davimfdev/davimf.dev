@@ -78,6 +78,29 @@ describe('OwnVip', () => {
     await waitFor(() => expect(runAction).toHaveBeenLastCalledWith('vip-search', { query: 'ca', page: '0' }), { timeout: 2000 });
   });
 
+  it('marks everyone only after confirming, and follows the bot until it ends', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+    const answers = [json(), json({ bulk: { text: 'Dando acesso a todos: 3 de 80.', running: true } }), json({ access: [...base.access, { id: '3', name: 'Caio' }], bulk: null })];
+    const runAction = vi.fn(async (kind: string) => kind === 'vip-search' ? nobody : answers.shift()!);
+    render(<OwnVip runAction={runAction} />);
+    const card = within(await screen.findByRole('region', { name: 'Convidados' }));
+    fireEvent.click(card.getByRole('button', { name: 'Marcar todos' }));
+    expect(confirm.mock.calls[0][0]).toContain('Todas recebem o seu cargo.');
+    expect(runAction).not.toHaveBeenCalledWith('vip-access-all', expect.anything());
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(card.getByRole('button', { name: 'Marcar todos' }));
+      await vi.advanceTimersByTimeAsync(100);
+      expect(runAction).toHaveBeenCalledWith('vip-access-all', { on: '1' });
+      expect(card.getByText('Dando acesso a todos: 3 de 80.')).toBeTruthy();
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(card.queryByText(/Dando acesso/)).toBeNull();
+      const calls = runAction.mock.calls.length;
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(runAction.mock.calls.length).toBe(calls);
+    } finally { vi.useRealTimers(); }
+  });
+
   it('opens for a VIP without access to the settings', async () => {
     vi.spyOn(dashboardApi, 'config').mockRejectedValue(new DashboardApiError(403, 'ACCESS_DENIED', 'x'));
     vi.spyOn(dashboardApi, 'createAction').mockImplementation(async (_guild, kind) => ({ id: kind }));

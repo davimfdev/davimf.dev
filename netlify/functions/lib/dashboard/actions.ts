@@ -51,7 +51,7 @@ const ACTIONS: Record<string, Record<string, Field>> = {
   },
   'pix-delete': { id: { max: 18, required: true, pattern: /^\d+$/ } },
   vip: {},
-  'vip-search': { query: { max: 100, required: true } },
+  'vip-search': { query: { max: 100 }, page: { max: 5, pattern: /^\d+$/ } },
   'vip-call': { name: { max: 100, required: true } },
   'vip-role': { name: { max: 100, required: true }, color: { max: 7, pattern: /^#[0-9a-f]{6}$/i }, emoji: { max: 60 } },
   'vip-reveal': { on: { max: 1, required: true, pattern: /^[01]$/ } },

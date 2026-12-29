@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
-import { Search, UserMinus, UserPlus } from 'lucide-react';
 import { describeError } from './api';
 import { ColorField } from './ColorField';
 import { useDashboardContext, type DashboardContext } from './dashboardContext';
 
 type Guest = { id: string; name: string };
-type Found = Guest & { username: string };
+type Person = Guest & { username: string; avatar: string };
+type People = { rows: Person[]; total: number; pageSize: number };
 /** `role.icon` nulo: o servidor ainda não tem boost para emoji em cargo. `note`: o Discord segurou a mudança. */
 type Answer = {
   plan: string; expiresAt: number | null; reveal: boolean; call: { name: string } | null;
@@ -46,7 +46,7 @@ export function OwnVip({ runAction }: Pick<DashboardContext, 'runAction'>) {
     {!answer.call && !answer.role && <p>Seu plano não dá call nem cargo próprios.</p>}
     {answer.call && <CallCard key={`call ${answer.call.name}`} name={answer.call.name} reveal={answer.reveal} {...cardProps('call')} />}
     {answer.role && <RoleCard key={`role ${JSON.stringify(answer.role)}`} role={answer.role} {...cardProps('role')} />}
-    {(answer.call || answer.role) && <GuestsCard guests={answer.access} runAction={runAction} {...cardProps('guests')} />}
+    {(answer.call || answer.role) && <GuestsCard guests={answer.access} hasCall={Boolean(answer.call)} hasRole={Boolean(answer.role)} runAction={runAction} {...cardProps('guests')} />}
   </>;
 }
 
@@ -97,41 +97,52 @@ function RoleCard({ role, busy, status, run }: CardProps & { role: NonNullable<A
   </section>;
 }
 
-function GuestsCard({ guests, runAction, busy, status, run }: CardProps & Pick<DashboardContext, 'runAction'> & { guests: Guest[] }) {
+/** Todo mundo do servidor com um check: marcar dá o cargo do VIP, ou libera direto na call se o plano não tem cargo. */
+function GuestsCard({ guests, hasCall, hasRole, runAction, busy, status, run }: CardProps & Pick<DashboardContext, 'runAction'> & { guests: Guest[]; hasCall: boolean; hasRole: boolean }) {
+  const [typed, setTyped] = useState('');
   const [query, setQuery] = useState('');
-  const [found, setFound] = useState<Found[] | null>(null);
-  const [searching, setSearching] = useState(false);
+  const [page, setPage] = useState(0);
+  const [people, setPeople] = useState<People | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const search = async (event: FormEvent) => {
-    event.preventDefault();
-    setSearching(true); setError(''); setFound(null);
-    try { setFound(JSON.parse(await runAction('vip-search', { query: query.trim() })) as Found[]); }
-    catch (reason) { setError(describeError(reason)); }
-    finally { setSearching(false); }
-  };
-  const access = (guest: Guest, on: boolean) => void run('guests', 'vip-access', { userId: guest.id, on: on ? '1' : '0' }, on ? `${guest.name} já pode entrar.` : `${guest.name} não entra mais.`);
-  const candidates = found?.filter(({ id }) => !guests.some((guest) => guest.id === id));
+  const [version, setVersion] = useState(0);
+  const [pending, setPending] = useState<{ id: string; on: boolean } | null>(null);
+  useEffect(() => { const timer = setTimeout(() => { setQuery(typed.trim()); setPage(0); }, 500); return () => clearTimeout(timer); }, [typed]);
+  useEffect(() => {
+    let current = true;
+    setLoading(true); setError('');
+    runAction('vip-search', { query, page: String(page) }).then((result) => { if (current) setPeople(JSON.parse(result) as People); })
+      .catch((reason) => { if (current) setError(describeError(reason)); })
+      .finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
+  }, [runAction, query, page, version]);
 
-  return <section className="bd-editor bd-collection" aria-label="Convidados" aria-busy={busy || searching}>
-    <header><div><h2>Convidados</h2><small>Quem você deixa entrar na sua call.</small></div><span>{guests.length}</span></header>
-    <div className="bd-collection-list">
-      {guests.length === 0 && <p className="bd-collection-empty">Ninguém convidado ainda.</p>}
-      {guests.map((guest) => <article key={guest.id} className="bd-collection-item" aria-label={guest.name}><div className="bd-item-row">
-        <div className="bd-item-heading"><strong>{guest.name}</strong></div>
-        <div className="bd-item-actions"><button type="button" className="is-danger" aria-label={`Remover ${guest.name}`} disabled={busy} onClick={() => access(guest, false)}><UserMinus /> Remover</button></div>
-      </div></article>)}
+  const change = async (person: Person, on: boolean) => {
+    setPending({ id: person.id, on });
+    await run('guests', 'vip-access', { userId: person.id, on: on ? '1' : '0' }, on ? `${person.name} agora tem acesso.` : `${person.name} não tem mais acesso.`);
+    setPending(null);
+  };
+  const pages = people ? Math.max(1, Math.ceil(people.total / people.pageSize)) : 1;
+  const text = !hasCall ? 'Marque quem usa o seu cargo.' : hasRole ? 'Marque quem pode entrar na sua call. Quem você marcar recebe o seu cargo.' : 'Marque quem pode entrar na sua call.';
+
+  return <section className="bd-editor" aria-label="Convidados" aria-busy={busy || loading}>
+    <header><div><h2>Convidados</h2><small>{text}</small></div><span>{guests.length}</span></header>
+    <div className="bd-editor-body">
+      <div className="bd-field"><input type="search" aria-label="Buscar pessoa" placeholder="Buscar por nome ou ID" maxLength={100} value={typed} onChange={(event) => setTyped(event.target.value)} /></div>
+      {error ? <p role="status">{error} <button type="button" className="bd-link" onClick={() => setVersion((value) => value + 1)}>Tentar de novo</button></p>
+        : loading ? <p role="status">Carregando as pessoas…</p> : <p>{status}</p>}
+      {people && !people.rows.length && !loading && !error && <p>{query ? 'Ninguém com esse nome no servidor.' : 'Ninguém para mostrar.'}</p>}
+      {people && people.rows.length > 0 && <ul className="bd-own-vip-people">{people.rows.map((person) => <li key={person.id}><label>
+        <img className="bd-member-avatar" src={person.avatar} alt="" loading="lazy" />
+        <span><strong>{person.name}</strong><small>{person.username}</small></span>
+        <input type="checkbox" aria-label={person.name} disabled={busy} checked={pending?.id === person.id ? pending.on : guests.some(({ id }) => id === person.id)}
+          onChange={(event) => void change(person, event.target.checked)} />
+      </label></li>)}</ul>}
+      {pages > 1 && <div className="bd-bot-row">
+        <button type="button" className="bd-button bd-button--quiet" disabled={loading || page === 0} onClick={() => setPage(page - 1)}>Anterior</button>
+        <span>Página {page + 1} de {pages}</span>
+        <button type="button" className="bd-button bd-button--quiet" disabled={loading || page + 1 >= pages} onClick={() => setPage(page + 1)}>Próxima</button>
+      </div>}
     </div>
-    <form onSubmit={(event) => void search(event)}>
-      <div className="bd-field"><div className="bd-inline">
-        <input type="search" aria-label="Buscar pessoa para convidar" placeholder="Nome ou ID da pessoa" required maxLength={100} value={query} disabled={searching} onChange={(event) => setQuery(event.target.value)} />
-        <button type="submit" className="bd-button bd-button--quiet" disabled={searching || !query.trim()}><Search /> Buscar</button>
-      </div></div>
-      {candidates?.length === 0 && <p className="bd-collection-empty">{found?.length ? 'Quem você buscou já é convidado.' : 'Ninguém com esse nome no servidor.'}</p>}
-      {candidates && candidates.length > 0 && <div className="bd-own-vip-found">{candidates.map((person) => <article key={person.id} className="bd-collection-item" aria-label={person.name}><div className="bd-item-row">
-        <div className="bd-item-heading"><strong>{person.name}</strong><small>{person.username}</small></div>
-        <div className="bd-item-actions"><button type="button" className="is-quiet" aria-label={`Convidar ${person.name}`} disabled={busy} onClick={() => access(person, true)}><UserPlus /> Convidar</button></div>
-      </div></article>)}</div>}
-      <footer>{error ? <span role="status">{error}</span> : searching ? <span role="status">Buscando…</span> : status}</footer>
-    </form>
   </section>;
 }

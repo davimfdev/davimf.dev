@@ -170,7 +170,13 @@
 .bd-collection-item { padding: 14px 16px; border: 1px solid var(--bd-line); border-radius: 13px; background: var(--bd-bg); }
 .bd-collection-item > form { padding: 16px 0 2px; }
 .bd-collection-item .bd-publish { padding: 14px 0 0; }
-.bd-own-vip-found { display: grid; gap: 10px; margin-top: 14px; }
+.bd-own-vip-people { margin: 14px 0 0; padding: 0; list-style: none; }
+.bd-own-vip-people li + li { border-top: 1px solid var(--bd-line); }
+.bd-own-vip-people label { display: flex; align-items: center; gap: 12px; padding: 10px 4px; cursor: pointer; }
+.bd-own-vip-people label > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.bd-own-vip-people strong { font-size: 0.86rem; }
+.bd-own-vip-people small { display: block; color: var(--bd-muted); font-size: 0.74rem; }
+.bd-own-vip-people input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--bd-accent); cursor: inherit; }
 .bd-collection-empty { margin: 0; padding: 14px 0; color: var(--bd-muted); font-size: 0.88rem; }
 .bd-item-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .bd-item-actions { display: flex; flex: none; gap: 8px; }

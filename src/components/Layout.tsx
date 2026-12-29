@@ -89,6 +89,13 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
   const { language, setLanguage, translations, legal } = useLanguage();
 
+  // Com o idioma errado, o navegador "traduz" o que já está em português (cargo virava carga). O painel só existe em
+  // português e usa os termos do Discord, então nunca é traduzido.
+  useEffect(() => {
+    document.documentElement.lang = language === 'en' && !isDashboard ? 'en' : 'pt-BR';
+    document.documentElement.setAttribute('translate', isDashboard ? 'no' : 'yes');
+  }, [language, isDashboard]);
+
   // Contato sai da navbar: a Home passa a ser a entrada, e o fecho da Home mais
   // o footer garantem que continue a um clique. "Ferramentas" aponta para
   // /tools (não /#tools): NavLink compara só o pathname resolvido e ignora o

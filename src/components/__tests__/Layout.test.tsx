@@ -216,3 +216,15 @@ describe('Layout — navbar como régua', () => {
     expect(myOrdersLink.getAttribute('href')).toBe('/my-orders');
   });
 });
+
+describe('Layout — idioma declarado ao navegador', () => {
+  it('declara português e só o painel recusa tradução', () => {
+    expect(readFileSync(resolve('index.html'), 'utf8')).toContain('<html lang="pt-BR">');
+    renderLayout('/dashboard/g1/my-vip');
+    expect([document.documentElement.lang, document.documentElement.getAttribute('translate')]).toEqual(['pt-BR', 'no']);
+    cleanup();
+    renderLayout('/todo');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Toggle language' })[0]);
+    expect([document.documentElement.lang, document.documentElement.getAttribute('translate')]).toEqual(['en', 'yes']);
+  });
+});

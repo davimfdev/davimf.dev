@@ -47,7 +47,7 @@ export const CONFIG_RULES: Record<MapColumn, Record<string, ConfigRule>> = {
     'log-tickets','log-orcamentos','log-vendas','log-farm','log-punicoes','log-hierarquia','log-financeiro',
     'log-acoes','log-pds','log-sets','event-channel','level-notify','welcome:channel',
     'welcome:farewell-channel','acoes-escalacoes','acoes-alinhamentos','verificacao','anti-spam',
-    'suggest:channel','birthday:channel','starboard:channel',
+    'ticket:feedback-channel','suggest:channel','birthday:channel','starboard:channel',
   ].map((key) => [key, channel()])), 'tempcall:lobby': { ...channel(false), voice: true } },
   roles: Object.fromEntries([
     'moderador','staff','mutado','nao-verificado','vendedor','lider','sub-lider','gerente-geral',

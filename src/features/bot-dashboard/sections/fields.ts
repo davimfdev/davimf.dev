@@ -70,7 +70,8 @@ export const configFields = {
     channel('log-bans', 'Banimentos'), channel('log-kicks', 'Expulsões'), channel('log-comandos', 'Comandos'),
     channel('log-formularios', 'Formulários', { description: 'Respostas do /formulario.' }),
     channel('log-vip', 'VIP'), channel('log-loja', 'Loja', { description: 'Compras. Itens personalizados são entregues pela equipe a partir daqui.' }),
-    channel('log-tickets', 'Tickets', { module: 'Tickets' }),
+    channel('log-tickets', 'Tickets', { module: 'Tickets', description: 'Também é onde a equipe aprova os feedbacks por escrito.' }),
+    channel('ticket:feedback-channel', 'Feedbacks dos tickets', { module: 'Tickets', description: 'Canal público com as notas e os textos aprovados. Sem canal, ficam em Tickets.' }),
     channel('log-orcamentos', 'Orçamentos', { module: 'Sales' }), channel('log-vendas', 'Vendas', { module: 'Sales' }),
   ],
   logsFaction: ([

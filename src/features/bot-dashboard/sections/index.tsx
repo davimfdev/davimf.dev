@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react';
 import {
-  Activity, BadgeCheck, Bot, Brain, Coins, Crown, Gavel, LayoutDashboard, PartyPopper, Puzzle, ShieldCheck, Smile, Swords, Tags, Ticket, TrendingUp, Users, Users2,
+  Activity, BadgeCheck, Bot, Brain, Coins, Crown, Gavel, LayoutDashboard, PartyPopper, Puzzle, ShieldCheck, Smile, Swords, Tags, Terminal, Ticket, TrendingUp, UserSearch, Users, Users2,
   type LucideIcon,
 } from 'lucide-react';
 import { useDashboardContext } from '../dashboardContext';
 import { BotSection } from './BotSection';
 import { ChannelsSection } from './ChannelsSection';
 import { EconomySection, EventsSection, LevelsSection, QuizSection, SelfRolesSection, VipSection } from './CommunitySections';
+import { CommandsSection } from './CommandsSection';
 import { moduleFields } from './fields';
+import { MembersSection } from './MembersSection';
 import { ModerationSection } from './ModerationSection';
 import { ModulesSection } from './ModulesSection';
 import { OverviewSection } from './OverviewSection';
@@ -32,6 +34,8 @@ export type DashboardSection = {
 /** Uma entrada por página: daqui saem o menu e as rotas. */
 export const dashboardSections: DashboardSection[] = [
   { id: 'overview', label: 'Visão geral', group: 'Geral', icon: LayoutDashboard, element: <OverviewSection /> },
+  { id: 'members', label: 'Membros', intro: 'XP, economia, tempo em call e ações em cada pessoa.', group: 'Geral', icon: UserSearch, element: <MembersSection /> },
+  { id: 'commands', label: 'Comandos', intro: 'Tudo que o bot faz no Discord, direto daqui.', group: 'Geral', icon: Terminal, element: <CommandsSection /> },
   { id: 'bot', label: 'Bot', intro: 'A cara do bot no seu servidor.', group: 'Geral', icon: Bot, element: <BotSection /> },
   { id: 'channels', label: 'Canais e logs', intro: 'Escolha onde o bot registra o que acontece.', group: 'Geral', icon: Activity, element: <ChannelsSection /> },
   { id: 'roles', label: 'Cargos e acessos', intro: 'Diga ao bot qual cargo faz o quê e quem mais pode configurar.', group: 'Geral', icon: Users, element: <RolesSection /> },

@@ -76,14 +76,14 @@ export type GuildConfigResponse = {
 
 export type BotRequest = { status: 'pending' | 'running' | 'done' | 'failed'; result: string | null };
 
-/** Espera o bot responder a um pedido (ele confere a fila a cada 5s). */
-export async function waitForBot<T extends BotRequest>(read: () => Promise<T>): Promise<T> {
+/** Espera o bot responder a um pedido. `pause`: intervalo entre as consultas; curto quando o servidor já segura a resposta. */
+export async function waitForBot<T extends BotRequest>(read: () => Promise<T>, pause = 2000): Promise<T> {
   // 30s para o bot pegar o pedido; depois disso ele pode levar alguns minutos (o setup cria um canal por vez).
-  for (let attempt = 0; attempt < 120; attempt++) {
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+  for (const started = Date.now(); Date.now() - started < 240_000;) {
+    await new Promise((resolve) => setTimeout(resolve, pause));
     const request = await read();
     if (request.status === 'done' || request.status === 'failed') return request;
-    if (request.status === 'pending' && attempt >= 15) break;
+    if (request.status === 'pending' && Date.now() - started > 30_000) break;
   }
   throw new Error('O bot não respondeu. Confira se ele está online e atualizado.');
 }

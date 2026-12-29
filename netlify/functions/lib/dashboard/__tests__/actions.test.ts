@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createAction } from '../actions';
+import { createAction, readAction } from '../actions';
 import type { GuildAccess } from '../types';
 
 const access: GuildAccess = {
@@ -32,5 +32,21 @@ describe('bot actions', () => {
   it('refuses a channel the bot cannot write to', async () => {
     const d = deps([{ ...channel, bot_can_send: false }]);
     await expect(createAction(access, 'ticket-panel', { channelId: '123456' }, d as never)).rejects.toMatchObject({ code: 'CHANNEL_CANNOT_SEND' });
+  });
+
+  it('audits a command, never what was typed in a form or a simple read', async () => {
+    const d = { sql: vi.fn().mockResolvedValue([{ id: '7' }]), audit: vi.fn() };
+    await createAction(access, 'command', { name: 'ban', options: '{"usuario":"1"}' }, d as never);
+    expect(d.audit).toHaveBeenLastCalledWith(expect.objectContaining({ operation: 'command', changeSummary: { name: 'ban', options: '{"usuario":"1"}', channelId: '' } }));
+    await createAction(access, 'modal', { modalId: '123456789012345678', values: '{"motivo":"segredo"}' }, d as never);
+    expect(d.audit).toHaveBeenLastCalledWith(expect.objectContaining({ changeSummary: { modalId: '123456789012345678' } }));
+    await createAction(access, 'members', { sort: 'xp' }, d as never);
+    expect(d.audit).toHaveBeenCalledTimes(2);
+  });
+
+  it('holds the answer until the bot finishes, only for who asked', async () => {
+    const sql = vi.fn().mockResolvedValueOnce([{ status: 'running', result: null }]).mockResolvedValue([{ status: 'done', result: 'ok' }]);
+    await expect(readAction({ guildId: 'g1', userId: 'u1' }, '7', sql as never)).resolves.toEqual({ status: 'done', result: 'ok' });
+    expect(sql.mock.calls[1].slice(1)).toEqual(['7', 'g1', 'u1']);
   });
 });

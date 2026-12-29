@@ -9,6 +9,10 @@ export class ActionError extends Error {
 
 type Field = { max: number; required?: boolean; pattern?: RegExp };
 const channelId: Field = { max: 20, required: true, pattern: /^\d{5,20}$/ };
+const snowflake: Field = { max: 20, required: true, pattern: /^\d{15,20}$/ };
+const command = {
+  name: { max: 70, required: true, pattern: /^\S+( \S+)?$/ }, options: { max: 12_000 }, channelId: { ...channelId, required: false },
+};
 const url: Field = { max: 500, required: true, pattern: /^https:\/\/\S+$/ };
 
 /** O que o site pode pedir ao bot (os botões do /setup que agem no Discord) e os campos de cada pedido. */
@@ -30,7 +34,19 @@ const ACTIONS: Record<string, Record<string, Field>> = {
   'bot-nick': { nick: { max: 32 } },
   'bot-name': { name: { max: 32, required: true, pattern: /^.{2,}$/ } },
   'bot-avatar': { url },
+  // O bot rodando pelo site: a permissão de cada comando é conferida por ele, no Discord.
+  commands: {},
+  command,
+  autocomplete: { ...command, focused: { max: 40, required: true } },
+  component: { messageId: snowflake, customId: { max: 100, required: true }, values: { max: 4000 } },
+  modal: { modalId: snowflake, values: { max: 50_000 } },
+  wait: { id: snowflake },
+  members: { query: { max: 100 }, sort: { max: 5, pattern: /^(xp|money|call)$/ }, page: { max: 5, pattern: /^\d+$/ } },
+  member: { userId: snowflake },
 };
+
+/** Só leem; não entram na auditoria. */
+const READS = new Set(['commands', 'autocomplete', 'wait', 'members', 'member']);
 
 type ActionDeps = { sql: DashboardSql; audit: (entry: AuditEntry) => Promise<void> };
 const defaults: ActionDeps = { sql: botSql, audit: (entry) => writeAudit(entry) };
@@ -48,7 +64,8 @@ export async function createAction(access: GuildAccess, kind: unknown, input: un
     if (value && field.pattern && !field.pattern.test(value)) throw new ActionError(422, 'INVALID_FORMAT', key);
     payload[key] = value;
   }
-  if (payload.channelId) {
+  // Nos comandos o bot confere o canal na hora; aqui é pela cópia, que pode ser antiga.
+  if (fields.channelId?.required) {
     const [row] = await deps.sql`SELECT channel_id, type, bot_can_view, bot_can_send FROM guild_channels_snapshot
       WHERE guild_id = ${access.guildId} AND channel_id = ${payload.channelId}`;
     const valid = validateChannel(row && {
@@ -59,18 +76,25 @@ export async function createAction(access: GuildAccess, kind: unknown, input: un
   const rows = await deps.sql`INSERT INTO dashboard_actions (guild_id, user_id, kind, payload)
     VALUES (${access.guildId}, ${access.userId}, ${kind}, ${payload}::jsonb) RETURNING id`;
   const id = String(rows[0].id);
+  if (READS.has(String(kind))) return { id };
+  // O que foi escrito num formulário pode ser pessoal: a auditoria guarda qual foi, não o conteúdo.
+  const changeSummary = Object.fromEntries(Object.entries(payload).filter(([key]) => key !== 'values'));
   await deps.audit({
     actorUserId: access.userId, accessLevel: access.accessLevel, targetGuildId: access.guildId,
     method: 'POST', route: '/api/bot-action', operation: String(kind), resourceType: 'dashboard_action',
-    resourceId: id, changeSummary: payload, result: 'success',
+    resourceId: id, changeSummary, result: 'success',
   });
   return { id };
 }
 
-export async function readAction(access: GuildAccess, id: string | undefined, sql: DashboardSql = botSql) {
+/** Segura a resposta por até 7s (a função tem 10s) para o site receber assim que o bot terminar. */
+export async function readAction(owner: { guildId: string; userId: string }, id: string | undefined, sql: DashboardSql = botSql, holdMs = 7000) {
   if (!id || !/^\d{1,18}$/.test(id)) throw new ActionError(422, 'INVALID_ID');
-  const [row] = await sql`SELECT status, result FROM dashboard_actions
-    WHERE id = ${id} AND guild_id = ${access.guildId} AND user_id = ${access.userId}`;
-  if (!row) throw new ActionError(404, 'NOT_FOUND');
-  return { status: row.status, result: row.result };
+  for (const until = Date.now() + holdMs; ;) {
+    const [row] = await sql`SELECT status, result FROM dashboard_actions
+      WHERE id = ${id} AND guild_id = ${owner.guildId} AND user_id = ${owner.userId}`;
+    if (!row) throw new ActionError(404, 'NOT_FOUND');
+    if (row.status === 'done' || row.status === 'failed' || Date.now() >= until) return { status: row.status, result: row.result };
+    await new Promise((resolve) => setTimeout(resolve, 400));
+  }
 }

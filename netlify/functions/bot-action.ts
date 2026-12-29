@@ -2,6 +2,7 @@ import type { Handler } from '@netlify/functions';
 import { allowedOrigin } from './lib/cors';
 import { ActionError, createAction, readAction } from './lib/dashboard/actions';
 import { requireGuildAccess } from './lib/dashboard/guildAccess';
+import { requireDashboardSession } from './lib/dashboard/session';
 
 const json = (statusCode: number, body: unknown) => ({
   statusCode,
@@ -19,10 +20,16 @@ export const handler: Handler = async (event) => {
   } catch {
     return json(400, { error: { code: 'INVALID_JSON', message: 'Invalid JSON body.' } });
   }
-  const access = await requireGuildAccess(event, input.guildId);
-  if (!access.ok) return json(access.status, { error: { code: access.code, message: 'Guild access denied.' } });
   try {
-    return json(200, event.httpMethod === 'GET' ? await readAction(access, input.id) : await createAction(access, input.kind, input.payload));
+    if (event.httpMethod === 'GET') {
+      // O acesso foi conferido no POST e só quem pediu lê a resposta; conferir de novo gastaria o limite do Discord.
+      const login = await requireDashboardSession(event);
+      if (!login.ok) return json(401, { error: { code: login.code, message: 'Entre de novo.' } });
+      return json(200, await readAction({ guildId: input.guildId ?? '', userId: login.session.userId }, input.id));
+    }
+    const access = await requireGuildAccess(event, input.guildId);
+    if (!access.ok) return json(access.status, { error: { code: access.code, message: 'Guild access denied.' } });
+    return json(200, await createAction(access, input.kind, input.payload));
   } catch (error) {
     if (error instanceof ActionError) return json(error.status, { error: { code: error.code, message: 'Pedido recusado.', field: error.field } });
     console.error('bot-action failed', error);

@@ -8,6 +8,7 @@ import { applyConfigChanges, configDiff, mergeConfigColumn, collectionKeyFor, ap
 import type { DashboardAccessMap, DashboardContext } from '../features/bot-dashboard/dashboardContext';
 import type { RoleOption } from '../features/bot-dashboard/types';
 import '../features/bot-dashboard/editors.css';
+import '../features/bot-dashboard/botScreen.css';
 
 export default function BotConfig() {
   const { guildId = '' } = useParams();
@@ -75,7 +76,7 @@ export default function BotConfig() {
 
   const runAction = useCallback(async (kind: string, payload: Record<string, string> = {}) => {
     const { id } = await dashboardApi.createAction(guildId, kind, payload);
-    const { status, result } = await waitForBot(() => dashboardApi.action(guildId, id));
+    const { status, result } = await waitForBot(() => dashboardApi.action(guildId, id), 250);
     if (status === 'failed') throw new Error(result ?? 'O bot não conseguiu concluir.');
     return result ?? 'Pronto.';
   }, [guildId]);

@@ -5,7 +5,7 @@ import { sql, verifyHmac, jsonResponse, errorResponse } from './lib/fmm-license.
  *
  * Existe porque o nível gratuito não exige chave: sem isto a API de licença só
  * enxerga quem paga, e não há denominador para calcular conversão nem para
- * aferir os limites do plano FREE.
+ * aferir os limites do plano FREE
  *
  * O app envia no máximo uma vez a cada 24h. O corpo tem só o hash de HWID que
  * ele já calcula para a licença, a versão e o nível — nada que identifique a

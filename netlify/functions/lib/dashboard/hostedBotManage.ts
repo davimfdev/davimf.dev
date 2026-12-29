@@ -16,7 +16,7 @@ const invalid = (message: string) => new HostedBotError(422, 'INVALID_VALUE', me
 async function findBot(botUserId: unknown, deps: HostedDeps): Promise<SqlRow & { token: string }> {
   if (typeof botUserId !== 'string') throw invalid('Pedido inválido.');
   const [bot] = await deps.sql`
-    SELECT b.id, b.client_name, b.enabled, b.token_enc, b.presence_status, b.activity_type, b.activity_text,
+    SELECT b.id, b.client_name, b.enabled, b.token_enc, b.presence_status, b.activities,
            b.status, b.status_detail, coalesce(b.status_at > now() - interval '2 minutes', false) AS status_fresh, i.version, i.started_at
       FROM hosted_bots b LEFT JOIN bot_instances i ON i.id = b.id WHERE b.bot_user_id = ${botUserId}`;
   if (!bot) throw new HostedBotError(404, 'BOT_NOT_FOUND', 'Bot não encontrado.');
@@ -52,7 +52,7 @@ export async function readHostedBot(botUserId: unknown, deps: HostedDeps = defau
     botUserId, clientName: bot.client_name, enabled: bot.enabled,
     status: bot.status, statusDetail: bot.status_detail, statusFresh: bot.status_fresh, version: bot.version, startedAt: bot.started_at,
     profile: { username: user.username, avatar: user.avatar, banner: user.banner ?? null, description: app.description ?? '', tags: app.tags ?? [] },
-    presence: { status: bot.presence_status ?? 'online', type: bot.activity_type ?? 'custom', text: bot.activity_text ?? '' },
+    presence: { status: bot.presence_status ?? 'online', activities: bot.activities },
     isPublic: app.bot_public !== false,
     inviteUrl: `https://discord.com/oauth2/authorize?client_id=${app.id}&scope=bot+applications.commands&permissions=${ADMINISTRATOR}`,
     guilds: guilds.map((guild) => ({
@@ -73,6 +73,17 @@ function image(value: unknown, label: string): string | null {
   if (value === null) return null;
   if (typeof value !== 'string' || !/^data:image\/(png|jpeg|gif);base64,[A-Za-z0-9+/]+=*$/.test(value)) throw invalid(`${label}: envie um PNG, JPG ou GIF.`);
   return value;
+}
+
+/** Lista na ordem do carrossel. O bot usa só as ativas. */
+function parseActivities(value: unknown) {
+  if (!Array.isArray(value) || value.length > 20) throw invalid('Atividades: use no máximo 20.');
+  return value.map((item: Record<string, unknown> | null) => {
+    if (!ACTIVITIES.includes(String(item?.type)) || typeof item?.active !== 'boolean') throw invalid('Escolha uma das opções.');
+    const seconds = Number(item.seconds);
+    if (!Number.isInteger(seconds) || seconds < 15 || seconds > 86_400) throw invalid('Tempo: use de 15 segundos a 24 horas.');
+    return { type: item.type, text: text(item.text, 'Atividade', 1, 128), active: item.active, seconds };
+  });
 }
 
 /** Muda só os campos enviados. */
@@ -108,11 +119,10 @@ export async function manageHostedBot(userId: string, input: Record<string, unkn
       return audit(deps, userId, 'POST', botUserId, 'leave-guild', { guildId: input.guildId }, ROUTE);
     }
     case 'presence': {
-      if (!STATUSES.includes(String(input.status)) || !ACTIVITIES.includes(String(input.type))) throw invalid('Escolha uma das opções.');
-      const activity = text(input.text, 'Atividade', 0, 128) || null;
-      await deps.sql`
-        UPDATE hosted_bots SET presence_status = ${input.status}, activity_type = ${input.type}, activity_text = ${activity} WHERE id = ${bot.id}`;
-      return audit(deps, userId, 'POST', botUserId, 'edit-presence', { status: input.status, type: input.type, text: activity }, ROUTE);
+      if (!STATUSES.includes(String(input.status))) throw invalid('Escolha uma das opções.');
+      const activities = parseActivities(input.activities);
+      await deps.sql`UPDATE hosted_bots SET presence_status = ${input.status}, activities = ${activities}::jsonb WHERE id = ${bot.id}`;
+      return audit(deps, userId, 'POST', botUserId, 'edit-presence', { status: input.status, activities }, ROUTE);
     }
     case 'rename': {
       const clientName = text(input.clientName, 'Cliente', 1, 80);

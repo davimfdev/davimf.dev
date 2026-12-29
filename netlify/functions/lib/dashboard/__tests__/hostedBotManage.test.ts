@@ -54,7 +54,10 @@ describe('managing a hosted bot', () => {
     ['svg', { action: 'profile', banner: 'data:image/svg+xml;base64,AAAA' }],
     ['six tags', { action: 'profile', tags: ['a', 'b', 'c', 'd', 'e', 'f'] }],
     ['path in the server id', { action: 'leave', guildId: '../../x' }],
-    ['unknown status', { action: 'presence', status: 'x', type: 'custom', text: '' }],
+    ['unknown status', { action: 'presence', status: 'x', activities: [] }],
+    ['unknown activity', { action: 'presence', status: 'online', activities: [{ type: 'x', text: 'a', active: true, seconds: 30 }] }],
+    ['empty activity', { action: 'presence', status: 'online', activities: [{ type: 'custom', text: ' ', active: true, seconds: 30 }] }],
+    ['activity changing too fast', { action: 'presence', status: 'online', activities: [{ type: 'custom', text: 'a', active: true, seconds: 5 }] }],
     ['unknown action', { action: 'explode' }],
   ])('rejects %s before calling Discord', async (_name, input) => {
     const deps = setup();

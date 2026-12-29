@@ -71,6 +71,10 @@
 .bd-rule > span { font-size: 0.84rem; color: var(--bd-muted); }
 .bd-rule > .bd-select { flex: 1 1 180px; }
 .bd-rule > .bd-inline { flex: 1 1 220px; }
+.bd-activity > label { display: flex; align-items: center; gap: 8px; font-size: 0.84rem; cursor: pointer; }
+.bd-activity > label input { width: 18px; height: 18px; margin: 0; accent-color: var(--bd-accent); }
+.bd-activity > input { flex: 3 1 200px; width: auto !important; min-width: 0; }
+.bd-activity > .bd-select { flex: 1 1 140px; }
 .bd-icon-button { display: grid; place-items: center; width: 38px; height: 38px; margin-left: auto; border: 0; border-radius: 10px; background: none; color: var(--bd-muted); cursor: pointer; }
 .bd-icon-button:hover { color: var(--bd-danger); background: rgb(var(--danger) / 0.1); }
 .bd-icon-button svg { width: 17px; height: 17px; }
@@ -98,7 +102,7 @@
 .bd-editor footer [role=status] { margin-right: auto; color: var(--bd-muted); font-size: 0.82rem; font-weight: 600; }
 /* Action buttons only — scoped to footer/item-actions so it never bleeds into
    the SelectField trigger or chip remove buttons (both are <button>s too). */
-.bd-editor footer button, .bd-item-actions button { min-height: 40px; border: 1px solid transparent; border-radius: 10px; background: var(--bd-ink); color: color-mix(in srgb, rgb(var(--surface-1)), rgb(var(--accent)) 5%); padding: 0 16px; font-size: 0.82rem; font-weight: 700; cursor: pointer; transition: background 160ms var(--bd-ease), transform 160ms var(--bd-ease), border-color 160ms var(--bd-ease); }
+.bd-editor footer button, .bd-item-actions button { flex: none; min-height: 40px; border: 1px solid transparent; border-radius: 10px; background: var(--bd-ink); color: color-mix(in srgb, rgb(var(--surface-1)), rgb(var(--accent)) 5%); padding: 0 16px; font-size: 0.82rem; font-weight: 700; cursor: pointer; transition: background 160ms var(--bd-ease), transform 160ms var(--bd-ease), border-color 160ms var(--bd-ease); }
 .bd-editor footer button:hover, .bd-item-actions button:hover { background: rgb(var(--fg)); }
 .bd-editor footer button:active, .bd-item-actions button:active { transform: translateY(1px); }
 .bd-editor footer button:focus-visible, .bd-item-actions button:focus-visible { outline: 2px solid var(--bd-accent-dim); outline-offset: 2px; }

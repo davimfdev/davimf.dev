@@ -1,7 +1,7 @@
-import { AlertTriangle, Bot, Copy, Plus, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Bot, Copy, Plus, RefreshCw, X } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { dashboardApi, DashboardApiError, describeError, type HostedBotDetails } from '../features/bot-dashboard/api';
+import { dashboardApi, DashboardApiError, describeError, type BotActivity, type HostedBotDetails } from '../features/bot-dashboard/api';
 import { GuildIcon } from '../features/bot-dashboard/GuildIcon';
 import { hostedBotStatus } from '../features/bot-dashboard/hostedBotStatus';
 import { SelectField } from '../features/bot-dashboard/SelectField';
@@ -88,16 +88,34 @@ function ProfileSection({ bot, reload }: SectionProps) {
 const statuses = [{ value: 'online', label: 'Online' }, { value: 'idle', label: 'Ausente' }, { value: 'dnd', label: 'Não perturbe' }, { value: 'invisible', label: 'Invisível' }];
 const activities = [{ value: 'custom', label: 'Só o texto' }, { value: 'playing', label: 'Jogando' }, { value: 'watching', label: 'Assistindo' }, { value: 'listening', label: 'Ouvindo' }, { value: 'competing', label: 'Competindo' }];
 
+const durations = [[15, '15 segundos'], [30, '30 segundos'], [60, '1 minuto'], [120, '2 minutos'], [300, '5 minutos'], [600, '10 minutos'], [1800, '30 minutos'], [3600, '1 hora']]
+  .map(([seconds, label]) => ({ value: String(seconds), label: String(label) }));
+
 function PresenceSection({ bot, reload }: SectionProps) {
   const { busy, message, run } = useManage(bot.botUserId, reload);
-  const [presence, setPresence] = useState(bot.presence);
+  const [status, setStatus] = useState(bot.presence.status);
+  const [items, setItems] = useState(bot.presence.activities);
+  const change = (index: number, part: Partial<BotActivity>) => setItems(items.map((item, i) => (i === index ? { ...item, ...part } : item)));
+  const active = items.filter((item) => item.active).length;
+  const summary = active === 0 ? 'Nenhuma ativa: o bot fica sem atividade.'
+    : active === 1 ? 'Uma ativa: ela fica fixa.' : `${active} ativas: o bot passa por elas nesta ordem, sem parar.`;
   return <section className="bd-editor" aria-labelledby="presence">
     <header><div><h2 id="presence">Status e atividade</h2><small>O que aparece embaixo do nome do bot na lista de membros.</small></div></header>
-    <form onSubmit={(event) => { event.preventDefault(); void run('presence', presence, bot.enabled ? 'Salvo. O bot aplica em até 15 segundos.' : 'Salvo. Vale quando o bot for ativado.'); }}>
+    <form onSubmit={(event) => { event.preventDefault(); void run('presence', { status, activities: items }, bot.enabled ? 'Salvo. O bot aplica em até 15 segundos.' : 'Salvo. Vale quando o bot for ativado.'); }}>
       <div className="bd-editor-grid">
-        <div className="bd-field"><span>Status</span><SelectField id="presence-status" label="Status" value={presence.status} options={statuses} disabled={busy} onChange={(status) => setPresence({ ...presence, status: status || 'online' })} /></div>
-        <div className="bd-field"><span>Tipo de atividade</span><SelectField id="presence-type" label="Tipo de atividade" value={presence.type} options={activities} disabled={busy} onChange={(type) => setPresence({ ...presence, type: type || 'custom' })} /></div>
-        <label className="bd-field bd-field--wide"><span>Texto da atividade</span><input maxLength={128} placeholder="Vazio não mostra atividade" value={presence.text} disabled={busy} onChange={(event) => setPresence({ ...presence, text: event.target.value })} /></label>
+        <div className="bd-field"><span>Status</span><SelectField id="presence-status" label="Status" value={status} options={statuses} disabled={busy} onChange={(value) => setStatus(value || 'online')} /></div>
+        <div className="bd-field bd-field--wide"><span>Atividades</span><small>{summary}</small>
+          <div className="bd-rules">
+            {items.map((item, index) => <div className="bd-rule bd-activity" key={index} role="group" aria-label={`Atividade ${index + 1}`}>
+              <label><input type="checkbox" checked={item.active} disabled={busy} onChange={(event) => change(index, { active: event.target.checked })} /> Ativa</label>
+              <SelectField id={`activity-type-${index}`} label={`Tipo da atividade ${index + 1}`} value={item.type} options={activities} disabled={busy} onChange={(type) => change(index, { type: type || 'custom' })} />
+              <input required maxLength={128} aria-label={`Texto da atividade ${index + 1}`} placeholder="Texto" value={item.text} disabled={busy} onChange={(event) => change(index, { text: event.target.value })} />
+              {active > 1 && item.active && <SelectField id={`activity-time-${index}`} label={`Tempo da atividade ${index + 1}`} value={String(item.seconds)} options={durations} disabled={busy} onChange={(seconds) => change(index, { seconds: Number(seconds) || 30 })} />}
+              <button type="button" className="bd-icon-button" aria-label={`Remover atividade ${index + 1}`} disabled={busy} onClick={() => setItems(items.filter((_, i) => i !== index))}><X /></button>
+            </div>)}
+            <button type="button" className="bd-button bd-button--quiet" disabled={busy || items.length >= 20} onClick={() => setItems([...items, { type: 'custom', text: '', active: true, seconds: 30 }])}><Plus /> Adicionar atividade</button>
+          </div>
+        </div>
       </div>
       <footer><span role="status">{message}</span><button type="submit" disabled={busy}>{busy ? 'Salvando…' : 'Salvar status'}</button></footer>
     </form>

@@ -47,10 +47,12 @@ export type HostedBot = {
   id: string; botUserId: string; clientName: string; enabled: boolean;
   status: 'online' | 'starting' | 'error' | null; statusDetail: string | null; statusFresh: boolean; guilds: string[];
 };
+/** `seconds`: quanto tempo fica no ar quando há mais de uma ativa. */
+export type BotActivity = { type: string; text: string; active: boolean; seconds: number };
 export type HostedBotDetails = Omit<HostedBot, 'id' | 'guilds'> & {
   version: string | null; startedAt: string | null; isPublic: boolean; inviteUrl: string;
   profile: { username: string; avatar: string | null; banner: string | null; description: string; tags: string[] };
-  presence: { status: string; type: string; text: string };
+  presence: { status: string; activities: BotActivity[] };
   /** `configurable`: o bot já publicou este servidor no painel. */
   guilds: Array<{ id: string; name: string; icon: string | null; members: number | null; admin: boolean; configurable: boolean }>;
 };

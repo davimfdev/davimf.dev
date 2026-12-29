@@ -9,7 +9,7 @@ const bot: HostedBotDetails = {
   botUserId: '1', clientName: 'Alfa', enabled: true, status: 'online', statusDetail: null, statusFresh: true,
   version: null, startedAt: null, isPublic: true, inviteUrl: 'https://discord.com/oauth2/authorize?client_id=99',
   profile: { username: 'AlfaBot', avatar: 'a1', banner: null, description: 'Oi', tags: ['rp'] },
-  presence: { status: 'online', type: 'custom', text: '' },
+  presence: { status: 'online', activities: [{ type: 'watching', text: 'a cidade', active: true, seconds: 60 }] },
   guilds: [{ id: '5', name: 'Cidade', icon: null, members: 1200, admin: true, configurable: true }],
 };
 const open = () => render(<MemoryRouter initialEntries={['/dashboard/bots/1']}><Routes><Route path="/dashboard/bots/:botUserId" element={<HostedBot />} /></Routes></MemoryRouter>);
@@ -46,6 +46,18 @@ describe('HostedBot', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Salvar perfil' }));
     await waitFor(() => expect(manage).toHaveBeenCalledWith('1', 'profile', { avatar: null, tags: ['rp', 'cidade'] }));
     expect(await screen.findByText('Perfil atualizado.')).toBeTruthy();
+  });
+
+  it('turns a second active activity into a carousel, each with its own time', async () => {
+    open();
+    expect(await screen.findByText(/ela fica fixa/)).toBeTruthy();
+    expect(screen.queryByLabelText('Tempo da atividade 1')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar atividade' }));
+    fireEvent.change(screen.getByLabelText('Texto da atividade 2'), { target: { value: 'discord.gg/alfa' } });
+    expect(screen.getByText(/^2 ativas/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar status' }));
+    await waitFor(() => expect(manage).toHaveBeenCalledWith('1', 'presence', { status: 'online', activities: [
+      { type: 'watching', text: 'a cidade', active: true, seconds: 60 }, { type: 'custom', text: 'discord.gg/alfa', active: true, seconds: 30 }] }));
   });
 
   it('keeps the edits when Discord refuses them', async () => {

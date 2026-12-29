@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG_RULES, validateMapPatch } from '../configCatalog';
 
 describe('dashboard config catalog', () => {
-  it('contains all 25 log channel keys', () => {
-    expect(Object.keys(CONFIG_RULES.channels).filter((key) => key.startsWith('log-'))).toHaveLength(25);
+  it('contains all 29 log channel keys', () => {
+    expect(Object.keys(CONFIG_RULES.channels).filter((key) => key.startsWith('log-'))).toHaveLength(29);
   });
 
   it('accepts a valid enum and rejects an invalid one', () => {

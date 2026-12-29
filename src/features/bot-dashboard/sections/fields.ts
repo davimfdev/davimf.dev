@@ -55,9 +55,13 @@ export const configFields = {
   look: [setting('embed-color', 'Cor das mensagens', 'color', { fallback: DATA_PALETTE_DEFAULT, description: 'A barra colorida ao lado das mensagens do bot.' })],
   logsServer: [
     channel('log-entradas', 'Entradas'), channel('log-saidas', 'Saídas'),
-    channel('log-membros', 'Membros', { description: 'Apelido, nome, avatar, cargos e castigos.' }),
+    channel('log-membros', 'Membros', { description: 'Apelido, cargos, castigos e impulsos.' }),
+    channel('log-perfil', 'Perfil', { description: 'Avatar, nome, banner, tag e decoração. Sem canal, vai para Membros.' }),
     channel('log-mensagens', 'Mensagens', { description: 'Apagadas, editadas e fixadas.' }),
-    channel('log-voz', 'Voz'), channel('log-canais', 'Canais'), channel('log-cargos', 'Cargos'), channel('log-servidor', 'Servidor'),
+    channel('log-reacoes', 'Reações', { description: 'Reações e votos em enquetes.' }),
+    channel('log-voz', 'Voz'), channel('log-microfone', 'Microfone e fone', { description: 'Cada vez que alguém se muta ou desmuta em call.' }),
+    channel('log-canais', 'Canais'), channel('log-cargos', 'Cargos'), channel('log-servidor', 'Servidor'),
+    channel('log-bots', 'Bots e integrações', { description: 'Bots, webhooks e permissões de comandos. Sem canal, vai para Servidor.' }),
   ],
   logsStaff: [
     channel('log-moderacao', 'Moderação', { description: 'Avisos, silenciamentos e demais casos.' }),

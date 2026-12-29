@@ -41,6 +41,7 @@ export const CONFIG_RULES: Record<MapColumn, Record<string, ConfigRule>> = {
   channels: Object.fromEntries([
     'log-comandos','log-mensagens','log-entradas','log-saidas','log-membros','log-voz','log-canais',
     'log-cargos','log-servidor','log-bans','log-kicks','log-moderacao','log-formularios','log-loja','log-vip',
+    'log-perfil','log-microfone','log-reacoes','log-bots',
     'log-tickets','log-orcamentos','log-vendas','log-farm','log-punicoes','log-hierarquia','log-financeiro',
     'log-acoes','log-pds','log-sets','event-channel','level-notify','welcome:channel',
     'welcome:farewell-channel','acoes-escalacoes','acoes-alinhamentos','verificacao','anti-spam',

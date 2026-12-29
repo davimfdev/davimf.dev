@@ -50,7 +50,7 @@ export function DashboardShell({ children, guild, accessLevel, moduleOn }: Props
           options={(guilds ?? []).map(({ id, name }) => ({ value: id, label: name }))}
           emptyText={guilds ? 'Nada encontrado' : guildsFailed ? 'Não foi possível carregar. Feche e abra de novo.' : 'Carregando servidores…'}
           onOpen={loadGuilds}
-          onChange={(id) => { if (id !== guild.id) navigate(`/dashboard/${id}/${guilds?.find((item) => item.id === id)?.accessLevel === 'seller' ? 'pix' : section}`); }}
+          onChange={(id) => { if (id !== guild.id) navigate(`/dashboard/${id}/${guilds?.find((item) => item.id === id)?.pages?.[0] ?? section}`); }}
           trigger={{ className: 'bd-server-switch', content: <>
             <span className="bd-server-mark"><GuildIcon id={guild.id} name={guild.name} icon={guild.icon} /></span>
             <span><small>Servidor atual</small><strong>{guild.name}</strong></span>

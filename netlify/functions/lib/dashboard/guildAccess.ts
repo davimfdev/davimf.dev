@@ -73,17 +73,17 @@ export async function discordMemberRoles(accessToken: string, guildId: string): 
   return member.roles?.map(String) ?? [];
 }
 
-/** Só confere o login e o bot no servidor. Para SELLER_ACTIONS: ali o bot confere, no Discord, se é vendedor ou dono. */
-export async function requireSellerLogin(
+/** Só confere o login e o bot no servidor. Para MEMBER_ACTIONS: ali quem confere se a pessoa pode é o bot. */
+export async function requireMemberLogin(
   event: Event,
   guildId: string | undefined,
   deps: Pick<GuildAccessDeps, 'requireSession' | 'getBotGuild'> = defaultDeps(),
-): Promise<{ ok: true; userId: string; guildId: string; accessLevel: 'seller' } | AccessDenied> {
+): Promise<{ ok: true; userId: string; guildId: string; accessLevel: 'member' } | AccessDenied> {
   if (!guildId) return { ok: false, status: 400, code: 'GUILD_ID_REQUIRED' };
   const login = await deps.requireSession(event);
   if (!login.ok) return { ok: false, status: 401, code: login.code };
   if (!(await deps.getBotGuild(guildId))?.botPresent) return { ok: false, status: 403, code: 'BOT_NOT_PRESENT' };
-  return { ok: true, userId: login.session.userId, guildId, accessLevel: 'seller' };
+  return { ok: true, userId: login.session.userId, guildId, accessLevel: 'member' };
 }
 
 export async function requireGuildAccess(

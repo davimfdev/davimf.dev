@@ -3,11 +3,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { dashboardApi, DashboardApiError, waitForBot, type GuildConfigResponse } from '../features/bot-dashboard/api';
 import { DashboardShell } from '../features/bot-dashboard/DashboardShell';
-import { PixKeys } from '../features/bot-dashboard/PixKeys';
+import { memberPages } from '../features/bot-dashboard/memberPages';
 import { dashboardSections } from '../features/bot-dashboard/sections';
 import { applyConfigChanges, configDiff, mergeConfigColumn, collectionKeyFor, applyCollectionMutation } from '../features/bot-dashboard/optimistic';
 import type { DashboardAccessMap, DashboardContext } from '../features/bot-dashboard/dashboardContext';
-import type { RoleOption } from '../features/bot-dashboard/types';
+import type { MemberPage, RoleOption } from '../features/bot-dashboard/types';
 import '../features/bot-dashboard/editors.css';
 import '../features/bot-dashboard/botScreen.css';
 
@@ -23,7 +23,7 @@ function GuildConfig({ guildId }: { guildId: string }) {
   const [data, setData] = useState<GuildConfigResponse | null>(null);
   const [error, setError] = useState<DashboardApiError | null>(null);
   const [loading, setLoading] = useState(true);
-  const [pixOnly, setPixOnly] = useState(false);
+  const [memberPage, setMemberPage] = useState<MemberPage | null>(null);
   const [accessMap, setAccessMap] = useState<DashboardAccessMap>({ users: [], roles: [] });
 
   const load = useCallback(async (signal?: AbortSignal) => {
@@ -42,8 +42,9 @@ function GuildConfig({ guildId }: { guildId: string }) {
       if (signal?.aborted || (cause instanceof DOMException && cause.name === 'AbortError')) return;
       const apiError = cause instanceof DashboardApiError ? cause : new DashboardApiError(500, 'LOAD_FAILED', 'Falha ao carregar.');
       if (apiError.status === 401) { window.location.href = `/api/dashboard-login?returnTo=${encodeURIComponent(location.pathname)}`; return; }
-      // Um vendedor não vê a configuração, só as próprias chaves; quem não é recebe a recusa do bot ali mesmo.
-      if (apiError.code === 'ACCESS_DENIED' && location.pathname.endsWith('/pix')) { setPixOnly(true); return; }
+      // Vendedor e VIP não veem a configuração, só o que é deles; quem não é recebe a recusa do bot ali mesmo.
+      const page = location.pathname.split('/')[3] ?? '';
+      if (apiError.code === 'ACCESS_DENIED' && Object.keys(memberPages).includes(page)) { setMemberPage(page as MemberPage); return; }
       if (apiError.status === 403) { navigate('/dashboard', { replace: true }); return; }
       setError(apiError);
     } finally { if (!signal?.aborted) setLoading(false); }
@@ -107,10 +108,11 @@ function GuildConfig({ guildId }: { guildId: string }) {
   }, [guildId, data, accessMap, saveMap, saveModules, mutateCollection, runAction, reload]);
 
   if (loading) return <div className="bd-full-loading"><span /><p>Preparando configuração do servidor…</p></div>;
-  if (pixOnly) return <div className="bd-picker-page">
+  const own = memberPage && memberPages[memberPage];
+  if (own) return <div className="bd-picker-page">
     <header className="bd-picker-brand"><span><Bot /> BaseBot</span><Link to="/dashboard">Seus servidores</Link></header>
-    <main className="bd-picker-content"><div className="bd-picker-heading"><p>Vendas</p><h1>Pix</h1><span>As chaves que você usa nas cobranças e nos orçamentos.</span></div>
-      <PixKeys runAction={runAction} /></main>
+    <main className="bd-picker-content"><div className="bd-picker-heading"><p>{own.group}</p><h1>{own.title}</h1><span>{own.intro}</span></div>
+      <own.Page runAction={runAction} /></main>
   </div>;
   if (error || !data || !ctx) return <div className="bd-full-error"><AlertTriangle /><h1>Configuração indisponível</h1><p>{error?.message ?? 'O servidor não retornou dados válidos.'}</p><button className="bd-button bd-button--quiet" onClick={() => void load()}><RefreshCw /> Tentar novamente</button></div>;
 

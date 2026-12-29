@@ -18,4 +18,12 @@ describe('GuildPicker', () => {
     expect(html).toContain('Configurar servidor');
     expect(html).not.toContain('123456789012345678</');
   });
+
+  it('offers a member only the pages that are theirs', () => {
+    const html = renderToStaticMarkup(<MemoryRouter><GuildPicker guilds={[{ id: 'g1', name: 'Aurora', botPresent: true, accessLevel: 'member', pages: ['pix', 'my-vip'] }]} /></MemoryRouter>);
+    expect(html).toContain('Vendedor · VIP');
+    expect(html).toContain('href="/dashboard/g1/pix"');
+    expect(html).toContain('href="/dashboard/g1/my-vip"');
+    expect(html).not.toContain('Configurar servidor');
+  });
 });

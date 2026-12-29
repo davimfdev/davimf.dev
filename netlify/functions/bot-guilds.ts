@@ -50,11 +50,22 @@ export const handler: Handler = async (event) => {
         (await discordMemberRoles(current.accessToken, String(row.guild_id))).includes(String(row.role)) ? [String(row.guild_id)] : []));
       return matches.flat();
     },
+    listVipGuilds: async (userId, guildIds) => {
+      try {
+        return (await botSql`
+          SELECT guild_id FROM vip_grants
+           WHERE user_id = ${userId} AND guild_id = ANY(${guildIds}) AND active AND (expires_at IS NULL OR expires_at > now())`)
+          .map((row) => String(row.guild_id));
+      } catch (error) { // sem os VIPs, os donos ainda precisam ver os servidores deles
+        console.error('bot-guilds: VIP lookup failed', error);
+        return [];
+      }
+    },
   });
   if (event.httpMethod === 'POST') {
     await botSql`
       UPDATE bot_instances SET sync_requested_at = now()
-       WHERE id IN (SELECT bot_instance_id FROM bot_guilds WHERE guild_id = ANY(${guilds.filter((guild) => guild.accessLevel !== 'seller').map((guild) => guild.id)}))`;
+       WHERE id IN (SELECT bot_instance_id FROM bot_guilds WHERE guild_id = ANY(${guilds.filter((guild) => guild.accessLevel !== 'member').map((guild) => guild.id)}))`;
   }
   return { statusCode: 200, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(guilds) };
 };

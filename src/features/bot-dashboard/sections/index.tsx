@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import {
-  Activity, BadgeCheck, Bot, Brain, Coins, Crown, Gavel, LayoutDashboard, PartyPopper, Puzzle, QrCode, ShieldCheck, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, UserSearch, Users, Users2,
+  Activity, BadgeCheck, Bot, Brain, Coins, Crown, Gavel, Gem, LayoutDashboard, PartyPopper, Puzzle, QrCode, ShieldCheck, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, UserSearch, Users, Users2,
   type LucideIcon,
 } from 'lucide-react';
 import { useDashboardContext } from '../dashboardContext';
+import { OwnVipSection } from '../OwnVip';
 import { PixSection } from '../PixKeys';
 import { BotSection } from './BotSection';
 import { ChannelsSection } from './ChannelsSection';
@@ -49,6 +50,7 @@ export const dashboardSections: DashboardSection[] = [
   { id: 'levels', label: 'Níveis', intro: 'XP por conversa e por tempo em call.', group: 'Comunidade', icon: TrendingUp, element: <LevelsSection /> },
   { id: 'economy', label: 'Economia e loja', intro: 'A moeda do servidor e o que dá para comprar com ela.', group: 'Comunidade', icon: Coins, element: <EconomySection /> },
   { id: 'vip', label: 'VIP', intro: 'Planos com bônus, cargo e call própria.', group: 'Comunidade', icon: Crown, element: <VipSection /> },
+  { id: 'my-vip', label: 'Meu VIP', intro: 'Sua call, seu cargo e quem você convidou.', group: 'Comunidade', icon: Gem, element: <OwnVipSection /> },
   { id: 'events', label: 'Eventos', intro: 'Desafios que aparecem sozinhos no chat.', group: 'Comunidade', icon: PartyPopper, element: <EventsSection /> },
   { id: 'community', label: 'Calls e destaques', intro: 'Call temporária, sugestões, aniversários e starboard.', group: 'Comunidade', icon: Star, element: <CommunitySection /> },
   { id: 'fun', label: 'Quiz', intro: 'As perguntas do seu servidor.', group: 'Comunidade', icon: Brain, element: <QuizSection /> },

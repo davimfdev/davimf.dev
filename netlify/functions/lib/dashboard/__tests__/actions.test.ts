@@ -46,8 +46,17 @@ describe('bot actions', () => {
     expect(d.audit).toHaveBeenCalledTimes(2);
   });
 
+  it('queues what a VIP asks about their own VIP, with nothing that names another one', async () => {
+    const vip = { userId: 'u1', guildId: 'g1', accessLevel: 'member' as const };
+    const d = deps([{ recent: 0 }]);
+    await createAction(vip, 'vip-role', { name: 'Rainha', color: '#e67e22', grantId: 'outro' }, d as never);
+    expect(d.sql.mock.calls[1].slice(1)).toEqual(['g1', 'u1', 'vip-role', { name: 'Rainha', color: '#e67e22', emoji: '' }]);
+    await expect(createAction(vip, 'vip-role', { name: 'x', color: 'red' }, deps([]) as never)).rejects.toMatchObject({ code: 'INVALID_FORMAT' });
+    await expect(createAction(vip, 'vip-access', { userId: 'x', on: '1' }, deps([]) as never)).rejects.toMatchObject({ code: 'INVALID_FORMAT' });
+  });
+
   it('queues a seller request without copying the Pix key to the audit, and slows down a flood', async () => {
-    const seller = { userId: 'u1', guildId: 'g1', accessLevel: 'seller' as const };
+    const seller = { userId: 'u1', guildId: 'g1', accessLevel: 'member' as const };
     const key = { type: 'CPF', value: '52998224725', name: 'Ana' };
     const d = deps([{ recent: 29 }]);
     await expect(createAction(seller, 'pix-save', key, d as never)).resolves.toEqual({ id: '7' });

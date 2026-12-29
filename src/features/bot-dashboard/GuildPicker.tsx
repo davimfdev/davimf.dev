@@ -1,14 +1,14 @@
 import { ArrowUpRight, Bot, Headphones, ShieldCheck, UserRoundCog } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { GuildIcon } from './GuildIcon';
-import type { DashboardGuild } from './types';
+import { memberPages } from './memberPages';
+import type { AccessLevel, DashboardGuild } from './types';
 import './dashboard.css';
 
-const accessLabels: Record<DashboardGuild['accessLevel'], string> = {
+const accessLabels: Record<AccessLevel, string> = {
   support: 'Suporte global',
   owner: 'Proprietário',
   delegate: 'Acesso delegado',
-  seller: 'Vendedor',
 };
 
 function isRecentlySeen(value?: string) {
@@ -22,7 +22,7 @@ export function GuildPicker({ guilds }: { guilds: DashboardGuild[] }) {
       <div className="bd-empty">
         <Bot aria-hidden="true" />
         <h2>Nenhum servidor disponível</h2>
-        <p>O BaseBot precisa estar presente e sua conta deve ser proprietária, vendedora ou possuir acesso delegado.</p>
+        <p>O BaseBot precisa estar presente e sua conta deve ser proprietária, vendedora, VIP ou possuir acesso delegado.</p>
         <a className="bd-button bd-button--primary" href="/api/dashboard-login?returnTo=/dashboard">Entrar novamente</a>
       </div>
     );
@@ -45,11 +45,13 @@ export function GuildPicker({ guilds }: { guilds: DashboardGuild[] }) {
                   <span aria-hidden="true" />{online ? 'Sincronizado' : 'Verificar conexão'}
                 </span>
               </div>
-              <p><AccessIcon aria-hidden="true" size={15} /> {accessLabels[guild.accessLevel]}</p>
+              <p><AccessIcon aria-hidden="true" size={15} /> {guild.accessLevel === 'member' ? guild.pages?.map((page) => memberPages[page].who).join(' · ') : accessLabels[guild.accessLevel]}</p>
             </div>
-            <Link className="bd-button bd-button--quiet" to={guild.accessLevel === 'seller' ? `/dashboard/${guild.id}/pix` : `/dashboard/${guild.id}`}>
-              {guild.accessLevel === 'seller' ? 'Configurar meu Pix' : 'Configurar servidor'} <ArrowUpRight aria-hidden="true" size={17} />
-            </Link>
+            {(guild.pages?.map((page) => ({ to: `/${page}`, label: memberPages[page].action })) ?? [{ to: '', label: 'Configurar servidor' }]).map(({ to, label }) => (
+              <Link key={to} className="bd-button bd-button--quiet" to={`/dashboard/${guild.id}${to}`}>
+                {label} <ArrowUpRight aria-hidden="true" size={17} />
+              </Link>
+            ))}
           </article>
         );
       })}

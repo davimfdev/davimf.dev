@@ -170,6 +170,7 @@
 .bd-collection-item { padding: 14px 16px; border: 1px solid var(--bd-line); border-radius: 13px; background: var(--bd-bg); }
 .bd-collection-item > form { padding: 16px 0 2px; }
 .bd-collection-item .bd-publish { padding: 14px 0 0; }
+.bd-own-vip-found { display: grid; gap: 10px; margin-top: 14px; }
 .bd-collection-empty { margin: 0; padding: 14px 0; color: var(--bd-muted); font-size: 0.88rem; }
 .bd-item-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .bd-item-actions { display: flex; flex: none; gap: 8px; }

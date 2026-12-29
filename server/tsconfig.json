@@ -15,7 +15,7 @@
        node_modules subindo a partir daqueles arquivos nunca chega em
        server/node_modules. No repo isso passa despercebido porque a raiz tem o
        node_modules do frontend; dentro da imagem Docker, não. Este mapeamento
-       aponta a resolução para as dependências do backend em qualquer caso.
+       aponta a resolução para as dependências do backend em qualquer caso
        (Em runtime não há problema: dist/ mora dentro de server/.) */
     "baseUrl": ".",
     "paths": { "*": ["node_modules/*", "node_modules/@types/*"] },

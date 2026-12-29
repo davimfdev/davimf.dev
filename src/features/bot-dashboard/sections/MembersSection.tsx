@@ -3,10 +3,12 @@ import { useSearchParams } from 'react-router-dom';
 import { ArrowLeft, RefreshCw } from 'lucide-react';
 import { describeError } from '../api';
 import { BotOffline } from '../BotOffline';
+import { BotScreen } from '../BotScreen';
 import { CommandList } from '../CommandForm';
 import { useDashboardContext } from '../dashboardContext';
 import { RoleChip } from '../RoleChip';
-import { useBotCommands, type BotCommand } from '../useBotScreen';
+import { SelectField } from '../SelectField';
+import { useBotCommands, useBotScreen, type BotCommand } from '../useBotScreen';
 
 type Person = { id: string; name?: string; username?: string; avatar?: string; bot?: boolean; left: boolean };
 type Row = Person & { xp: number; level: number; money: number; callMs: number; inCall: boolean };
@@ -14,7 +16,7 @@ type Page = { rows: Row[]; total: number; pageSize: number; xpOn: boolean; money
 type Profile = Person & {
   xpOn: boolean; moneyOn: boolean; currency: string; xp: number; level: number; levelInto: number; levelNeeded: number; xpRank: number;
   cash: number; bank: number; moneyRank: number; callMs: number; callTotalMs: number; callRank: number; inCall: boolean; callPaused?: string | null;
-  mutedText: boolean; mutedVoice: boolean; joinedAt?: number; timeoutUntil?: number | null; roles?: string[]; voiceChannel?: string;
+  mutedText: boolean; mutedVoice: boolean; joinedAt?: number; timeoutUntil?: number | null; roles?: string[]; editableRoles?: string[]; voiceChannel?: string;
   vip?: { plan: string; expiresAt: number | null }; warns?: number;
   cases?: Array<{ number: number; type: string; reason: string | null; at: number; active: boolean }>;
 };
@@ -67,7 +69,7 @@ function Ranking({ onOpen }: { onOpen: (id: string) => void }) {
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
   return <section className="bd-editor" aria-busy={loading}>
-    <header><div><h2>Membros</h2><small>Escolha alguém para ver a ficha e agir. O tempo em call é o desta semana.</small></div>
+    <header><div><h2>Membros</h2><small>{!query && data ? `${number(data.total)} pessoas. ` : ''}Escolha alguém para ver a ficha e agir. O tempo em call é o desta semana.</small></div>
       <button type="button" className="bd-button bd-button--quiet" disabled={loading} onClick={refresh}><RefreshCw /> Atualizar</button></header>
     <div className="bd-editor-body">
       <div className="bd-field"><input type="search" aria-label="Buscar membro" placeholder="Buscar por nome ou ID" value={typed} onChange={(event) => setTyped(event.target.value)} /></div>
@@ -75,7 +77,7 @@ function Ranking({ onOpen }: { onOpen: (id: string) => void }) {
         {sorts.map(({ key, label }) => <button key={key} type="button" className="bd-button bd-button--quiet" aria-pressed={sort === key} onClick={() => { setSort(key); setPage(0); }}>{label}</button>)}
       </div>}
       <p role="status">{error || (loading ? 'Consultando o bot…' : '')}{error && <> <button type="button" className="bd-link" onClick={refresh}>Tentar de novo</button></>}</p>
-      {data && !data.rows.length && !loading && !error && <p>{query ? 'Ninguém com esse nome no servidor.' : 'Ninguém pontuou aqui ainda. Busque um membro pelo nome.'}</p>}
+      {data && !data.rows.length && !loading && !error && <p>Ninguém com esse nome no servidor.</p>}
       {data && data.rows.length > 0 && <div className="bd-table-scroll"><table className="bd-table">
         <thead><tr>{!query && <th scope="col">#</th>}<th scope="col">Membro</th>{data.xpOn && <th scope="col">Nível</th>}{data.moneyOn && <th scope="col">{data.currency}</th>}<th scope="col">Em call</th></tr></thead>
         <tbody>{data.rows.map((row, index) => <tr key={row.id}>
@@ -95,8 +97,28 @@ function Ranking({ onOpen }: { onOpen: (id: string) => void }) {
   </section>;
 }
 
-function MemberPage({ userId, onBack }: { userId: string; onBack: () => void }) {
+/** Os cargos da pessoa. Editar usa /addcargo e /removecargo, com as mesmas regras e registros do Discord. */
+function MemberRoles({ userId, held, editable, onChange }: { userId: string; held: string[]; editable: string[]; onChange: () => void }) {
   const { roles } = useDashboardContext();
+  const screen = useBotScreen(onChange);
+  const change = (name: 'addcargo' | 'removecargo', cargo: string) => {
+    if (!screen.busy) void screen.send('command', { name, options: JSON.stringify({ usuario: userId, cargo }) });
+  };
+  const current = held.map((id) => roles.find((role) => role.id === id)).filter((role) => role !== undefined);
+  const addable = roles.filter(({ id }) => editable.includes(id) && !held.includes(id));
+
+  return <section className="bd-member-roles" aria-label="Cargos" aria-busy={screen.busy}>
+    <h3>Cargos</h3>
+    {current.length ? <div className="bd-chip-row">{current.map((role) => <RoleChip key={role.id} role={role}
+      onRemove={editable.includes(role.id) ? () => change('removecargo', role.id) : undefined} />)}</div> : <p>Nenhum cargo.</p>}
+    {addable.length > 0 && <SelectField id="member-add-role" label="Adicionar cargo" placeholder="Adicionar cargo" value="" disabled={screen.busy}
+      options={addable.map((role) => ({ value: role.id, label: role.name, role }))} onChange={(id) => change('addcargo', id)} />}
+    {!editable.length && <small>Para editar, você e o bot precisam poder gerenciar cargos no Discord.</small>}
+    <BotScreen screen={screen} />
+  </section>;
+}
+
+function MemberPage({ userId, onBack }: { userId: string; onBack: () => void }) {
   const { data: member, error, loading, refresh } = useBotData<Profile>('member', { userId });
   const { commands, error: commandsError, retry } = useBotCommands();
   // Todo comando que recebe um membro e não depende de canal vira uma ação da ficha.
@@ -121,7 +143,7 @@ function MemberPage({ userId, onBack }: { userId: string; onBack: () => void }) 
         {member.warns !== undefined && <div><dt>Avisos ativos</dt><dd>{member.warns}</dd></div>}
         {member.joinedAt && <div><dt>Entrou em</dt><dd>{date(member.joinedAt)}</dd></div>}
       </dl>
-      {!!member.roles?.length && <div className="bd-chip-row bd-member-roles">{member.roles.map((id) => roles.find((role) => role.id === id)).filter((role) => role !== undefined).map((role) => <RoleChip key={role.id} role={role} />)}</div>}
+      {member.roles && <MemberRoles userId={userId} held={member.roles} editable={member.editableRoles ?? []} onChange={refresh} />}
     </article>}
     <section className="bd-editor"><header><div><h2>Ações</h2><small>Os comandos do bot, já com este membro escolhido. Valem as suas permissões no Discord.</small></div></header>
       <div className="bd-editor-body">{commandsError ? <p role="alert">{commandsError} <button type="button" className="bd-link" onClick={() => void retry()}>Tentar de novo</button></p>

@@ -55,7 +55,7 @@ export const configFields = {
   look: [setting('embed-color', 'Cor das mensagens', 'color', { fallback: DATA_PALETTE_DEFAULT, description: 'A barra colorida ao lado das mensagens do bot.' })],
   logsServer: [
     channel('log-entradas', 'Entradas'), channel('log-saidas', 'Saídas'),
-    channel('log-membros', 'Membros', { description: 'Apelido, nome, cargos e castigos.' }),
+    channel('log-membros', 'Membros', { description: 'Apelido, nome, avatar, cargos e castigos.' }),
     channel('log-mensagens', 'Mensagens', { description: 'Apagadas, editadas e fixadas.' }),
     channel('log-voz', 'Voz'), channel('log-canais', 'Canais'), channel('log-cargos', 'Cargos'), channel('log-servidor', 'Servidor'),
   ],

@@ -62,7 +62,10 @@
 .bd-member-avatar { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; object-fit: cover; background: rgb(var(--fg) / 0.07); color: var(--bd-muted); }
 .bd-member-card { margin-top: 16px; }
 .bd-member-card .bd-member-avatar { width: 56px; height: 56px; }
-.bd-member-roles { padding: 0 22px 22px; }
+.bd-member-roles { display: grid; gap: 12px; padding: 0 22px 22px; }
+.bd-member-roles h3 { margin: 0; color: var(--bd-muted); font-size: 0.74rem; font-weight: 500; }
+.bd-member-roles > p, .bd-member-roles > small { margin: 0; color: var(--bd-muted); font-size: 0.82rem; }
+.bd-member-roles .bd-select { max-width: 340px; }
 .bd-case-list { margin: 0; }
 .bd-case-list li { display: grid; gap: 3px; padding: 12px 14px; border: 1px solid var(--bd-line); border-radius: 13px; background: var(--bd-bg); font-size: 0.84rem; overflow-wrap: anywhere; }
 .bd-case-list small { color: var(--bd-muted); font-size: 0.74rem; }

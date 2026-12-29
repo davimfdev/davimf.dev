@@ -56,6 +56,24 @@ describe('members', () => {
     await waitFor(() => expect(runAction.mock.calls.filter(([kind]) => kind === 'member')).toHaveLength(2));
   });
 
+  it('adds and removes only the roles that the bot lets this person manage', async () => {
+    const { context, runAction } = bot({ members, member: { ...member, roles: ['r1', 'r3'], editableRoles: ['r1', 'r2'] }, commands, command: panel('Cargo alterado.') });
+    context.roles = [{ id: 'r1', name: 'Moderador' }, { id: 'r2', name: 'Evento' }, { id: 'r3', name: 'Dono' }] as never;
+    renderSection(<MembersSection />, context);
+    await userEvent.click(await screen.findByRole('button', { name: /Ana/ }));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Remover Moderador' }));
+    expect(runAction).toHaveBeenCalledWith('command', { name: 'removecargo', options: JSON.stringify({ usuario: ANA, cargo: 'r1' }) });
+    expect(screen.queryByRole('button', { name: 'Remover Dono' })).toBeNull();
+    expect(await screen.findByText('Cargo alterado.')).toBeTruthy();
+
+    await userEvent.click(screen.getByRole('button', { name: /^Adicionar cargo/ }));
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Evento']);
+    await userEvent.click(screen.getByRole('option', { name: 'Evento' }));
+    expect(runAction).toHaveBeenCalledWith('command', { name: 'addcargo', options: JSON.stringify({ usuario: ANA, cargo: 'r2' }) });
+    await waitFor(() => expect(runAction.mock.calls.filter(([kind]) => kind === 'member')).toHaveLength(3));
+  });
+
   it('explains when the bot is offline instead of asking it', () => {
     const { context, runAction } = bot({});
     context.data = { ...context.data, info: { online: false } } as never;

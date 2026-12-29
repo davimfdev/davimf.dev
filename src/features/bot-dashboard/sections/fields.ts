@@ -100,7 +100,10 @@ export const configFields = {
     setting('sec:automod-warn-per', 'Violações para gerar um aviso', 'number', { min: 1, max: 999, placeholder: '1', description: 'Vazio usa 1.' }),
     setting('sec:automod-keywords', 'Palavras bloqueadas', 'csv', { maxLength: 500, description: 'Uma por linha, até 30.' }),
   ],
-  content: [setting('sec:automod-content', 'O que apagar', 'content')],
+  content: [
+    setting('sec:automod-content', 'O que apagar', 'content'),
+    toggle('sec:automod-content-admins', 'Verificar admins', 'Verifica também quem tem Gerenciar Servidor. Eles passam a ter mensagens apagadas e a levar avisos como qualquer membro.'),
+  ],
   antiraid: [
     toggle('sec:antiraid', 'Anti-raid', 'Quando muita gente entra de uma vez, o servidor sobe o nível de verificação sozinho.'),
     setting('sec:antiraid-joins', 'Entradas para disparar', 'number', { min: 2, max: 999, placeholder: '8' }),

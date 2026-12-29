@@ -40,7 +40,7 @@
 .bd-back { color: var(--bd-muted); display: inline-flex; align-items: center; gap: 8px; font-size: 0.8rem; font-weight: 500; margin: 0 4px 18px; transition: color 160ms var(--bd-ease); }
 .bd-back:hover { color: var(--bd-ink); }
 .bd-back svg { width: 16px; }
-.bd-server-switch { border: 1px solid var(--bd-line); background: var(--bd-raised); color: var(--bd-ink); border-radius: 13px; padding: 11px 12px; display: flex; align-items: center; gap: 11px; text-align: left; cursor: pointer; transition: border-color 160ms var(--bd-ease); }
+.bd-server-switch { width: 100%; border: 1px solid var(--bd-line); background: var(--bd-raised); color: var(--bd-ink); border-radius: 13px; padding: 11px 12px; display: flex; align-items: center; gap: 11px; text-align: left; cursor: pointer; transition: border-color 160ms var(--bd-ease); }
 .bd-server-switch:hover { border-color: var(--bd-line-strong); }
 .bd-server-switch > span:nth-child(2) { flex: 1; min-width: 0; }
 .bd-server-switch small, .bd-server-switch strong { display: block; }

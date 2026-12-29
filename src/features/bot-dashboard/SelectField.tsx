@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { RoleChip } from './RoleChip';
 import type { RoleOption } from './types';
@@ -11,7 +11,7 @@ export function filterOptions(options: SelectOption[], query: string): SelectOpt
   return options.filter((option) => option.label.toLowerCase().includes(q));
 }
 
-export function SelectField({ id, label, value, options, placeholder = 'Não definido', disabled = false, onChange }: {
+export function SelectField({ id, label, value, options, placeholder = 'Não definido', disabled = false, trigger, emptyText = 'Nada encontrado', onOpen, onChange }: {
   id: string;
   /** Nome do campo para leitores de tela. */
   label?: string;
@@ -19,6 +19,10 @@ export function SelectField({ id, label, value, options, placeholder = 'Não def
   options: SelectOption[];
   placeholder?: string;
   disabled?: boolean;
+  /** Botão com outra cara, no lugar do valor e da seta. */
+  trigger?: { className: string; content: ReactNode };
+  emptyText?: string;
+  onOpen?: () => void;
   onChange: (value: string) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -42,7 +46,7 @@ export function SelectField({ id, label, value, options, placeholder = 'Não def
     setPos({ ...(up ? { bottom: window.innerHeight - rect.top + 6 } : { top: rect.bottom + 6 }), left: rect.left, width: rect.width });
   };
 
-  const openMenu = () => { updatePosition(); setQuery(''); setActiveIndex(0); setOpen(true); };
+  const openMenu = () => { updatePosition(); setQuery(''); setActiveIndex(0); setOpen(true); onOpen?.(); };
   const closeMenu = () => { setOpen(false); triggerRef.current?.focus(); };
 
   useEffect(() => { if (open) inputRef.current?.focus(); }, [open]);
@@ -78,16 +82,18 @@ export function SelectField({ id, label, value, options, placeholder = 'Não def
 
   return (
     <div className="bd-select" ref={rootRef}>
-      <button type="button" id={id} ref={triggerRef} className="bd-select-trigger" disabled={disabled}
+      <button type="button" id={id} ref={triggerRef} className={trigger?.className ?? 'bd-select-trigger'} disabled={disabled}
         aria-label={label && `${label}: ${selected?.label ?? placeholder}`}
         aria-haspopup="listbox" aria-expanded={open} aria-controls={listId}
         onClick={() => (open ? closeMenu() : openMenu())}>
-        <span className="bd-select-value">
-          {selected
-            ? (selected.role ? <RoleChip role={selected.role} /> : selected.label)
-            : <span className="bd-select-placeholder">{placeholder}</span>}
-        </span>
-        <span className="bd-select-caret" aria-hidden>▾</span>
+        {trigger?.content ?? <>
+          <span className="bd-select-value">
+            {selected
+              ? (selected.role ? <RoleChip role={selected.role} /> : selected.label)
+              : <span className="bd-select-placeholder">{placeholder}</span>}
+          </span>
+          <span className="bd-select-caret" aria-hidden>▾</span>
+        </>}
       </button>
       {open && createPortal(
         <div ref={popoverRef} className="bd-select-popover" onKeyDown={onKeyDown}
@@ -98,7 +104,7 @@ export function SelectField({ id, label, value, options, placeholder = 'Não def
             aria-activedescendant={filtered[activeIndex] ? `${id}-opt-${activeIndex}` : undefined}
             value={query} onChange={(event) => { setQuery(event.target.value); setActiveIndex(0); }} />
           <ul className="bd-select-list" role="listbox" id={listId}>
-            {filtered.length === 0 && <li className="bd-select-empty">Nada encontrado</li>}
+            {filtered.length === 0 && <li className="bd-select-empty">{emptyText}</li>}
             {filtered.map((option, index) => (
               <li key={option.value || '__none'} id={`${id}-opt-${index}`} role="option"
                 aria-selected={option.value === value}

@@ -56,7 +56,7 @@ export const CONFIG_RULES: Record<MapColumn, Record<string, ConfigRule>> = {
   ].map((key) => [key, role()])),
   toggles: Object.fromEntries([
     'mod:dm-on-action','mod:require-reason','sec:automod','sec:automod-warn',
-    'sec:automod-block-invites','sec:verify','sec:verify-userselect','sec:antiraid','sec:antinuke','sec:antispam','fin-lavagem','fin-desmanche','welcome:enabled',
+    'sec:automod-block-invites','sec:automod-content-admins','sec:verify','sec:verify-userselect','sec:antiraid','sec:antinuke','sec:antispam','fin-lavagem','fin-desmanche','welcome:enabled',
     'welcome:dm','welcome:farewell-enabled','level:enabled','eco:enabled','event:enabled',
   ].map((key) => [key, boolean])),
   settings: {

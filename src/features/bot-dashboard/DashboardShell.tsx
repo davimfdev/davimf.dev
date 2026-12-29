@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
 import { ArrowLeft, Bot, ChevronDown, Headphones, HelpCircle, LayoutDashboard, LogOut, Menu, X } from 'lucide-react';
 import { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { dashboardApi } from './api';
 import { GuildIcon } from './GuildIcon';
 import { dashboardSections } from './sections';
-import type { AccessLevel } from './types';
+import { SelectField } from './SelectField';
+import type { AccessLevel, DashboardGuild } from './types';
 import './dashboard.css';
 
 type Props = {
@@ -16,6 +18,15 @@ type Props = {
 
 export function DashboardShell({ children, guild, accessLevel, moduleOn }: Props) {
   const [open, setOpen] = useState(false);
+  const [guilds, setGuilds] = useState<DashboardGuild[] | null>(null);
+  const [guildsFailed, setGuildsFailed] = useState(false);
+  const navigate = useNavigate();
+  const section = useLocation().pathname.split('/')[3] ?? '';
+  const loadGuilds = () => {
+    if (guilds) return;
+    setGuildsFailed(false);
+    dashboardApi.guilds().then(setGuilds, () => setGuildsFailed(true));
+  };
   const sections = dashboardSections.filter((section) => (!section.module || moduleOn(section.module)) && (!section.supportOnly || accessLevel === 'support'));
   const groups = [...new Set(sections.map(({ group }) => group))];
   return (
@@ -35,11 +46,16 @@ export function DashboardShell({ children, guild, accessLevel, moduleOn }: Props
 
       <aside className={`bd-sidebar ${open ? 'is-open' : ''}`}>
         <Link className="bd-back" to="/dashboard"><ArrowLeft /> Todos os servidores</Link>
-        <button className="bd-server-switch" type="button">
-          <span className="bd-server-mark"><GuildIcon id={guild.id} name={guild.name} icon={guild.icon} /></span>
-          <span><small>Servidor atual</small><strong>{guild.name}</strong></span>
-          <ChevronDown aria-hidden="true" />
-        </button>
+        <SelectField id="server-switch" label="Servidor atual" value={guild.id} placeholder={guild.name}
+          options={(guilds ?? []).map(({ id, name }) => ({ value: id, label: name }))}
+          emptyText={guilds ? 'Nada encontrado' : guildsFailed ? 'Não foi possível carregar. Feche e abra de novo.' : 'Carregando servidores…'}
+          onOpen={loadGuilds}
+          onChange={(id) => { if (id !== guild.id) navigate(`/dashboard/${id}/${section}`); }}
+          trigger={{ className: 'bd-server-switch', content: <>
+            <span className="bd-server-mark"><GuildIcon id={guild.id} name={guild.name} icon={guild.icon} /></span>
+            <span><small>Servidor atual</small><strong>{guild.name}</strong></span>
+            <ChevronDown aria-hidden="true" />
+          </> }} />
         {accessLevel === 'support' && (
           <div className="bd-support-note"><Headphones aria-hidden="true" /><span><strong>Modo suporte</strong>Alterações ficam vinculadas à sua conta.</span></div>
         )}

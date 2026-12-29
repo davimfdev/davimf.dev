@@ -5,7 +5,7 @@ import { MemoryRouter, Routes, Route, Navigate } from 'react-router-dom';
 
 vi.mock('../api', async (importActual) => {
   const actual = await importActual<typeof import('../api')>();
-  return { ...actual, dashboardApi: { ...actual.dashboardApi, config: vi.fn(), access: vi.fn() } };
+  return { ...actual, dashboardApi: { ...actual.dashboardApi, config: vi.fn(), access: vi.fn(), guilds: vi.fn() } };
 });
 
 import { dashboardApi } from '../api';
@@ -61,5 +61,18 @@ describe('dashboard routing', () => {
     expect(await screen.findByRole('heading', { name: 'Anti-raid' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Visão geral' })).toBeNull();
     expect(dashboardApi.config).toHaveBeenCalledTimes(1);
+  });
+  it('switches server from the sidebar and keeps the section', async () => {
+    const guilds = dashboardApi.guilds as ReturnType<typeof vi.fn>;
+    guilds.mockRejectedValueOnce(new Error('fora do ar')).mockResolvedValue([{ id: 'g1', name: 'Aurora' }, { id: 'g2', name: 'Boreal' }]);
+    renderAt('/dashboard/g1/security');
+    const button = await screen.findByRole('button', { name: 'Servidor atual: Aurora' });
+    fireEvent.click(button);
+    expect(await screen.findByText(/Não foi possível carregar/)).toBeTruthy();
+    fireEvent.click(button);
+    fireEvent.click(button);
+    fireEvent.click(await screen.findByRole('option', { name: 'Boreal' }));
+    expect(await screen.findByRole('heading', { name: 'Anti-raid' })).toBeTruthy();
+    expect(dashboardApi.config).toHaveBeenLastCalledWith('g2', expect.anything());
   });
 });

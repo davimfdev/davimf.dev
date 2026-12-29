@@ -10,8 +10,13 @@ import type { RoleOption } from '../features/bot-dashboard/types';
 import '../features/bot-dashboard/editors.css';
 import '../features/bot-dashboard/botScreen.css';
 
+/** Remonta ao trocar de servidor: um salvamento ainda em andamento não pode cair nos dados do outro. */
 export default function BotConfig() {
   const { guildId = '' } = useParams();
+  return <GuildConfig key={guildId} guildId={guildId} />;
+}
+
+function GuildConfig({ guildId }: { guildId: string }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [data, setData] = useState<GuildConfigResponse | null>(null);

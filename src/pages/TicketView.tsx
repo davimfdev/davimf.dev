@@ -1,5 +1,5 @@
 // src/pages/TicketView.tsx
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Loader2, AlertCircle, Lock } from 'lucide-react';
 import { decryptBundle, type EncryptedBundle } from '../lib/ticketCrypto';
@@ -40,11 +40,12 @@ function md(s: string | null | undefined, emoji: Record<string, string>): string
   return out;
 }
 
-/** Os arquivos ficam no cofre do bot no Discord; os links vencem, então são pedidos na hora. */
+/** Os arquivos ficam no cofre do bot no Discord; os links vencem, então são pedidos quando a mensagem chega perto da tela. */
 function Files({ vault }: { vault: string }) {
   const [urls, setUrls] = useState<string[]>([]);
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(true);
+  const box = useRef<HTMLDivElement>(null);
 
   async function load() {
     setBusy(true); setError('');
@@ -62,11 +63,27 @@ function Files({ vault }: { vault: string }) {
     }
   }
 
+  useEffect(() => {
+    if (typeof IntersectionObserver !== 'function') { void load(); return; }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      void load();
+    }, { rootMargin: '400px' });
+    observer.observe(box.current!);
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `vault` não muda depois que o transcript abre
+  }, []);
+
   if (urls.length === 0)
     return (
-      <div className="mt-1 text-xs">
-        <button type="button" onClick={load} disabled={busy} className="text-accent underline">{busy ? 'Buscando...' : 'Ver arquivos'}</button>
-        {error && <span role="alert" className="text-danger ml-2">{error}</span>}
+      <div ref={box} className="mt-1 text-xs text-fg-muted">
+        {busy ? 'Buscando arquivos...' : (
+          <>
+            <span role="alert" className="text-danger mr-2">{error}</span>
+            <button type="button" onClick={load} className="text-accent underline">Tentar de novo</button>
+          </>
+        )}
       </div>
     );
   return (
@@ -201,7 +218,7 @@ export default function TicketView() {
               {m.attachments.map((a, j) => (
                 <span key={j} className="inline-block text-xs bg-surface-1 border border-line rounded px-2 py-0.5 mt-1 mr-1">{esc(a)}</span>
               ))}
-              {m.vault && <Files vault={m.vault} />}
+              {m.vault ? <Files vault={m.vault} /> : m.attachments.length > 0 && <span className="text-xs text-fg-muted">sem cópia no cofre</span>}
             </div>
           </div>
         ))}

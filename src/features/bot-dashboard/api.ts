@@ -21,6 +21,7 @@ const messages: Record<string, string> = {
   LIMIT_REACHED: 'O limite de itens foi atingido.',
   NAME_TAKEN: 'já existe um item com este nome.',
   IN_USE: 'Este item ainda está em uso por algum membro e não pode ser excluído.',
+  TOO_FAST: 'muitos pedidos seguidos. Espere um minuto.',
   RESOURCE_NOT_FOUND: 'Este item não existe mais. Atualize a página.',
 };
 

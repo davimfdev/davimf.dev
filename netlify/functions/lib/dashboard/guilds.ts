@@ -1,4 +1,5 @@
 import type { DashboardSession } from './session';
+import type { AccessLevel } from './types';
 
 export type BotGuildSummary = { guildId: string; name: string; icon?: string; botPresent: boolean; lastSeenAt?: string };
 type DiscordGuildSummary = { id: string; name: string; owner?: boolean; icon?: string };
@@ -8,7 +9,8 @@ export type VisibleGuild = {
   icon?: string;
   botPresent: boolean;
   lastSeenAt?: string;
-  accessLevel: 'support' | 'owner' | 'delegate';
+  /** `seller`: só a página de Pix. */
+  accessLevel: AccessLevel | 'seller';
 };
 
 export type GuildListDeps = {
@@ -17,6 +19,8 @@ export type GuildListDeps = {
   listDiscordGuilds: (accessToken: string) => Promise<DiscordGuildSummary[]>;
   listDirectDelegations: (userId: string) => Promise<string[]>;
   listRoleDelegations?: (session: DashboardSession, botGuilds: BotGuildSummary[]) => Promise<string[]>;
+  /** Destes servidores, em quais a pessoa tem o cargo de vendedor. */
+  listSellerGuilds?: (session: DashboardSession, guildIds: string[]) => Promise<string[]>;
 };
 
 export async function getVisibleGuilds(session: DashboardSession, deps: GuildListDeps): Promise<VisibleGuild[]> {
@@ -34,9 +38,12 @@ export async function getVisibleGuilds(session: DashboardSession, deps: GuildLis
   const discordById = new Map(discordGuilds.map((guild) => [guild.id, guild]));
   const direct = new Set(directIds);
   const role = new Set(roleIds);
+  const levelOf = (id: string) => (discordById.get(id)?.owner ? 'owner' : direct.has(id) || role.has(id) ? 'delegate' : null);
+  const others = botGuilds.map((guild) => guild.guildId).filter((id) => discordById.has(id) && !levelOf(id));
+  const seller = new Set(others.length ? await deps.listSellerGuilds?.(session, others) : []);
   return botGuilds.flatMap((guild) => {
     const discord = discordById.get(guild.guildId);
-    const accessLevel = discord?.owner ? 'owner' : direct.has(guild.guildId) || role.has(guild.guildId) ? 'delegate' : null;
+    const accessLevel = levelOf(guild.guildId) ?? (seller.has(guild.guildId) ? 'seller' : null);
     return accessLevel ? [{
       id: guild.guildId,
       name: discord?.name ?? guild.name,

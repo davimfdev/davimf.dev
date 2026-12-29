@@ -26,4 +26,18 @@ describe('dashboard guild listing', () => {
       expect.objectContaining({ id: 'g2', accessLevel: 'delegate' }),
     ]);
   });
+
+  it('lists a seller only where they have the role, without raising anyone else', async () => {
+    const bots = ['g1', 'g2', 'g3', 'g4'].map((guildId) => ({ guildId, name: guildId, botPresent: true }));
+    const listSellerGuilds = vi.fn().mockResolvedValue(['g2']);
+    const result = await getVisibleGuilds({ userId: 'u1', accessToken: 't', scopes: [], expiresAt: new Date() }, {
+      supportIds: new Set(),
+      listBotGuilds: vi.fn().mockResolvedValue(bots),
+      listDiscordGuilds: vi.fn().mockResolvedValue([{ id: 'g1', name: 'g1', owner: true }, { id: 'g2', name: 'g2' }, { id: 'g3', name: 'g3' }]),
+      listDirectDelegations: vi.fn().mockResolvedValue([]),
+      listSellerGuilds,
+    });
+    expect(listSellerGuilds.mock.calls[0][1]).toEqual(['g2', 'g3']);
+    expect(result.map(({ id, accessLevel }) => [id, accessLevel])).toEqual([['g1', 'owner'], ['g2', 'seller']]);
+  });
 });

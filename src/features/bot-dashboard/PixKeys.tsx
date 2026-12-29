@@ -1,0 +1,92 @@
+import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { describeError } from './api';
+import { useDashboardContext, type DashboardContext } from './dashboardContext';
+import { SelectField } from './SelectField';
+
+type Key = { id: string; type: string; value: string; name: string };
+type Person = { id: string; name: string; seller: boolean; keys: Key[] };
+type Answer = { owner: boolean; people: Person[] };
+type Draft = { type: string; value: string; name: string };
+
+// Os tipos de PixKeyNormalizer, no bot; é ele que confere o valor.
+const TYPES = [
+  { value: 'CPF', label: 'CPF' }, { value: 'CNPJ', label: 'CNPJ' }, { value: 'PHONE', label: 'Telefone' },
+  { value: 'EMAIL', label: 'E-mail' }, { value: 'RANDOM', label: 'Chave aleatória' },
+];
+const typeLabel = (type: string) => TYPES.find(({ value }) => value === type)?.label ?? type;
+
+export function PixSection() {
+  return <PixKeys runAction={useDashboardContext().runAction} />;
+}
+
+/** As chaves do /pix. O bot decide o que cada um vê: o vendedor, as suas; o dono do servidor, as de todos. */
+export function PixKeys({ runAction }: Pick<DashboardContext, 'runAction'>) {
+  const [answer, setAnswer] = useState<Answer | null>(null);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(true);
+  /** O formulário aberto: `id da pessoa/id da chave`, ou `id da pessoa/` para uma chave nova. */
+  const [open, setOpen] = useState<string | null>(null);
+
+  const run = useCallback(async (kind: string, payload: Record<string, string>, done = '') => {
+    setBusy(true); setError(''); setMessage('');
+    try { setAnswer(JSON.parse(await runAction(kind, payload)) as Answer); setOpen(null); setMessage(done); }
+    catch (reason) { setError(describeError(reason)); }
+    finally { setBusy(false); }
+  }, [runAction]);
+  useEffect(() => { void run('pix', {}); }, [run]);
+
+  // Com um formulário aberto o erro aparece dentro dele: o topo pode estar fora da tela.
+  const status = !open && <p role="status">{error || message || (busy ? 'Consultando o bot…' : '')}</p>;
+  if (!answer) return <>{status}{error && <button type="button" className="bd-button bd-button--quiet" onClick={() => void run('pix', {})}>Tentar de novo</button>}</>;
+
+  return <>
+    {status}
+    {answer.people.length === 0 && <p className="bd-guidance">Ninguém tem o cargo de vendedor ainda. Quando alguém receber o cargo, aparece aqui.</p>}
+    {answer.people.map((person) => <section key={person.id} className="bd-editor bd-collection" aria-label={`Chaves de ${person.name}`} aria-busy={busy}>
+      <header><div><h2>{answer.owner ? person.name : 'Suas chaves'}</h2>
+        <small>{person.seller ? 'A primeira da lista é a usada nos orçamentos.' : 'Não tem mais o cargo de vendedor.'}</small></div><span>{person.keys.length}</span></header>
+      <div className="bd-collection-list">
+        {person.keys.length === 0 && open !== `${person.id}/` && <p className="bd-collection-empty">Nenhuma chave cadastrada.</p>}
+        {person.keys.map((key) => {
+          const form = `${person.id}/${key.id}`;
+          return <article key={key.id} className="bd-collection-item" aria-label={key.value}>
+            <div className="bd-item-row">
+              <div className="bd-item-heading"><strong>{key.value}</strong><small>{typeLabel(key.type)} · {key.name}</small></div>
+              <div className="bd-item-actions">
+                <button type="button" className="is-quiet" aria-expanded={open === form} disabled={busy} onClick={() => { setError(''); setOpen(open === form ? null : form); }}><Pencil /> Editar</button>
+                <button type="button" className="is-danger" aria-label={`Excluir ${key.value}`} disabled={busy} onClick={() => {
+                  if (window.confirm(`Excluir a chave ${key.value}? Isso não pode ser desfeito.`)) void run('pix-delete', { id: key.id }, 'Chave excluída.');
+                }}><Trash2 /></button>
+              </div>
+            </div>
+            {open === form && <KeyForm initial={key} busy={busy} error={error} onCancel={() => { setError(''); setOpen(null); }}
+              onSubmit={({ value, name }) => void run('pix-save', { id: key.id, value, name }, 'Chave atualizada.')} />}
+          </article>;
+        })}
+        {open === `${person.id}/` && <article className="bd-collection-item" aria-label="Nova chave"><KeyForm busy={busy} error={error} onCancel={() => { setError(''); setOpen(null); }}
+          onSubmit={(draft) => void run('pix-save', { userId: person.id, ...draft }, 'Chave cadastrada.')} /></article>}
+      </div>
+      {person.seller && open !== `${person.id}/` && <div className="bd-card-actions">
+        <button type="button" className="bd-button bd-button--quiet" disabled={busy} onClick={() => { setError(''); setOpen(`${person.id}/`); }}><Plus /> Adicionar chave</button></div>}
+    </section>)}
+  </>;
+}
+
+function KeyForm({ initial, busy, error, onSubmit, onCancel }: { initial?: Key; busy: boolean; error: string; onSubmit: (draft: Draft) => void; onCancel: () => void }) {
+  const id = useId();
+  const [draft, setDraft] = useState<Draft>({ type: initial?.type ?? 'CPF', value: initial?.value ?? '', name: initial?.name ?? '' });
+  const submit = (event: FormEvent) => { event.preventDefault(); onSubmit(draft); };
+  return <form onSubmit={submit}>
+    <div className="bd-editor-grid">
+      {!initial && <div className="bd-field"><span>Tipo</span>
+        <SelectField id={`${id}-type`} label="Tipo" value={draft.type} options={TYPES} disabled={busy} onChange={(type) => setDraft({ ...draft, type })} /></div>}
+      <div className="bd-field"><label htmlFor={`${id}-value`}>{typeLabel(draft.type)}</label>
+        <input id={`${id}-value`} required maxLength={80} autoComplete="off" value={draft.value} disabled={busy} onChange={(event) => setDraft({ ...draft, value: event.target.value })} /></div>
+      <div className="bd-field"><label htmlFor={`${id}-name`}>Nome de quem recebe</label>
+        <input id={`${id}-name`} required maxLength={25} autoComplete="off" value={draft.name} disabled={busy} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></div>
+    </div>
+    <footer><span role="status">{error}</span><button type="button" className="is-quiet" disabled={busy} onClick={onCancel}>Cancelar</button><button type="submit" disabled={busy}>{busy ? 'Salvando…' : 'Salvar'}</button></footer>
+  </form>;
+}

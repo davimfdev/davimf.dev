@@ -1,7 +1,7 @@
 import type { Handler } from '@netlify/functions';
 import { botSql } from './lib/botDb';
 import { allowedOrigin } from './lib/cors';
-import { configuredSupportIds } from './lib/dashboard/guildAccess';
+import { configuredSupportIds, discordMemberRoles } from './lib/dashboard/guildAccess';
 import { getVisibleGuilds } from './lib/dashboard/guilds';
 import { requireDashboardSession } from './lib/dashboard/session';
 
@@ -34,21 +34,27 @@ export const handler: Handler = async (event) => {
          WHERE jsonb_array_length(coalesce(dashboard_access->'roles', '[]'::jsonb)) > 0`;
       const allowedGuilds = new Set(botGuilds.map((guild) => guild.guildId));
       const matches = await Promise.all(configured.filter((row) => allowedGuilds.has(String(row.guild_id))).map(async (row) => {
-        const response = await fetch(`https://discord.com/api/users/@me/guilds/${row.guild_id}/member`, {
-          headers: { Authorization: `Bearer ${current.accessToken}` },
-        });
-        if (!response.ok) return null;
-        const member = await response.json() as { roles?: string[] };
+        const held = await discordMemberRoles(current.accessToken, String(row.guild_id));
         const delegated = Array.isArray(row.roles) ? row.roles.map(String) : [];
-        return delegated.some((roleId) => member.roles?.includes(roleId)) ? String(row.guild_id) : null;
+        return delegated.some((roleId) => held.includes(roleId)) ? String(row.guild_id) : null;
       }));
       return matches.filter((id): id is string => Boolean(id));
+    },
+    listSellerGuilds: async (current, guildIds) => {
+      if (!current.scopes.includes('guilds.members.read')) return [];
+      const configured = await botSql`
+        SELECT guild_id, roles->>'vendedor' AS role FROM guild_config
+         WHERE guild_id = ANY(${guildIds}) AND coalesce(roles->>'vendedor', '') <> ''
+           AND NOT disabled_modules @> '["Sales"]'::jsonb`;
+      const matches = await Promise.all(configured.map(async (row) =>
+        (await discordMemberRoles(current.accessToken, String(row.guild_id))).includes(String(row.role)) ? [String(row.guild_id)] : []));
+      return matches.flat();
     },
   });
   if (event.httpMethod === 'POST') {
     await botSql`
       UPDATE bot_instances SET sync_requested_at = now()
-       WHERE id IN (SELECT bot_instance_id FROM bot_guilds WHERE guild_id = ANY(${guilds.map((guild) => guild.id)}))`;
+       WHERE id IN (SELECT bot_instance_id FROM bot_guilds WHERE guild_id = ANY(${guilds.filter((guild) => guild.accessLevel !== 'seller').map((guild) => guild.id)}))`;
   }
   return { statusCode: 200, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(guilds) };
 };

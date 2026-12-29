@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { handler as action } from '../bot-action';
 import { handler as guilds } from '../bot-guilds';
 import { handler as access } from '../bot-config-access';
 import { handler as collection } from '../bot-config-collection';
@@ -72,5 +73,13 @@ describe('dashboard route guards', () => {
     } as never, {} as never);
     if (!response) throw new Error('Expected response');
     expect(response.statusCode).toBe(403);
+  });
+
+  it('requires a dashboard session for the Pix keys', async () => {
+    const response = await action({
+      httpMethod: 'POST', headers: { origin: 'https://davimf.dev' }, body: JSON.stringify({ guildId: 'g1', kind: 'pix' }),
+    } as never, {} as never);
+    if (!response) throw new Error('Expected response');
+    expect(response.statusCode).toBe(401);
   });
 });

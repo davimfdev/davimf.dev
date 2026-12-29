@@ -1,10 +1,10 @@
 import { botSql, type DashboardSql } from '../botDb';
 import { writeAudit, type AuditEntry } from './audit';
 import { validateChannel } from './snapshots';
-import type { GuildAccess } from './types';
+import type { AccessLevel } from './types';
 
 export class ActionError extends Error {
-  constructor(public status: 404 | 422, public code: string, public field?: string) { super(code); }
+  constructor(public status: 404 | 422 | 429, public code: string, public field?: string) { super(code); }
 }
 
 type Field = { max: number; required?: boolean; pattern?: RegExp };
@@ -44,7 +44,16 @@ const ACTIONS: Record<string, Record<string, Field>> = {
   wait: { id: snowflake },
   members: { query: { max: 100 }, sort: { max: 5, pattern: /^(xp|money|call)$/ }, page: { max: 5, pattern: /^\d+$/ } },
   member: { userId: snowflake },
+  pix: {},
+  'pix-save': {
+    id: { max: 18, pattern: /^\d+$/ }, userId: { ...snowflake, required: false }, type: { max: 6, pattern: /^[A-Z]+$/ },
+    value: { max: 80, required: true }, name: { max: 25, required: true },
+  },
+  'pix-delete': { id: { max: 18, required: true, pattern: /^\d+$/ } },
 };
+
+/** Abertos a qualquer pessoa logada: é o bot que confere se ela é vendedora ou dona, e ele registra o que mudou. */
+export const SELLER_ACTIONS = new Set(['pix', 'pix-save', 'pix-delete']);
 
 /** Só leem; não entram na auditoria. */
 const READS = new Set(['commands', 'autocomplete', 'wait', 'members', 'member']);
@@ -53,7 +62,7 @@ type ActionDeps = { sql: DashboardSql; audit: (entry: AuditEntry) => Promise<voi
 const defaults: ActionDeps = { sql: botSql, audit: (entry) => writeAudit(entry) };
 
 /** Coloca o pedido na fila do bot do servidor. Quem configura o servidor pelo site pode pedir. */
-export async function createAction(access: GuildAccess, kind: unknown, input: unknown, deps: ActionDeps = defaults): Promise<{ id: string }> {
+export async function createAction(access: { guildId: string; userId: string; accessLevel: AccessLevel | 'seller' }, kind: unknown, input: unknown, deps: ActionDeps = defaults): Promise<{ id: string }> {
   const fields = typeof kind === 'string' && Object.hasOwn(ACTIONS, kind) ? ACTIONS[kind] : undefined;
   if (!fields) throw new ActionError(422, 'INVALID_KIND');
   const data = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
@@ -64,6 +73,11 @@ export async function createAction(access: GuildAccess, kind: unknown, input: un
     if (value.length > field.max) throw new ActionError(422, 'TOO_LONG', key);
     if (value && field.pattern && !field.pattern.test(value)) throw new ActionError(422, 'INVALID_FORMAT', key);
     payload[key] = value;
+  }
+  if (access.accessLevel === 'seller') {
+    const [{ recent }] = await deps.sql`SELECT count(*)::int AS recent FROM dashboard_actions
+      WHERE guild_id = ${access.guildId} AND user_id = ${access.userId} AND created_at > now() - interval '1 minute'`;
+    if (Number(recent) >= 30) throw new ActionError(429, 'TOO_FAST');
   }
   // Nos comandos o bot confere o canal na hora; aqui é pela cópia, que pode ser antiga.
   if (fields.channelId?.required) {
@@ -77,7 +91,7 @@ export async function createAction(access: GuildAccess, kind: unknown, input: un
   const rows = await deps.sql`INSERT INTO dashboard_actions (guild_id, user_id, kind, payload)
     VALUES (${access.guildId}, ${access.userId}, ${kind}, ${payload}::jsonb) RETURNING id`;
   const id = String(rows[0].id);
-  if (READS.has(String(kind))) return { id };
+  if (READS.has(String(kind)) || access.accessLevel === 'seller') return { id };
   // O que foi escrito num formulário pode ser pessoal: a auditoria guarda qual foi, não o conteúdo.
   const changeSummary = Object.fromEntries(Object.entries(payload).filter(([key]) => key !== 'values'));
   await deps.audit({

@@ -1,13 +1,14 @@
 import { ArrowUpRight, Bot, Headphones, ShieldCheck, UserRoundCog } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { GuildIcon } from './GuildIcon';
-import type { AccessLevel, DashboardGuild } from './types';
+import type { DashboardGuild } from './types';
 import './dashboard.css';
 
-const accessLabels: Record<AccessLevel, string> = {
+const accessLabels: Record<DashboardGuild['accessLevel'], string> = {
   support: 'Suporte global',
   owner: 'Proprietário',
   delegate: 'Acesso delegado',
+  seller: 'Vendedor',
 };
 
 function isRecentlySeen(value?: string) {
@@ -21,7 +22,7 @@ export function GuildPicker({ guilds }: { guilds: DashboardGuild[] }) {
       <div className="bd-empty">
         <Bot aria-hidden="true" />
         <h2>Nenhum servidor disponível</h2>
-        <p>O BaseBot precisa estar presente e sua conta deve ser proprietária ou possuir acesso delegado.</p>
+        <p>O BaseBot precisa estar presente e sua conta deve ser proprietária, vendedora ou possuir acesso delegado.</p>
         <a className="bd-button bd-button--primary" href="/api/dashboard-login?returnTo=/dashboard">Entrar novamente</a>
       </div>
     );
@@ -46,8 +47,8 @@ export function GuildPicker({ guilds }: { guilds: DashboardGuild[] }) {
               </div>
               <p><AccessIcon aria-hidden="true" size={15} /> {accessLabels[guild.accessLevel]}</p>
             </div>
-            <Link className="bd-button bd-button--quiet" to={`/dashboard/${guild.id}`}>
-              Configurar servidor <ArrowUpRight aria-hidden="true" size={17} />
+            <Link className="bd-button bd-button--quiet" to={guild.accessLevel === 'seller' ? `/dashboard/${guild.id}/pix` : `/dashboard/${guild.id}`}>
+              {guild.accessLevel === 'seller' ? 'Configurar meu Pix' : 'Configurar servidor'} <ArrowUpRight aria-hidden="true" size={17} />
             </Link>
           </article>
         );

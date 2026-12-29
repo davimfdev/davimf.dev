@@ -6,7 +6,8 @@ export type DashboardGuild = {
   icon?: string;
   botPresent: boolean;
   lastSeenAt?: string;
-  accessLevel: AccessLevel;
+  /** `seller`: só a página de Pix. */
+  accessLevel: AccessLevel | 'seller';
 };
 
 export type RoleOption = { id: string; name: string; color?: number | null };

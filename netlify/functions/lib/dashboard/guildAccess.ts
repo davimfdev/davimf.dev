@@ -2,7 +2,7 @@ import type { DashboardSql } from '../botDb';
 import { botSql } from '../botDb';
 import { requireDashboardSession } from './session';
 import type { DashboardSessionResult } from './session';
-import type { GuildAccessResult } from './types';
+import type { AccessDenied, GuildAccessResult } from './types';
 
 type Event = { headers: Record<string, string | undefined> };
 type BotGuild = { guildId: string; botPresent: boolean };
@@ -59,15 +59,31 @@ function defaultDeps(sql: DashboardSql = botSql): GuildAccessDeps {
         roles: Array.isArray(value.roles) ? value.roles.map(String) : [],
       };
     },
-    getMemberRoles: async (accessToken, guildId) => {
-      const response = await fetch(`https://discord.com/api/users/@me/guilds/${guildId}/member`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      if (!response.ok) return [];
-      const member = await response.json() as { roles?: string[] };
-      return member.roles?.map(String) ?? [];
-    },
+    getMemberRoles: discordMemberRoles,
   };
+}
+
+/** Os cargos de quem está logado, naquele servidor; vazio se o Discord não responder. */
+export async function discordMemberRoles(accessToken: string, guildId: string): Promise<string[]> {
+  const response = await fetch(`https://discord.com/api/users/@me/guilds/${guildId}/member`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!response.ok) return [];
+  const member = await response.json() as { roles?: string[] };
+  return member.roles?.map(String) ?? [];
+}
+
+/** Só confere o login e o bot no servidor. Para SELLER_ACTIONS: ali o bot confere, no Discord, se é vendedor ou dono. */
+export async function requireSellerLogin(
+  event: Event,
+  guildId: string | undefined,
+  deps: Pick<GuildAccessDeps, 'requireSession' | 'getBotGuild'> = defaultDeps(),
+): Promise<{ ok: true; userId: string; guildId: string; accessLevel: 'seller' } | AccessDenied> {
+  if (!guildId) return { ok: false, status: 400, code: 'GUILD_ID_REQUIRED' };
+  const login = await deps.requireSession(event);
+  if (!login.ok) return { ok: false, status: 401, code: login.code };
+  if (!(await deps.getBotGuild(guildId))?.botPresent) return { ok: false, status: 403, code: 'BOT_NOT_PRESENT' };
+  return { ok: true, userId: login.session.userId, guildId, accessLevel: 'seller' };
 }
 
 export async function requireGuildAccess(

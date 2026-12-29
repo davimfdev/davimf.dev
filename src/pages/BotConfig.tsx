@@ -1,8 +1,9 @@
-import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Bot, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { dashboardApi, DashboardApiError, waitForBot, type GuildConfigResponse } from '../features/bot-dashboard/api';
 import { DashboardShell } from '../features/bot-dashboard/DashboardShell';
+import { PixKeys } from '../features/bot-dashboard/PixKeys';
 import { dashboardSections } from '../features/bot-dashboard/sections';
 import { applyConfigChanges, configDiff, mergeConfigColumn, collectionKeyFor, applyCollectionMutation } from '../features/bot-dashboard/optimistic';
 import type { DashboardAccessMap, DashboardContext } from '../features/bot-dashboard/dashboardContext';
@@ -22,6 +23,7 @@ function GuildConfig({ guildId }: { guildId: string }) {
   const [data, setData] = useState<GuildConfigResponse | null>(null);
   const [error, setError] = useState<DashboardApiError | null>(null);
   const [loading, setLoading] = useState(true);
+  const [pixOnly, setPixOnly] = useState(false);
   const [accessMap, setAccessMap] = useState<DashboardAccessMap>({ users: [], roles: [] });
 
   const load = useCallback(async (signal?: AbortSignal) => {
@@ -39,11 +41,13 @@ function GuildConfig({ guildId }: { guildId: string }) {
     catch (cause) {
       if (signal?.aborted || (cause instanceof DOMException && cause.name === 'AbortError')) return;
       const apiError = cause instanceof DashboardApiError ? cause : new DashboardApiError(500, 'LOAD_FAILED', 'Falha ao carregar.');
-      if (apiError.status === 401) { window.location.href = `/api/dashboard-login?returnTo=${encodeURIComponent(`/dashboard/${guildId}`)}`; return; }
+      if (apiError.status === 401) { window.location.href = `/api/dashboard-login?returnTo=${encodeURIComponent(location.pathname)}`; return; }
+      // Um vendedor não vê a configuração, só as próprias chaves; quem não é recebe a recusa do bot ali mesmo.
+      if (apiError.code === 'ACCESS_DENIED' && location.pathname.endsWith('/pix')) { setPixOnly(true); return; }
       if (apiError.status === 403) { navigate('/dashboard', { replace: true }); return; }
       setError(apiError);
     } finally { if (!signal?.aborted) setLoading(false); }
-  }, [guildId, navigate]);
+  }, [guildId, navigate, location.pathname]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -103,6 +107,11 @@ function GuildConfig({ guildId }: { guildId: string }) {
   }, [guildId, data, accessMap, saveMap, saveModules, mutateCollection, runAction, reload]);
 
   if (loading) return <div className="bd-full-loading"><span /><p>Preparando configuração do servidor…</p></div>;
+  if (pixOnly) return <div className="bd-picker-page">
+    <header className="bd-picker-brand"><span><Bot /> BaseBot</span><Link to="/dashboard">Seus servidores</Link></header>
+    <main className="bd-picker-content"><div className="bd-picker-heading"><p>Vendas</p><h1>Pix</h1><span>As chaves que você usa nas cobranças e nos orçamentos.</span></div>
+      <PixKeys runAction={runAction} /></main>
+  </div>;
   if (error || !data || !ctx) return <div className="bd-full-error"><AlertTriangle /><h1>Configuração indisponível</h1><p>{error?.message ?? 'O servidor não retornou dados válidos.'}</p><button className="bd-button bd-button--quiet" onClick={() => void load()}><RefreshCw /> Tentar novamente</button></div>;
 
   return (

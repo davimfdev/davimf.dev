@@ -1,7 +1,7 @@
 import type { Handler } from '@netlify/functions';
 import { allowedOrigin } from './lib/cors';
-import { ActionError, createAction, readAction } from './lib/dashboard/actions';
-import { requireGuildAccess } from './lib/dashboard/guildAccess';
+import { ActionError, createAction, readAction, SELLER_ACTIONS } from './lib/dashboard/actions';
+import { requireGuildAccess, requireSellerLogin } from './lib/dashboard/guildAccess';
 import { requireDashboardSession } from './lib/dashboard/session';
 
 const json = (statusCode: number, body: unknown) => ({
@@ -27,7 +27,7 @@ export const handler: Handler = async (event) => {
       if (!login.ok) return json(401, { error: { code: login.code, message: 'Entre de novo.' } });
       return json(200, await readAction({ guildId: input.guildId ?? '', userId: login.session.userId }, input.id));
     }
-    const access = await requireGuildAccess(event, input.guildId);
+    const access = await (SELLER_ACTIONS.has(String(input.kind)) ? requireSellerLogin : requireGuildAccess)(event, input.guildId);
     if (!access.ok) return json(access.status, { error: { code: access.code, message: 'Guild access denied.' } });
     return json(200, await createAction(access, input.kind, input.payload));
   } catch (error) {

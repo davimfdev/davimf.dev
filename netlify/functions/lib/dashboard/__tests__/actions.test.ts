@@ -46,6 +46,18 @@ describe('bot actions', () => {
     expect(d.audit).toHaveBeenCalledTimes(2);
   });
 
+  it('queues a seller request without copying the Pix key to the audit, and slows down a flood', async () => {
+    const seller = { userId: 'u1', guildId: 'g1', accessLevel: 'seller' as const };
+    const key = { type: 'CPF', value: '52998224725', name: 'Ana' };
+    const d = deps([{ recent: 29 }]);
+    await expect(createAction(seller, 'pix-save', key, d as never)).resolves.toEqual({ id: '7' });
+    expect(d.sql.mock.calls[1].slice(1)).toEqual(['g1', 'u1', 'pix-save', { id: '', userId: '', ...key }]);
+    expect(d.audit).not.toHaveBeenCalled();
+    const flood = deps([{ recent: 30 }]);
+    await expect(createAction(seller, 'pix', {}, flood as never)).rejects.toMatchObject({ status: 429 });
+    expect(flood.sql).toHaveBeenCalledTimes(1);
+  });
+
   it('holds the answer until the bot finishes, only for who asked', async () => {
     const sql = vi.fn().mockResolvedValueOnce([{ status: 'running', result: null }]).mockResolvedValue([{ status: 'done', result: 'ok' }]);
     await expect(readAction({ guildId: 'g1', userId: 'u1' }, '7', sql as never)).resolves.toEqual({ status: 'done', result: 'ok' });

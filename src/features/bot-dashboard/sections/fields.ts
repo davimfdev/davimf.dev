@@ -4,7 +4,7 @@ export type Column = 'channels' | 'roles' | 'toggles' | 'settings';
 export type FieldKind =
   | 'text' | 'textarea' | 'number' | 'boolean' | 'select' | 'color'
   | 'lines' | 'csv' // um item por linha na tela; o bot guarda separado por linha ou por vírgula
-  | 'channel' | 'category' | 'role'
+  | 'channel' | 'voice' | 'category' | 'role'
   | 'channels' | 'voices' | 'categories' | 'roles'
   | 'principals' | 'whitelist' | 'duration' | 'escalation' | 'content';
 
@@ -169,6 +169,14 @@ export const configFields = {
     setting('event:min-interval', 'Intervalo mínimo (minutos)', 'number', { min: 1, max: 999_999, placeholder: '30' }),
     setting('event:max-interval', 'Intervalo máximo (minutos)', 'number', { min: 1, max: 999_999, placeholder: '120' }),
   ],
+  tempCall: [channel('tempcall:lobby', 'Call de entrada', { kind: 'voice', description: 'Quem entra nesta call ganha uma cópia só sua, apagada quando esvazia.' })],
+  suggestions: [channel('suggest:channel', 'Canal das sugestões', { description: 'As ideias enviadas com /sugerir vão para votação aqui.' })],
+  birthdays: [channel('birthday:channel', 'Canal dos parabéns', { description: 'O bot dá parabéns às 9h de Brasília a quem usou /aniversario definir.' })],
+  starboard: [
+    channel('starboard:channel', 'Canal do starboard', { description: 'Recebe uma cópia das mensagens com mais ⭐. Mensagens de canais que nem todos veem ficam de fora.' }),
+    setting('starboard:min', 'Estrelas para entrar', 'number', { min: 1, max: 99, placeholder: '3' }),
+  ],
+  tickets: [setting('ticket:inactive-hours', 'Fechar depois de quantas horas sem mensagens', 'number', { min: 0, max: 720, placeholder: 'Desligado', description: 'O bot avisa na metade do tempo. Só vale para tickets que alguém da equipe já assumiu; 0 desliga.' })],
   actions: [channel('acoes-escalacoes', 'Escalações'), channel('acoes-alinhamentos', 'Alinhamentos')],
   farm: [setting('farm-items', 'Materiais', 'lines', { description: 'Um por linha, até 25. Aparecem no /farm e no /produzir.' })],
   permissions: [

@@ -64,6 +64,15 @@ export function EventsSection() {
   return <ConfigCard title="Desafios no chat" fields={configFields.events} />;
 }
 
+export function CommunitySection() {
+  return <>
+    <ConfigCard title="Call temporária" fields={configFields.tempCall} />
+    <ConfigCard title="Sugestões" fields={configFields.suggestions} />
+    <ConfigCard title="Aniversários" fields={configFields.birthdays} />
+    <ConfigCard title="Starboard" fields={configFields.starboard} />
+  </>;
+}
+
 export function QuizSection() {
   return <CollectionEditor collection="quiz" title="Perguntas" description="Usadas no /quiz deste servidor." empty="Nenhuma pergunta criada."
     itemTitle={(item) => String(item.question)} itemDetail={(item) => `Certa: ${item.correct}`} />;

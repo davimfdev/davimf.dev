@@ -10,6 +10,7 @@ export function TicketsSection() {
   return <>
     <CollectionEditor collection="ticket-categories" title="Categorias de tickets" limit={25} description="Cada uma vira uma opção no painel de atendimento." empty="Nenhuma categoria. Crie ao menos uma para abrir o atendimento."
       itemTitle={(item) => [item.emoji, item.name].filter(Boolean).join(' ')} itemDetail={(item) => String(item.description ?? '')} />
+    <ConfigCard title="Tickets parados" fields={configFields.tickets} />
     {hasCategories && <section className="bd-editor" aria-label="Painel de atendimento">
       <PublishPanel kind="ticket-panel" label="Publicar o painel de atendimento" description="A mensagem em que os membros escolhem a categoria e abrem o ticket. Publique de novo depois de mudar as categorias." />
     </section>}

@@ -11,7 +11,7 @@ interface Embed {
 }
 interface Msg {
   authorName: string; avatarUrl: string; timestampMillis: number; content: string;
-  bot: boolean; edited: boolean; attachments: string[]; embeds?: Embed[];
+  bot: boolean; edited: boolean; attachments: string[]; vault?: string; embeds?: Embed[];
 }
 interface Transcript {
   categoryLabel: string; openerName: string; openedAt: string; closedByName: string;
@@ -38,6 +38,49 @@ function md(s: string | null | undefined, emoji: Record<string, string>): string
   out = out.replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/\*([^*\n]+)\*/g, '<i>$1</i>');
   out = out.replace(/__([^_\n]+)__/g, '<u>$1</u>').replace(/~~([^~\n]+)~~/g, '<s>$1</s>');
   return out;
+}
+
+/** Os arquivos ficam no cofre do bot no Discord; os links vencem, então são pedidos na hora. */
+function Files({ vault }: { vault: string }) {
+  const [urls, setUrls] = useState<string[]>([]);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function load() {
+    setBusy(true); setError('');
+    try {
+      const res = await fetch('/api/ticket-files', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: vault }),
+      });
+      const j = await res.json();
+      if (!res.ok) throw new Error(j.error);
+      setUrls((j.urls as string[]).filter((url) => url.startsWith('https://')));
+    } catch (e) {
+      setError((e instanceof Error && e.message) || 'Não foi possível abrir os arquivos.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (urls.length === 0)
+    return (
+      <div className="mt-1 text-xs">
+        <button type="button" onClick={load} disabled={busy} className="text-accent underline">{busy ? 'Buscando...' : 'Ver arquivos'}</button>
+        {error && <span role="alert" className="text-danger ml-2">{error}</span>}
+      </div>
+    );
+  return (
+    <div className="mt-2 space-y-2">
+      {urls.map((url) => {
+        const name = decodeURIComponent(new URL(url).pathname.split('/').pop() ?? 'arquivo');
+        return (
+          <a key={url} href={url} target="_blank" rel="noreferrer" className="block text-sm text-accent underline">
+            {/\.(png|jpe?g|gif|webp)$/i.test(name) ? <img src={url} alt={name} className="rounded max-h-80" /> : name}
+          </a>
+        );
+      })}
+    </div>
+  );
 }
 
 export default function TicketView() {
@@ -158,6 +201,7 @@ export default function TicketView() {
               {m.attachments.map((a, j) => (
                 <span key={j} className="inline-block text-xs bg-surface-1 border border-line rounded px-2 py-0.5 mt-1 mr-1">{esc(a)}</span>
               ))}
+              {m.vault && <Files vault={m.vault} />}
             </div>
           </div>
         ))}

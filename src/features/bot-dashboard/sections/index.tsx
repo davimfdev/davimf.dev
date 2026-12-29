@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 import {
-  Activity, BadgeCheck, Bot, Brain, Coins, Crown, Gavel, LayoutDashboard, PartyPopper, Puzzle, ShieldCheck, Smile, Swords, Tags, Terminal, Ticket, TrendingUp, UserSearch, Users, Users2,
+  Activity, BadgeCheck, Bot, Brain, Coins, Crown, Gavel, LayoutDashboard, PartyPopper, Puzzle, ShieldCheck, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, UserSearch, Users, Users2,
   type LucideIcon,
 } from 'lucide-react';
 import { useDashboardContext } from '../dashboardContext';
 import { BotSection } from './BotSection';
 import { ChannelsSection } from './ChannelsSection';
-import { EconomySection, EventsSection, LevelsSection, QuizSection, SelfRolesSection, VipSection } from './CommunitySections';
+import { CommunitySection, EconomySection, EventsSection, LevelsSection, QuizSection, SelfRolesSection, VipSection } from './CommunitySections';
 import { CommandsSection } from './CommandsSection';
 import { moduleFields } from './fields';
 import { MembersSection } from './MembersSection';
@@ -49,6 +49,7 @@ export const dashboardSections: DashboardSection[] = [
   { id: 'economy', label: 'Economia e loja', intro: 'A moeda do servidor e o que dá para comprar com ela.', group: 'Comunidade', icon: Coins, element: <EconomySection /> },
   { id: 'vip', label: 'VIP', intro: 'Planos com bônus, cargo e call própria.', group: 'Comunidade', icon: Crown, element: <VipSection /> },
   { id: 'events', label: 'Eventos', intro: 'Desafios que aparecem sozinhos no chat.', group: 'Comunidade', icon: PartyPopper, element: <EventsSection /> },
+  { id: 'community', label: 'Calls e destaques', intro: 'Call temporária, sugestões, aniversários e starboard.', group: 'Comunidade', icon: Star, element: <CommunitySection /> },
   { id: 'fun', label: 'Quiz', intro: 'As perguntas do seu servidor.', group: 'Comunidade', icon: Brain, element: <QuizSection /> },
   { id: 'tickets', label: 'Tickets', intro: 'O atendimento por canal privado.', group: 'Serviços', icon: Ticket, element: <TicketsSection />, module: 'Tickets' },
   { id: 'faction', label: 'Facção', intro: 'Permissões, farm, financeiro e painéis da facção.', group: 'Serviços', icon: Users2, element: <FactionSection />, module: 'Facs' },

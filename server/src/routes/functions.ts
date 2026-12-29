@@ -103,6 +103,7 @@ export const WEB_STYLE_ROUTES: WebStyleRoute[] = [
   { name: 'register', paths: ['/api/register'], load: () => import('../../../netlify/functions/register') },
   { name: 'request-password-reset', paths: ['/api/request-password-reset'], load: () => import('../../../netlify/functions/request-password-reset') },
   { name: 'reset-password', paths: ['/api/reset-password'], load: () => import('../../../netlify/functions/reset-password') },
+  { name: 'ticket-files', paths: ['/api/ticket-files'], load: () => import('../../../netlify/functions/ticket-files') },
   { name: 'ticket-get', paths: ['/api/ticket-get', '/api/ticket'], load: () => import('../../../netlify/functions/ticket-get') },
   { name: 'ticket-store', paths: ['/api/ticket-store'], load: () => import('../../../netlify/functions/ticket-store') },
   { name: 'transactions', paths: ['/api/transactions'], load: () => import('../../../netlify/functions/transactions') },

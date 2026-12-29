@@ -10,6 +10,8 @@ export type ConfigRule = {
   /** Lista separada por vírgula que só aceita estes itens. */
   listOf?: readonly string[];
   channelNeedsSend?: boolean;
+  /** Canal de voz; sem isto, só canal de texto. */
+  voice?: boolean;
   roleNeedsAssign?: boolean;
 };
 
@@ -38,14 +40,15 @@ export const CONTENT_CATEGORIES = [
 // Listas são texto separado por vírgula: o bot lê settings como texto, e um array o impede de ler a config inteira.
 
 export const CONFIG_RULES: Record<MapColumn, Record<string, ConfigRule>> = {
-  channels: Object.fromEntries([
+  channels: { ...Object.fromEntries([
     'log-comandos','log-mensagens','log-entradas','log-saidas','log-membros','log-voz','log-canais',
     'log-cargos','log-servidor','log-bans','log-kicks','log-moderacao','log-formularios','log-loja','log-vip',
     'log-perfil','log-microfone','log-reacoes','log-bots',
     'log-tickets','log-orcamentos','log-vendas','log-farm','log-punicoes','log-hierarquia','log-financeiro',
     'log-acoes','log-pds','log-sets','event-channel','level-notify','welcome:channel',
     'welcome:farewell-channel','acoes-escalacoes','acoes-alinhamentos','verificacao','anti-spam',
-  ].map((key) => [key, channel()])),
+    'suggest:channel','birthday:channel','starboard:channel',
+  ].map((key) => [key, channel()])), 'tempcall:lobby': { ...channel(false), voice: true } },
   roles: Object.fromEntries([
     'moderador','staff','mutado','nao-verificado','vendedor','lider','sub-lider','gerente-geral',
     'gerente-vendas','gerente-elite','gerente-elite-feminina','gerente-recrutamento','gerente-farm',
@@ -89,6 +92,8 @@ export const CONFIG_RULES: Record<MapColumn, Record<string, ConfigRule>> = {
     'eco:work-min': nonNegative,
     'eco:work-max': nonNegative,
     'eco:work-cooldown': nonNegative,
+    'ticket:inactive-hours': atLeast(0, 720),
+    'starboard:min': atLeast(1, 99),
     'event:min-interval': atLeast(1, 999_999),
     'event:max-interval': atLeast(1, 999_999),
     'farm-items': matching(/^[^:\n]{1,50}(\n[^:\n]{1,50}){0,24}$/), // um por linha

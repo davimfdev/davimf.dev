@@ -38,6 +38,7 @@ export function FieldControl({ field, id, value, disabled = false, onChange }: C
     case 'channel': return pick(channels.filter((item) => item.type === 'TEXT').map((item) => ({
       value: item.id, label: `#${item.name}${item.canSend ? '' : ' · o bot não pode escrever'}`,
     })));
+    case 'voice': return pick(channelsOf('VOICE'));
     case 'category': return pick(channelsOf('CATEGORY'));
     case 'role': return pick(roleOptions());
     case 'channels': return many(channels.filter((item) => item.type === 'TEXT').map((item) => ({ value: item.id, label: `#${item.name}` })));

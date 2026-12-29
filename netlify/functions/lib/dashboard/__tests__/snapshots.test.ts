@@ -12,6 +12,12 @@ describe('Discord snapshots', () => {
       .toMatchObject({ ok: false, code: 'CHANNEL_TYPE_INVALID' });
   });
 
+  it('accepts only a voice channel where one is needed', () => {
+    const channel = { channelId: 'c1', botCanView: true, botCanSend: true };
+    expect(validateChannel({ ...channel, type: 'VOICE' }, false, true)).toEqual({ ok: true });
+    expect(validateChannel({ ...channel, type: 'TEXT' }, false, true)).toMatchObject({ ok: false, code: 'CHANNEL_TYPE_INVALID' });
+  });
+
   it('requires assignable roles', () => {
     expect(validateRole({ roleId: 'r1', botCanAssign: false }, true))
       .toMatchObject({ ok: false, code: 'ROLE_NOT_ASSIGNABLE' });

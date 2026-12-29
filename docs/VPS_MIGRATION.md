@@ -240,6 +240,7 @@ endpoint, não o servidor inteiro.
 | Função | Endpoint | Métodos | Auth | Env |
 | --- | --- | --- | --- | --- |
 | `ticket-get` | `/api/ticket`, `/api/ticket-get` | GET | - (payload é cifrado) | `TICKETS_NEON` |
+| `ticket-files` | `/api/ticket-files` | POST | endereço assinado pelo bot (HMAC) | `BOT_CONFIG_DATABASE_URL`, `TICKET_INGEST_SECRET` |
 | `ticket-store` | `/api/ticket-store` | POST | segredo `x-ticket-secret` | `TICKETS_NEON`, `TICKET_INGEST_SECRET` |
 
 ### Rotas novas do backend

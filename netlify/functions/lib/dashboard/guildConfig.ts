@@ -54,7 +54,7 @@ async function validateResources(access: GuildAccess, patch: ConfigPatch, deps: 
   for (const [key, value] of resourceEntries) {
     const rule = CONFIG_RULES[patch.column][key];
     const result = rule.value === 'channel'
-      ? validateChannel(await deps.getChannel(access.guildId, String(value)), rule.channelNeedsSend ?? false)
+      ? validateChannel(await deps.getChannel(access.guildId, String(value)), rule.channelNeedsSend ?? false, rule.voice)
       : validateRole(await deps.getRole(access.guildId, String(value)), rule.roleNeedsAssign ?? false);
     if (!result.ok) throw new DashboardConfigError(422, result.code, key);
   }

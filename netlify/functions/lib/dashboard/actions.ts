@@ -10,6 +10,7 @@ export class ActionError extends Error {
 type Field = { max: number; required?: boolean; pattern?: RegExp };
 const channelId: Field = { max: 20, required: true, pattern: /^\d{5,20}$/ };
 const snowflake: Field = { max: 20, required: true, pattern: /^\d{15,20}$/ };
+const catalogId: Field = { max: 12, pattern: /^[0-9a-f]{12}$/ };
 const command = {
   name: { max: 70, required: true, pattern: /^\S+( \S+)?$/ }, options: { max: 12_000 }, channelId: { ...channelId, required: false },
 };
@@ -50,6 +51,11 @@ const ACTIONS: Record<string, Record<string, Field>> = {
     value: { max: 80, required: true }, name: { max: 25, required: true },
   },
   'pix-delete': { id: { max: 18, required: true, pattern: /^\d+$/ } },
+  catalog: {},
+  'catalog-category': { id: catalogId, name: { max: 80, required: true } },
+  'catalog-category-delete': { id: { ...catalogId, required: true } },
+  'catalog-product': { id: catalogId, categoryId: catalogId, name: { max: 80, required: true }, price: { max: 20, required: true }, description: { max: 200 } },
+  'catalog-product-delete': { id: { ...catalogId, required: true } },
   vip: {},
   'vip-search': { query: { max: 100 }, page: { max: 5, pattern: /^\d+$/ } },
   'vip-call': { name: { max: 100, required: true } },
@@ -63,7 +69,7 @@ const ACTIONS: Record<string, Record<string, Field>> = {
 export const MEMBER_ACTIONS = new Set(['pix', 'pix-save', 'pix-delete', 'vip', 'vip-search', 'vip-call', 'vip-role', 'vip-reveal', 'vip-access', 'vip-access-all']);
 
 /** Só leem; não entram na auditoria. */
-const READS = new Set(['commands', 'autocomplete', 'wait', 'members', 'member']);
+const READS = new Set(['commands', 'autocomplete', 'wait', 'members', 'member', 'catalog']);
 
 type ActionDeps = { sql: DashboardSql; audit: (entry: AuditEntry) => Promise<void> };
 const defaults: ActionDeps = { sql: botSql, audit: (entry) => writeAudit(entry) };

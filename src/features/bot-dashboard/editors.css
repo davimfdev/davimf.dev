@@ -188,6 +188,8 @@
   .bd-editor-grid { grid-template-columns: 1fr; }
   .bd-editor > header { align-items: flex-start; }
   .bd-item-row { flex-direction: column; align-items: stretch; }
+  .bd-editor footer { flex-wrap: wrap; }
+  .bd-editor footer [role=status]:not(:empty) { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .bd-toggle, .bd-toggle input, .bd-toggle input::before, .bd-editor button, .bd-select-trigger, .bd-field input, .bd-field textarea, .bd-role-chip .bd-role-remove { transition: none; }

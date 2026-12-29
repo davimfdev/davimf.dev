@@ -36,6 +36,7 @@ describe('dashboard config catalog', () => {
     ['sec:antinuke-whitelist', 'user:123456789012345678,role:123456789012345678', '123456789012345678'],
     ['embed-color', '#5865F2', 'azul'],
     ['welcome:image', '', '1:2'],
+    ['ticket:panel-images', '', '1:2'],
   ])('takes %s only in the format the bot reads', (key, good, bad) => {
     expect(validateMapPatch('settings', { [key]: good })).toEqual({ ok: true });
     expect(validateMapPatch('settings', { [key]: bad }).ok).toBe(false);

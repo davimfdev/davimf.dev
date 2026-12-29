@@ -36,6 +36,8 @@ const role = (key: string, label: string, extra: Partial<MapField> = {}): MapFie
 const toggle = (key: string, label: string, description?: string, extra: Partial<MapField> = {}): MapField => ({ key, label, kind: 'boolean', column: 'toggles', description, ...extra });
 const setting = (key: string, label: string, kind: FieldKind, extra: Partial<MapField> = {}): MapField => ({ key, label, kind, column: 'settings', ...extra });
 
+const SEPARATOR_HINT = 'Uma linha só com --- vira um separador.';
+
 /** Cor que o bot usa quando ninguém escolheu (EmbedColor). */
 const DATA_PALETTE_DEFAULT = '#5865F2';
 
@@ -136,12 +138,12 @@ export const configFields = {
     toggle('welcome:dm', 'Enviar também no privado'),
     channel('welcome:channel', 'Canal das boas-vindas'),
     role('welcome:autorole', 'Cargo de entrada', { description: 'Todo mundo que entra recebe este cargo.' }),
-    setting('welcome:message', 'Mensagem', 'textarea', { maxLength: 1000, placeholder: 'Bem-vindo(a) ao **{server}**, {mention}! Você é o membro **{count}**.', description: 'Use {mention} para marcar a pessoa, {user} para o nome, {server} para o servidor e {count} para o total de membros.' }),
+    setting('welcome:message', 'Mensagem', 'textarea', { maxLength: 1000, placeholder: 'Bem-vindo(a) ao **{server}**, {mention}! Você é o membro **{count}**.', description: `Use {mention} para marcar a pessoa, {user} para o nome, {server} para o servidor e {count} para o total de membros. ${SEPARATOR_HINT}` }),
   ],
   farewell: [
     toggle('welcome:farewell-enabled', 'Mensagem de despedida'),
     channel('welcome:farewell-channel', 'Canal da despedida'),
-    setting('welcome:farewell-message', 'Mensagem', 'textarea', { maxLength: 1000, placeholder: '**{user}** saiu do servidor. Agora somos **{count}**.', description: 'Os mesmos atalhos das boas-vindas.' }),
+    setting('welcome:farewell-message', 'Mensagem', 'textarea', { maxLength: 1000, placeholder: '**{user}** saiu do servidor. Agora somos **{count}**.', description: `Os mesmos atalhos das boas-vindas. ${SEPARATOR_HINT}` }),
   ],
   levels: [
     toggle('level:enabled', 'Níveis e XP', 'Conversar e ficar em call dão XP.'),
@@ -179,6 +181,10 @@ export const configFields = {
     channel('starboard:channel', 'Canal do starboard', { description: 'Recebe uma cópia das mensagens com mais ⭐. Mensagens de canais que nem todos veem ficam de fora.' }),
     setting('starboard:min', 'Estrelas para entrar', 'number', { min: 1, max: 99, placeholder: '3' }),
   ],
+  ticketPanel: [setting('ticket:panel-message', 'Mensagem', 'textarea', {
+    maxLength: 2000, placeholder: '## 🎫 Central de Atendimento\n---\n> Selecione abaixo a categoria que melhor descreve o seu atendimento.',
+    description: `Aceita markdown do Discord. ${SEPARATOR_HINT} Vazio usa a mensagem padrão.`,
+  })],
   tickets: [setting('ticket:inactive-hours', 'Fechar depois de quantas horas sem mensagens', 'number', { min: 0, max: 720, placeholder: 'Desligado', description: 'O bot avisa na metade do tempo. Só vale para tickets que alguém da equipe já assumiu; 0 desliga.' })],
   actions: [channel('acoes-escalacoes', 'Escalações'), channel('acoes-alinhamentos', 'Alinhamentos')],
   farm: [setting('farm-items', 'Materiais', 'lines', { description: 'Um por linha, até 25. Aparecem no /farm e no /produzir.' })],
@@ -219,7 +225,7 @@ export const collectionFields = {
   'self-roles': [
     { key: 'title', label: 'Título', kind: 'text', required: true, maxLength: 80, placeholder: 'Ex.: Escolha suas cores' },
     { key: 'style', label: 'Aparência', kind: 'select', fallback: 'buttons', options: [{ value: 'buttons', label: 'Botões' }, { value: 'menu', label: 'Menu' }] },
-    { key: 'description', label: 'Descrição', kind: 'textarea', maxLength: 400 },
+    { key: 'description', label: 'Descrição', kind: 'textarea', maxLength: 400, description: SEPARATOR_HINT },
     { key: 'role_ids', label: 'Cargos oferecidos', kind: 'roles', max: 25 },
     { key: 'unique_choice', label: 'Só um por pessoa', kind: 'boolean', description: 'Escolher outro cargo troca o anterior.' },
   ],

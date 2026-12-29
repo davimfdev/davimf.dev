@@ -2,6 +2,7 @@ import { PublishPanel } from '../BotActions';
 import { CollectionEditor } from '../CollectionEditor';
 import { ConfigCard } from '../ConfigCard';
 import { useDashboardContext } from '../dashboardContext';
+import { ImageControl } from '../ImageControl';
 import { configFields } from './fields';
 
 export function TicketsSection() {
@@ -10,9 +11,12 @@ export function TicketsSection() {
   return <>
     <CollectionEditor collection="ticket-categories" title="Categorias de tickets" limit={25} description="Cada uma vira uma opção no painel de atendimento." empty="Nenhuma categoria. Crie ao menos uma para abrir o atendimento."
       itemTitle={(item) => [item.emoji, item.name].filter(Boolean).join(' ')} itemDetail={(item) => String(item.description ?? '')} />
+    <ConfigCard title="Mensagem do painel" description="O texto que fica acima do menu de categorias." fields={configFields.ticketPanel}>
+      <ImageControl label="Imagens do painel" kind="ticket-images" settingKey="ticket:panel-images" max={4} />
+    </ConfigCard>
     <ConfigCard title="Tickets parados" fields={configFields.tickets} />
     {hasCategories && <section className="bd-editor" aria-label="Painel de atendimento">
-      <PublishPanel kind="ticket-panel" label="Publicar o painel de atendimento" description="A mensagem em que os membros escolhem a categoria e abrem o ticket. Publique de novo depois de mudar as categorias." />
+      <PublishPanel kind="ticket-panel" label="Publicar o painel de atendimento" description="A mensagem em que os membros escolhem a categoria e abrem o ticket. Publique de novo depois de mudar as categorias, a mensagem ou as imagens." />
     </section>}
   </>;
 }

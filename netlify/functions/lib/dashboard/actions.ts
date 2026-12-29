@@ -31,6 +31,7 @@ const ACTIONS: Record<string, Record<string, Field>> = {
   'actions-panel': { channelId },
   'recruit-panel': { channelId, description: { max: 1000 } },
   'welcome-image': { url },
+  'ticket-images': { urls: { max: 2000, required: true, pattern: /^https:\/\/\S+(\s+https:\/\/\S+){0,3}$/ } },
   'bot-nick': { nick: { max: 32 } },
   'bot-name': { name: { max: 32, required: true, pattern: /^.{2,}$/ } },
   'bot-avatar': { url },

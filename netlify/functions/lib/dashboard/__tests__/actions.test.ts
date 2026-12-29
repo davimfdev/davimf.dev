@@ -23,6 +23,8 @@ describe('bot actions', () => {
     ['verify-panel', {}, 'REQUIRED'],
     ['bot-avatar', { url: 'http://169.254.169.254/' }, 'INVALID_FORMAT'],
     ['bot-name', { name: 'x' }, 'INVALID_FORMAT'],
+    ['ticket-images', { urls: 'https://a/1.png\nhttp://a/2.png' }, 'INVALID_FORMAT'],
+    ['ticket-images', { urls: Array(5).fill('https://a/1.png').join('\n') }, 'INVALID_FORMAT'],
   ])('refuses %s %o', async (kind, payload, code) => {
     const d = deps([]);
     await expect(createAction(access, kind, payload, d as never)).rejects.toMatchObject({ status: 422, code });

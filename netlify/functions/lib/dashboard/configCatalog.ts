@@ -92,6 +92,8 @@ export const CONFIG_RULES: Record<MapColumn, Record<string, ConfigRule>> = {
     'eco:work-min': nonNegative,
     'eco:work-max': nonNegative,
     'eco:work-cooldown': nonNegative,
+    'ticket:panel-message': text(2000),
+    'ticket:panel-images': botOnly,
     'ticket:inactive-hours': atLeast(0, 720),
     'starboard:min': atLeast(1, 99),
     'event:min-interval': atLeast(1, 999_999),

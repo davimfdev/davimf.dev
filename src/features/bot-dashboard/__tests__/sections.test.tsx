@@ -6,6 +6,7 @@ import { RolesSection } from '../sections/RolesSection';
 import { SecuritySection } from '../sections/SecuritySection';
 import { ModulesSection } from '../sections/ModulesSection';
 import { OverviewSection } from '../sections/OverviewSection';
+import { TicketsSection } from '../sections/ServiceSections';
 import { VerificationSection } from '../sections/VerificationSection';
 import { dashboardSections, SectionPage } from '../sections';
 import { fakeContext, renderSection as renderWith } from './context';
@@ -51,6 +52,22 @@ describe('dashboard sections', () => {
     fireEvent.click(screen.getByLabelText('Conteúdo sexual: texto'));
     save('Verificação de conteúdo (IA)');
     await waitFor(() => expect(context.saveMap).toHaveBeenLastCalledWith('settings', { 'sec:automod-content': 'sexual:image' }));
+  });
+  it('TicketsSection saves the panel message and sends the images one link per line', async () => {
+    const context = fakeContext();
+    renderSection(<TicketsSection />, context);
+    const card = within(screen.getByRole('region', { name: 'Mensagem do painel' }));
+    fireEvent.change(card.getByLabelText(/^Mensagem/), { target: { value: '# Loja\n---\nOi' } });
+    fireEvent.click(card.getByRole('button', { name: 'Salvar alterações' }));
+    await waitFor(() => expect(context.saveMap).toHaveBeenCalledWith('settings', { 'ticket:panel-message': '# Loja\n---\nOi' }));
+
+    const send = card.getByRole('button', { name: 'Enviar' }) as HTMLButtonElement;
+    const links = (value: string) => fireEvent.change(card.getByLabelText('Links das imagens'), { target: { value } });
+    links('https://a/1.png\nhttp://a/2.png');
+    expect(send.disabled).toBe(true);
+    links('https://a/1.png\n\nhttps://a/2.png\n');
+    fireEvent.click(send);
+    await waitFor(() => expect(context.runAction).toHaveBeenCalledWith('ticket-images', { urls: 'https://a/1.png\nhttps://a/2.png' }));
   });
   it('VerificationSection hides the channels when turned on, like the /setup', async () => {
     const context = fakeContext();

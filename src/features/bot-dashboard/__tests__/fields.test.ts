@@ -7,7 +7,7 @@ const all: MapField[] = Object.values(configFields).flat();
 
 /** Aceitas pelo servidor, mas sem tela no /setup também: ajuste fino ou gravadas só pelo bot. */
 const withoutScreen = ['sec:automod-window-s', 'sec:exempt-roles', 'sec:exempt-channels', 'farm-payout-cents', 'hierarchy-channel-id', 'hierarchy-message-id'];
-const ownControl = ['welcome:image'];
+const ownControl = ['welcome:image', 'ticket:panel-images'];
 
 describe('config field definitions', () => {
   it('has a field for every key of the /setup, and none the server refuses', () => {

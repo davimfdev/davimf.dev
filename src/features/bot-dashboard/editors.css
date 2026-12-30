@@ -199,3 +199,44 @@
 @media (prefers-reduced-motion: reduce) {
   .bd-toggle, .bd-toggle input, .bd-toggle input::before, .bd-editor button, .bd-select-trigger, .bd-field input, .bd-field textarea, .bd-role-chip .bd-role-remove { transition: none; }
 }
+
+/* ---------- Modelos de servidor ---------- */
+.bd-template-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; padding: 18px 22px; }
+.bd-template-card { display: flex; flex-direction: column; gap: 12px; }
+.bd-template-card > small { color: var(--bd-muted); font-size: 0.76rem; }
+.bd-template-card .bd-item-actions { margin-top: auto; }
+.bd-template-summary > .bd-toggle { margin-top: 16px; }
+.bd-template-summary > p { margin-top: 0; color: var(--bd-ink); }
+.bd-template-rows { display: grid; gap: 12px; padding: 18px 22px; justify-items: start; }
+.bd-template-rows > * { min-width: 0; }
+.bd-template-rows > :not(.bd-button) { width: 100%; box-sizing: border-box; }
+.bd-template-category { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--bd-line); border-radius: 14px; background: var(--bd-bg); }
+.bd-template-category > :nth-child(n+2):not(.bd-link) { margin-left: 22px; }
+.bd-template-category > .bd-link { margin-left: 22px; justify-self: start; }
+.bd-template-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.bd-template-row > svg { flex: none; width: 17px; height: 17px; color: var(--bd-muted); }
+.bd-template-row > input { flex: 2 1 150px; min-width: 0; box-sizing: border-box; border: 1px solid var(--bd-line-strong); border-radius: 10px; background: var(--bd-surface); color: var(--bd-ink); padding: 9px 11px; font: inherit; font-size: 0.86rem; }
+.bd-template-row > input:focus-visible { outline: none; border-color: var(--bd-accent-dim); box-shadow: 0 0 0 3px rgb(var(--accent) / 0.15); }
+.bd-template-row > .bd-select { flex: 1 1 170px; min-width: 0; }
+.bd-template-row > .bd-item-heading { flex: 1 1 200px; }
+.bd-template-row > .bd-icon-button { margin-left: 0; }
+.bd-template-row > small { flex: 1 0 100%; padding-left: 27px; box-sizing: border-box; color: var(--bd-muted); font-size: 0.75rem; line-height: 1.4; }
+.bd-template-row[data-skip] > input { opacity: 0.6; }
+.bd-template-dot { flex: none; width: 13px; height: 13px; margin: 0 2px; border-radius: 50%; background: var(--bd-faint); }
+.bd-template-badge { flex: none; min-width: 92px; box-sizing: border-box; padding: 4px 9px; border: 1px solid var(--bd-line-strong); border-radius: 999px; color: var(--bd-muted); font-size: 0.72rem; font-weight: 700; text-align: center; }
+.bd-template-badge[data-action=CREATE], .bd-template-badge[data-action=REPLACE] { border-color: rgb(var(--accent) / 0.4); background: rgb(var(--accent) / 0.1); color: var(--bd-accent); }
+.bd-template-badge[data-action=SKIP] { border-style: dashed; }
+.bd-template-warnings, .bd-template-problems, .bd-template-progress ul { display: grid; gap: 8px; margin: 0 0 16px; padding: 14px 16px 14px 32px; list-style: disc; border: 1px solid rgb(var(--accent) / 0.25); border-radius: 13px; background: rgb(var(--accent) / 0.07); color: var(--bd-ink); font-size: 0.84rem; line-height: 1.5; }
+.bd-template-problems, .bd-template-progress ul { border-color: rgb(var(--danger) / 0.35); background: rgb(var(--danger) / 0.08); }
+.bd-template-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; color: var(--bd-muted); font-size: 0.82rem; }
+.bd-template-progress progress { appearance: none; flex: 1 1 200px; height: 10px; border: 0; border-radius: 99px; background: rgb(var(--fg) / 0.12); overflow: hidden; }
+.bd-template-progress progress::-webkit-progress-bar { background: rgb(var(--fg) / 0.12); }
+.bd-template-progress progress::-webkit-progress-value { background: var(--bd-accent); }
+.bd-template-progress progress::-moz-progress-bar { background: var(--bd-accent); }
+.bd-template-progress ul { flex: 1 0 100%; box-sizing: border-box; margin: 0; }
+.bd-editor-body > p + .bd-inline { margin-top: 14px; }
+.bd-editor-body > .bd-card-actions { padding: 16px 0 0; }
+@media (max-width: 720px) {
+  .bd-template-row > input { flex-basis: calc(100% - 40px); }
+  .bd-template-category > :nth-child(n+2):not(.bd-link) { margin-left: 0; }
+}

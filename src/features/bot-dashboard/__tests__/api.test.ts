@@ -31,4 +31,14 @@ describe('dashboardApi', () => {
     await vi.advanceTimersByTimeAsync(90_000);
     await expect(slow).resolves.toMatchObject({ result: 'ok' });
   });
+
+  it('tells the progress and keeps waiting while there is news', async () => {
+    vi.useFakeTimers();
+    const seen = vi.fn();
+    let reads = 0;
+    const long = waitForBot(async () => (++reads < 400 ? { status: 'running' as const, result: String(Math.floor(reads / 2)) } : { status: 'done' as const, result: 'fim' }), 250, seen);
+    await vi.advanceTimersByTimeAsync(700_000); // bem além dos 4 minutos
+    await expect(long).resolves.toMatchObject({ result: 'fim' });
+    expect(seen).toHaveBeenCalledTimes(200);
+  });
 });

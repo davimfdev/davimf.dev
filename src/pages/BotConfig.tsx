@@ -84,9 +84,9 @@ function GuildConfig({ guildId }: { guildId: string }) {
     if (key) setData((prev) => (prev ? { ...prev, collections: applyCollectionMutation(prev.collections, key, method, res.item, resourceId) } : prev));
   }, [guildId]);
 
-  const runAction = useCallback(async (kind: string, payload: Record<string, string> = {}) => {
+  const runAction = useCallback(async (kind: string, payload: Record<string, string> = {}, onProgress?: (result: string) => void) => {
     const { id } = await dashboardApi.createAction(guildId, kind, payload);
-    const { status, result } = await waitForBot(() => dashboardApi.action(guildId, id), 250);
+    const { status, result } = await waitForBot(() => dashboardApi.action(guildId, id), 250, onProgress);
     if (status === 'failed') throw new Error(result ?? 'O bot não conseguiu concluir.');
     return result ?? 'Pronto.';
   }, [guildId]);

@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 import {
-  Activity, BadgeCheck, Bot, Brain, Coins, Crown, Gavel, Gem, LayoutDashboard, Package, PartyPopper, Puzzle, QrCode, ShieldCheck, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, UserSearch, Users, Users2,
+  Activity, BadgeCheck, Bot, Brain, Coins, Crown, Gavel, Gem, LayoutDashboard, LayoutTemplate, Package, PartyPopper, Puzzle, QrCode, ShieldCheck, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, UserSearch, Users, Users2,
   type LucideIcon,
 } from 'lucide-react';
 import { useDashboardContext } from '../dashboardContext';
 import { OwnVipSection } from '../OwnVip';
 import { PixSection } from '../PixKeys';
 import { ProductsSection } from '../Products';
+import { TemplatesSection } from '../Templates';
 import { BotSection } from './BotSection';
 import { ChannelsSection } from './ChannelsSection';
 import { CommunitySection, EconomySection, EventsSection, LevelsSection, QuizSection, SelfRolesSection, VipSection } from './CommunitySections';
@@ -37,6 +38,7 @@ export type DashboardSection = {
 /** Uma entrada por página: daqui saem o menu e as rotas. */
 export const dashboardSections: DashboardSection[] = [
   { id: 'overview', label: 'Visão geral', group: 'Geral', icon: LayoutDashboard, element: <OverviewSection /> },
+  { id: 'templates', label: 'Modelos', intro: 'Monte canais, cargos e configurações de uma vez, com tudo à vista antes.', group: 'Geral', icon: LayoutTemplate, element: <TemplatesSection /> },
   { id: 'members', label: 'Membros', intro: 'XP, economia, tempo em call e ações em cada pessoa.', group: 'Geral', icon: UserSearch, element: <MembersSection /> },
   { id: 'commands', label: 'Comandos', intro: 'Tudo que o bot faz no Discord, direto daqui.', group: 'Geral', icon: Terminal, element: <CommandsSection /> },
   { id: 'bot', label: 'Bot', intro: 'A cara do bot no seu servidor.', group: 'Geral', icon: Bot, element: <BotSection /> },

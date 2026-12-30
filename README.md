@@ -118,6 +118,10 @@ an audit trail (`db/003_dashboard_config_audit.sql`), and mutating endpoints che
 `Origin`/`Referer` against an allowlist before authenticating. The product brief
 for this surface lives in [`PRODUCT.md`](PRODUCT.md).
 
+`templates` (Modelos) sets up a whole server from a ready-made or imported template, with a
+preview, customization and live progress. The bot validates, stores and applies; the site only
+edits the JSON and shows the plan. Format and rules: `SERVER_TEMPLATES.md` in the bot repository.
+
 ---
 
 ## Payments

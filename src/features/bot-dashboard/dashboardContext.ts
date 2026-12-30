@@ -19,8 +19,8 @@ export type DashboardContext = {
   saveMap: (column: 'channels' | 'roles' | 'toggles' | 'settings', changes: Record<string, unknown>) => Promise<void>;
   saveModules: (disabled: string[]) => Promise<void>;
   mutateCollection: (collection: string, method: 'POST' | 'PATCH' | 'DELETE', payload: Record<string, unknown>, resourceId?: string) => Promise<void>;
-  /** Pede algo ao bot e devolve a resposta dele. */
-  runAction: (kind: string, payload?: Record<string, string>) => Promise<string>;
+  /** Pede algo ao bot e devolve a resposta dele; `onProgress` recebe o andamento dos pedidos demorados. */
+  runAction: (kind: string, payload?: Record<string, string>, onProgress?: (result: string) => void) => Promise<string>;
   /** Busca a configuração de novo, sem tirar a tela do lugar. */
   reload: () => Promise<void>;
 };

@@ -22,6 +22,11 @@ const messages: Record<string, string> = {
   NAME_TAKEN: 'já existe um item com este nome.',
   IN_USE: 'Este item ainda está em uso por algum membro e não pode ser excluído.',
   TOO_FAST: 'muitos pedidos seguidos. Espere um minuto.',
+  MODULE_DISABLED: 'O módulo está desligado neste servidor.',
+  INTEGRATIONS_FORBIDDEN: 'Só o dono do servidor e o suporte global gerenciam integrações.',
+  INVALID_FIELD: 'o valor não é aceito.',
+  WEBHOOK_DISABLED: 'Ligue o webhook e a integração antes de testar.',
+  ALREADY_PENDING: 'Este aviso já está na fila.',
   RESOURCE_NOT_FOUND: 'Este item não existe mais. Atualize a página.',
 };
 
@@ -73,6 +78,19 @@ export type GuildConfigResponse = {
   roles: Array<Record<string, unknown>>;
   health: Health;
   collections: Record<string, unknown[]>;
+};
+
+export type IntegrationKey = { id: string; status: 'active' | 'expired' | 'revoked'; createdAt: string; expiresAt: string | null; lastUsedAt: string | null };
+export type IntegrationWebhook = { id: string; url: string; events: string[]; enabled: boolean };
+export type Integration = {
+  id: string; name: string; enabled: boolean; scopes: string[]; allowedRoleIds: string[]; allowedChannelIds: string[];
+  ratePerMinute: number; dailyQuota: number; requestsToday: number; keys: IntegrationKey[]; webhooks: IntegrationWebhook[];
+};
+export type IntegrationsState = { apiEnabled: boolean; scopes: Record<string, string>; events: Record<string, string>; integrations: Integration[] };
+export type IntegrationHistory = {
+  requests: Array<{ id: string; keyId: string; operation: string; httpStatus: number | null; errorCode: string | null; durationMs: number | null; createdAt: string }>;
+  deliveries: Array<{ id: string; webhookId: string; eventType: string; status: 'pending' | 'delivered' | 'failed'; attempts: number; lastStatus: number | null; lastError: string | null; nextAttemptAt: string; createdAt: string }>;
+  usage: Array<{ day: string; requests: number }>;
 };
 
 export type BotRequest = { status: 'pending' | 'running' | 'done' | 'failed'; result: string | null };
@@ -127,6 +145,12 @@ export const dashboardApi = {
     method: 'POST', body: JSON.stringify({ guildId, kind, payload }),
   }),
   action: (guildId: string, id: string) => request<BotRequest>(`/api/bot-action?guildId=${encodeURIComponent(guildId)}&id=${encodeURIComponent(id)}`),
+  integrations: (guildId: string) => request<IntegrationsState>(`/api/bot-integrations?guildId=${encodeURIComponent(guildId)}`),
+  integrationHistory: (guildId: string, integrationId: string) => request<IntegrationHistory>(
+    `/api/bot-integrations?guildId=${encodeURIComponent(guildId)}&integrationId=${encodeURIComponent(integrationId)}`),
+  changeIntegration: (guildId: string, action: string, input: Record<string, unknown>) => request<{ id?: string; key?: string; secret?: string }>('/api/bot-integrations', {
+    method: 'POST', body: JSON.stringify({ guildId, action, input }),
+  }),
   collection: (guildId: string, collection: string, method: 'POST' | 'PATCH' | 'DELETE', data: Record<string, unknown> = {}, resourceId?: string) =>
     request<Record<string, unknown>>('/api/bot-config-collection', {
       method, body: JSON.stringify({ guildId, collection, resourceId, data }),

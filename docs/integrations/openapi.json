@@ -1,0 +1,3609 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "BaseBot Integrations API",
+    "version": "1.0.0",
+    "description": "Integra servidores FiveM, sites, n8n e outros sistemas ao bot de um servidor do Discord. Cada chave vale para um servidor e uma integração, com os escopos escolhidos no dashboard.\n\nEscopos:\n- `guild:read`: Ver os dados do servidor\n- `members:read`: Buscar membros\n- `roles:read`: Listar cargos\n- `roles:write`: Dar e tirar os cargos liberados\n- `messages:write`: Enviar mensagens nos canais liberados\n- `xp:read`: Ver XP e nível\n- `xp:write`: Dar e tirar XP\n- `economy:read`: Ver saldo\n- `economy:write`: Dar e tirar dinheiro da economia\n- `charges:read`: Consultar as cobranças que ela criou\n- `charges:write`: Criar cobranças\n- `tickets:read`: Consultar tickets\n- `tickets:write`: Abrir tickets"
+  },
+  "servers": [
+    {
+      "url": "https://davimf.dev/api/v1"
+    }
+  ],
+  "security": [
+    {
+      "ApiKey": []
+    }
+  ],
+  "paths": {
+    "/guild": {
+      "get": {
+        "operationId": "guild_get",
+        "tags": [
+          "guild"
+        ],
+        "summary": "Informações do servidor",
+        "description": "Escopo: `guild:read`.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^\\d{15,20}$",
+                      "description": "ID do Discord"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "icon_url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "member_count": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "created_at": {
+                      "type": "string",
+                      "description": "Data e hora em ISO 8601 (UTC)"
+                    },
+                    "modules": {
+                      "type": "object",
+                      "properties": {
+                        "sales": {
+                          "type": "boolean"
+                        },
+                        "tickets": {
+                          "type": "boolean"
+                        },
+                        "xp": {
+                          "type": "boolean"
+                        },
+                        "economy": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "sales",
+                        "tickets",
+                        "xp",
+                        "economy"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "icon_url",
+                    "member_count",
+                    "created_at",
+                    "modules"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Campos inválidos ou Idempotency-Key ausente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida, vencida ou revogada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Falta escopo, ou o cargo, canal ou módulo não está liberado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Recusado pelo estado atual (módulo desligado, saldo insuficiente, pedido em andamento)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite por minuto ou cota do dia; veja Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno; em `outcome_unknown`, confira antes de repetir com outra chave",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O Discord ou o bot recusou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "O bot está fora do ar e nada foi feito; pode repetir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "O bot demorou demais em uma consulta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/members": {
+      "get": {
+        "operationId": "members_search",
+        "tags": [
+          "members"
+        ],
+        "summary": "Buscar membros",
+        "description": "Pelo começo do nome ou pelo ID. Não há como listar o servidor inteiro.\n\nEscopo: `members:read`.",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 25
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "members": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^\\d{15,20}$",
+                            "description": "ID do Discord"
+                          },
+                          "username": {
+                            "type": "string"
+                          },
+                          "display_name": {
+                            "type": "string"
+                          },
+                          "avatar_url": {
+                            "type": "string"
+                          },
+                          "bot": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "username",
+                          "display_name",
+                          "avatar_url",
+                          "bot"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "members"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Campos inválidos ou Idempotency-Key ausente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida, vencida ou revogada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Falta escopo, ou o cargo, canal ou módulo não está liberado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Recusado pelo estado atual (módulo desligado, saldo insuficiente, pedido em andamento)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite por minuto ou cota do dia; veja Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno; em `outcome_unknown`, confira antes de repetir com outra chave",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O Discord ou o bot recusou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "O bot está fora do ar e nada foi feito; pode repetir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "O bot demorou demais em uma consulta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/members/{user_id}": {
+      "get": {
+        "operationId": "members_get",
+        "tags": [
+          "members"
+        ],
+        "summary": "Um membro e os cargos dele",
+        "description": "Escopo: `members:read`.",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{15,20}$",
+              "description": "ID do Discord"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^\\d{15,20}$",
+                      "description": "ID do Discord"
+                    },
+                    "username": {
+                      "type": "string"
+                    },
+                    "display_name": {
+                      "type": "string"
+                    },
+                    "avatar_url": {
+                      "type": "string"
+                    },
+                    "bot": {
+                      "type": "boolean"
+                    },
+                    "joined_at": {
+                      "type": "string",
+                      "description": "Data e hora em ISO 8601 (UTC)"
+                    },
+                    "role_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^\\d{15,20}$",
+                        "description": "ID do Discord"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "username",
+                    "display_name",
+                    "avatar_url",
+                    "bot",
+                    "joined_at",
+                    "role_ids"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Campos inválidos ou Idempotency-Key ausente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida, vencida ou revogada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Falta escopo, ou o cargo, canal ou módulo não está liberado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Recusado pelo estado atual (módulo desligado, saldo insuficiente, pedido em andamento)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite por minuto ou cota do dia; veja Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno; em `outcome_unknown`, confira antes de repetir com outra chave",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O Discord ou o bot recusou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "O bot está fora do ar e nada foi feito; pode repetir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "O bot demorou demais em uma consulta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/roles": {
+      "get": {
+        "operationId": "roles_list",
+        "tags": [
+          "roles"
+        ],
+        "summary": "Cargos do servidor",
+        "description": "`assignable` diz se esta integração pode dar ou tirar o cargo agora.\n\nEscopo: `roles:read`.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "roles": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^\\d{15,20}$",
+                            "description": "ID do Discord"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "color": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "position": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "assignable": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "color",
+                          "position",
+                          "assignable"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "roles"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Campos inválidos ou Idempotency-Key ausente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida, vencida ou revogada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Falta escopo, ou o cargo, canal ou módulo não está liberado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Recusado pelo estado atual (módulo desligado, saldo insuficiente, pedido em andamento)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite por minuto ou cota do dia; veja Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno; em `outcome_unknown`, confira antes de repetir com outra chave",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O Discord ou o bot recusou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "O bot está fora do ar e nada foi feito; pode repetir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "O bot demorou demais em uma consulta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/members/{user_id}/roles/{role_id}": {
+      "put": {
+        "operationId": "roles_add",
+        "tags": [
+          "roles"
+        ],
+        "summary": "Dar um cargo liberado",
+        "description": "Só os cargos escolhidos no dashboard. Cargos com permissão de moderação ou administração são sempre recusados.\n\nEscopo: `roles:write`.",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{15,20}$",
+              "description": "ID do Discord"
+            }
+          },
+          {
+            "name": "role_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{15,20}$",
+              "description": "ID do Discord"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "user_id": {
+                      "type": "string",
+                      "pattern": "^\\d{15,20}$",
+                      "description": "ID do Discord"
+                    },
+                    "role_id": {
+                      "type": "string",
+                      "pattern": "^\\d{15,20}$",
+                      "description": "ID do Discord"
+                    },
+                    "has_role": {
+                      "type": "boolean"
+                    },
+                    "changed": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "user_id",
+                    "role_id",
+                    "has_role",
+                    "changed"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Campos inválidos ou Idempotency-Key ausente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida, vencida ou revogada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Falta escopo, ou o cargo, canal ou módulo não está liberado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Recusado pelo estado atual (módulo desligado, saldo insuficiente, pedido em andamento)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Idempotency-Key já usada em outro pedido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite por minuto ou cota do dia; veja Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno; em `outcome_unknown`, confira antes de repetir com outra chave",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O Discord ou o bot recusou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "O bot está fora do ar e nada foi feito; pode repetir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "roles_remove",
+        "tags": [
+          "roles"
+        ],
+        "summary": "Tirar um cargo liberado",
+        "description": "Escopo: `roles:write`.",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{15,20}$",
+              "description": "ID do Discord"
+            }
+          },
+          {
+            "name": "role_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{15,20}$",
+              "description": "ID do Discord"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "user_id": {
+                      "type": "string",
+                      "pattern": "^\\d{15,20}$",
+                      "description": "ID do Discord"
+                    },
+                    "role_id": {
+                      "type": "string",
+                      "pattern": "^\\d{15,20}$",
+                      "description": "ID do Discord"
+                    },
+                    "has_role": {
+                      "type": "boolean"
+                    },
+                    "changed": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "user_id",
+                    "role_id",
+                    "has_role",
+                    "changed"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Campos inválidos ou Idempotency-Key ausente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida, vencida ou revogada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Falta escopo, ou o cargo, canal ou módulo não está liberado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Recusado pelo estado atual (módulo desligado, saldo insuficiente, pedido em andamento)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Idempotency-Key já usada em outro pedido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite por minuto ou cota do dia; veja Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno; em `outcome_unknown`, confira antes de repetir com outra chave",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O Discord ou o bot recusou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "O bot está fora do ar e nada foi feito; pode repetir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/messages": {
+      "post": {
+        "operationId": "messages_send",
+        "tags": [
+          "messages"
+        ],
+        "summary": "Enviar uma mensagem",
+        "description": "Só nos canais escolhidos no dashboard. Menções aparecem, mas não notificam ninguém.\n\nEscopo: `messages:write`.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "channel_id": {
+                    "type": "string",
+                    "pattern": "^\\d{15,20}$",
+                    "description": "ID do Discord"
+                  },
+                  "content": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  }
+                },
+                "required": [
+                  "channel_id",
+                  "content"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "channel_id": "123456789012345678",
+                "content": "O servidor da cidade voltou!"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^\\d{15,20}$",
+                      "description": "ID do Discord"
+                    },
+                    "channel_id": {
+                      "type": "string",
+                      "pattern": "^\\d{15,20}$",
+                      "description": "ID do Discord"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "channel_id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Campos inválidos ou Idempotency-Key ausente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida, vencida ou revogada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Falta escopo, ou o cargo, canal ou módulo não está liberado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Recusado pelo estado atual (módulo desligado, saldo insuficiente, pedido em andamento)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Idempotency-Key já usada em outro pedido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite por minuto ou cota do dia; veja Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno; em `outcome_unknown`, confira antes de repetir com outra chave",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O Discord ou o bot recusou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "O bot está fora do ar e nada foi feito; pode repetir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/members/{user_id}/xp": {
+      "get": {
+        "operationId": "xp_get",
+        "tags": [
+          "xp"
+        ],
+        "summary": "XP e nível",
+        "description": "Escopo: `xp:read`.",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{15,20}$",
+              "description": "ID do Discord"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "user_id": {
+                      "type": "string",
+                      "pattern": "^\\d{15,20}$",
+                      "description": "ID do Discord"
+                    },
+                    "xp": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "level": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "user_id",
+                    "xp",
+                    "level"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Campos inválidos ou Idempotency-Key ausente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida, vencida ou revogada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Falta escopo, ou o cargo, canal ou módulo não está liberado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Recusado pelo estado atual (módulo desligado, saldo insuficiente, pedido em andamento)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite por minuto ou cota do dia; veja Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno; em `outcome_unknown`, confira antes de repetir com outra chave",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O Discord ou o bot recusou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "O bot está fora do ar e nada foi feito; pode repetir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "O bot demorou demais em uma consulta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "xp_add",
+        "tags": [
+          "xp"
+        ],
+        "summary": "Dar ou tirar XP",
+        "description": "Subir de nível dá os cargos de recompensa e o aviso de sempre. O XP não fica negativo.\n\nEscopo: `xp:write`.",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{15,20}$",
+              "description": "ID do Discord"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "integer",
+                    "minimum": -1000000000,
+                    "maximum": 1000000000,
+                    "description": "Positivo soma, negativo tira. Zero não vale."
+                  }
+                },
+                "required": [
+                  "amount"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "amount": 250
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "user_id": {
+                      "type": "string",
+                      "pattern": "^\\d{15,20}$",
+                      "description": "ID do Discord"
+                    },
+                    "xp": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "level": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "user_id",
+                    "xp",
+                    "level"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Campos inválidos ou Idempotency-Key ausente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida, vencida ou revogada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Falta escopo, ou o cargo, canal ou módulo não está liberado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Recusado pelo estado atual (módulo desligado, saldo insuficiente, pedido em andamento)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Idempotency-Key já usada em outro pedido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite por minuto ou cota do dia; veja Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno; em `outcome_unknown`, confira antes de repetir com outra chave",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O Discord ou o bot recusou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "O bot está fora do ar e nada foi feito; pode repetir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/members/{user_id}/balance": {
+      "get": {
+        "operationId": "balance_get",
+        "tags": [
+          "economy"
+        ],
+        "summary": "Saldo na economia",
+        "description": "Escopo: `economy:read`.",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{15,20}$",
+              "description": "ID do Discord"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "user_id": {
+                      "type": "string",
+                      "pattern": "^\\d{15,20}$",
+                      "description": "ID do Discord"
+                    },
+                    "cash": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "bank": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "currency": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "user_id",
+                    "cash",
+                    "bank",
+                    "currency"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Campos inválidos ou Idempotency-Key ausente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida, vencida ou revogada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Falta escopo, ou o cargo, canal ou módulo não está liberado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Recusado pelo estado atual (módulo desligado, saldo insuficiente, pedido em andamento)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite por minuto ou cota do dia; veja Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno; em `outcome_unknown`, confira antes de repetir com outra chave",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O Discord ou o bot recusou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "O bot está fora do ar e nada foi feito; pode repetir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "O bot demorou demais em uma consulta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "balance_add",
+        "tags": [
+          "economy"
+        ],
+        "summary": "Creditar ou debitar a carteira",
+        "description": "Mexe só na carteira (`cash`). Um débito maior que o saldo é recusado com `insufficient_funds`.\n\nEscopo: `economy:write`.",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{15,20}$",
+              "description": "ID do Discord"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "integer",
+                    "minimum": -1000000000,
+                    "maximum": 1000000000,
+                    "description": "Positivo soma, negativo tira. Zero não vale."
+                  }
+                },
+                "required": [
+                  "amount"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "amount": -500
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "user_id": {
+                      "type": "string",
+                      "pattern": "^\\d{15,20}$",
+                      "description": "ID do Discord"
+                    },
+                    "cash": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "bank": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "currency": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "user_id",
+                    "cash",
+                    "bank",
+                    "currency"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Campos inválidos ou Idempotency-Key ausente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida, vencida ou revogada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Falta escopo, ou o cargo, canal ou módulo não está liberado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Recusado pelo estado atual (módulo desligado, saldo insuficiente, pedido em andamento)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Idempotency-Key já usada em outro pedido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite por minuto ou cota do dia; veja Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno; em `outcome_unknown`, confira antes de repetir com outra chave",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O Discord ou o bot recusou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "O bot está fora do ar e nada foi feito; pode repetir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/charges": {
+      "post": {
+        "operationId": "charges_create",
+        "tags": [
+          "charges"
+        ],
+        "summary": "Criar uma cobrança",
+        "description": "O bot publica a cobrança no canal e o comprador paga pelo botão da mensagem. O dinheiro vai para quem recebe o da loja; a API não escolhe o destino. O valor é em centavos de real.\n\nEscopo: `charges:write`. Exige o módulo Sales ligado.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "user_id": {
+                    "type": "string",
+                    "pattern": "^\\d{15,20}$",
+                    "description": "Quem vai pagar"
+                  },
+                  "channel_id": {
+                    "type": "string",
+                    "pattern": "^\\d{15,20}$",
+                    "description": "ID do Discord"
+                  },
+                  "amount_cents": {
+                    "type": "integer",
+                    "minimum": 100,
+                    "maximum": 10000000
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "external_reference": {
+                    "description": "O número do pedido no seu sistema; volta na consulta e no webhook",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "user_id",
+                  "channel_id",
+                  "amount_cents",
+                  "description"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "user_id": "123456789012345678",
+                "channel_id": "123456789012345678",
+                "amount_cents": 4990,
+                "description": "Pacote de 1000 coins",
+                "external_reference": "pedido-1042"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "paid",
+                        "closed"
+                      ]
+                    },
+                    "buyer_id": {
+                      "type": "string",
+                      "pattern": "^\\d{15,20}$",
+                      "description": "ID do Discord"
+                    },
+                    "amount_cents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "external_reference": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "channel_id": {
+                      "type": "string",
+                      "pattern": "^\\d{15,20}$",
+                      "description": "ID do Discord"
+                    },
+                    "message_id": {
+                      "type": "string",
+                      "pattern": "^\\d{15,20}$",
+                      "description": "ID do Discord"
+                    },
+                    "created_at": {
+                      "type": "string",
+                      "description": "Data e hora em ISO 8601 (UTC)"
+                    },
+                    "paid_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "Data e hora em ISO 8601 (UTC)"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "buyer_id",
+                    "amount_cents",
+                    "description",
+                    "external_reference",
+                    "channel_id",
+                    "message_id",
+                    "created_at",
+                    "paid_at"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Campos inválidos ou Idempotency-Key ausente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida, vencida ou revogada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Falta escopo, ou o cargo, canal ou módulo não está liberado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Recusado pelo estado atual (módulo desligado, saldo insuficiente, pedido em andamento)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Idempotency-Key já usada em outro pedido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite por minuto ou cota do dia; veja Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno; em `outcome_unknown`, confira antes de repetir com outra chave",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O Discord ou o bot recusou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "O bot está fora do ar e nada foi feito; pode repetir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/charges/{charge_id}": {
+      "get": {
+        "operationId": "charges_get",
+        "tags": [
+          "charges"
+        ],
+        "summary": "Consultar uma cobrança",
+        "description": "Só as criadas pela própria integração. `closed`: cancelada ou vencida.\n\nEscopo: `charges:read`. Exige o módulo Sales ligado.",
+        "parameters": [
+          {
+            "name": "charge_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\w-]{1,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "paid",
+                        "closed"
+                      ]
+                    },
+                    "buyer_id": {
+                      "type": "string",
+                      "pattern": "^\\d{15,20}$",
+                      "description": "ID do Discord"
+                    },
+                    "amount_cents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "external_reference": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "channel_id": {
+                      "type": "string",
+                      "pattern": "^\\d{15,20}$",
+                      "description": "ID do Discord"
+                    },
+                    "message_id": {
+                      "type": "string",
+                      "pattern": "^\\d{15,20}$",
+                      "description": "ID do Discord"
+                    },
+                    "created_at": {
+                      "type": "string",
+                      "description": "Data e hora em ISO 8601 (UTC)"
+                    },
+                    "paid_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "Data e hora em ISO 8601 (UTC)"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "buyer_id",
+                    "amount_cents",
+                    "description",
+                    "external_reference",
+                    "channel_id",
+                    "message_id",
+                    "created_at",
+                    "paid_at"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Campos inválidos ou Idempotency-Key ausente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida, vencida ou revogada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Falta escopo, ou o cargo, canal ou módulo não está liberado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Recusado pelo estado atual (módulo desligado, saldo insuficiente, pedido em andamento)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite por minuto ou cota do dia; veja Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno; em `outcome_unknown`, confira antes de repetir com outra chave",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O Discord ou o bot recusou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "O bot está fora do ar e nada foi feito; pode repetir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "O bot demorou demais em uma consulta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tickets": {
+      "get": {
+        "operationId": "tickets_list",
+        "tags": [
+          "tickets"
+        ],
+        "summary": "Tickets mais recentes",
+        "description": "Escopo: `tickets:read`. Exige o módulo Tickets ligado.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "open",
+              "type": "string",
+              "enum": [
+                "open",
+                "closing",
+                "closed"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tickets": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "open",
+                              "closing",
+                              "closed"
+                            ]
+                          },
+                          "category": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "creator_id": {
+                            "type": "string",
+                            "pattern": "^\\d{15,20}$",
+                            "description": "ID do Discord"
+                          },
+                          "staff_id": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^\\d{15,20}$",
+                                "description": "ID do Discord"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "channel_id": {
+                            "type": "string",
+                            "pattern": "^\\d{15,20}$",
+                            "description": "ID do Discord"
+                          },
+                          "reason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "status",
+                          "category",
+                          "creator_id",
+                          "staff_id",
+                          "channel_id",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "tickets"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Campos inválidos ou Idempotency-Key ausente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida, vencida ou revogada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Falta escopo, ou o cargo, canal ou módulo não está liberado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Recusado pelo estado atual (módulo desligado, saldo insuficiente, pedido em andamento)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite por minuto ou cota do dia; veja Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno; em `outcome_unknown`, confira antes de repetir com outra chave",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O Discord ou o bot recusou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "O bot está fora do ar e nada foi feito; pode repetir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "O bot demorou demais em uma consulta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "tickets_create",
+        "tags": [
+          "tickets"
+        ],
+        "summary": "Abrir um ticket para um membro",
+        "description": "Vale o limite de um ticket aberto por categoria; o segundo é recusado com `ticket_refused`.\n\nEscopo: `tickets:write`. Exige o módulo Tickets ligado.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "user_id": {
+                    "type": "string",
+                    "pattern": "^\\d{15,20}$",
+                    "description": "ID do Discord"
+                  },
+                  "category_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "user_id",
+                  "category_id",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "user_id": "123456789012345678",
+                "category_id": "a1b2c3d4",
+                "reason": "Denúncia aberta dentro do jogo"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "open",
+                        "closing",
+                        "closed"
+                      ]
+                    },
+                    "category": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "creator_id": {
+                      "type": "string",
+                      "pattern": "^\\d{15,20}$",
+                      "description": "ID do Discord"
+                    },
+                    "staff_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^\\d{15,20}$",
+                          "description": "ID do Discord"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "channel_id": {
+                      "type": "string",
+                      "pattern": "^\\d{15,20}$",
+                      "description": "ID do Discord"
+                    },
+                    "reason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "category",
+                    "creator_id",
+                    "staff_id",
+                    "channel_id",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Campos inválidos ou Idempotency-Key ausente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida, vencida ou revogada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Falta escopo, ou o cargo, canal ou módulo não está liberado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Recusado pelo estado atual (módulo desligado, saldo insuficiente, pedido em andamento)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Idempotency-Key já usada em outro pedido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite por minuto ou cota do dia; veja Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno; em `outcome_unknown`, confira antes de repetir com outra chave",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O Discord ou o bot recusou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "O bot está fora do ar e nada foi feito; pode repetir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tickets/categories": {
+      "get": {
+        "operationId": "tickets_categories",
+        "tags": [
+          "tickets"
+        ],
+        "summary": "Categorias de ticket",
+        "description": "Escopo: `tickets:read`. Exige o módulo Tickets ligado.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "categories": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "description"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "categories"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Campos inválidos ou Idempotency-Key ausente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida, vencida ou revogada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Falta escopo, ou o cargo, canal ou módulo não está liberado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Recusado pelo estado atual (módulo desligado, saldo insuficiente, pedido em andamento)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite por minuto ou cota do dia; veja Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno; em `outcome_unknown`, confira antes de repetir com outra chave",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O Discord ou o bot recusou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "O bot está fora do ar e nada foi feito; pode repetir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "O bot demorou demais em uma consulta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tickets/{ticket_id}": {
+      "get": {
+        "operationId": "tickets_get",
+        "tags": [
+          "tickets"
+        ],
+        "summary": "Um ticket",
+        "description": "Escopo: `tickets:read`. Exige o módulo Tickets ligado.",
+        "parameters": [
+          {
+            "name": "ticket_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\w-]{1,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "open",
+                        "closing",
+                        "closed"
+                      ]
+                    },
+                    "category": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "creator_id": {
+                      "type": "string",
+                      "pattern": "^\\d{15,20}$",
+                      "description": "ID do Discord"
+                    },
+                    "staff_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^\\d{15,20}$",
+                          "description": "ID do Discord"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "channel_id": {
+                      "type": "string",
+                      "pattern": "^\\d{15,20}$",
+                      "description": "ID do Discord"
+                    },
+                    "reason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "category",
+                    "creator_id",
+                    "staff_id",
+                    "channel_id",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Campos inválidos ou Idempotency-Key ausente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave ausente, inválida, vencida ou revogada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Falta escopo, ou o cargo, canal ou módulo não está liberado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Recusado pelo estado atual (módulo desligado, saldo insuficiente, pedido em andamento)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite por minuto ou cota do dia; veja Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno; em `outcome_unknown`, confira antes de repetir com outra chave",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "O Discord ou o bot recusou",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "O bot está fora do ar e nada foi feito; pode repetir",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "O bot demorou demais em uma consulta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {
+    "member.joined": {
+      "post": {
+        "summary": "Membro entrou",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Signature"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Event"
+              },
+              "example": {
+                "id": "evt_5f0c2f5f0f6b4f0c8d6f1c1e7c0f4a53",
+                "type": "member.joined",
+                "guild_id": "123456789012345678",
+                "created_at": "2026-12-30T12:00:00Z",
+                "data": {
+                  "user_id": "123456789012345678",
+                  "username": "ana",
+                  "bot": false
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Recebido. Qualquer outra resposta, ou mais de 10 segundos, conta como falha e o bot tenta de novo."
+          }
+        }
+      }
+    },
+    "member.left": {
+      "post": {
+        "summary": "Membro saiu",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Signature"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Event"
+              },
+              "example": {
+                "id": "evt_5f0c2f5f0f6b4f0c8d6f1c1e7c0f4a53",
+                "type": "member.left",
+                "guild_id": "123456789012345678",
+                "created_at": "2026-12-30T12:00:00Z",
+                "data": {
+                  "user_id": "123456789012345678",
+                  "username": "ana",
+                  "bot": false
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Recebido. Qualquer outra resposta, ou mais de 10 segundos, conta como falha e o bot tenta de novo."
+          }
+        }
+      }
+    },
+    "member.level_up": {
+      "post": {
+        "summary": "Membro subiu de nível",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Signature"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Event"
+              },
+              "example": {
+                "id": "evt_5f0c2f5f0f6b4f0c8d6f1c1e7c0f4a53",
+                "type": "member.level_up",
+                "guild_id": "123456789012345678",
+                "created_at": "2026-12-30T12:00:00Z",
+                "data": {
+                  "user_id": "123456789012345678",
+                  "old_level": 4,
+                  "level": 5
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Recebido. Qualquer outra resposta, ou mais de 10 segundos, conta como falha e o bot tenta de novo."
+          }
+        }
+      }
+    },
+    "ticket.opened": {
+      "post": {
+        "summary": "Ticket aberto",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Signature"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Event"
+              },
+              "example": {
+                "id": "evt_5f0c2f5f0f6b4f0c8d6f1c1e7c0f4a53",
+                "type": "ticket.opened",
+                "guild_id": "123456789012345678",
+                "created_at": "2026-12-30T12:00:00Z",
+                "data": {
+                  "ticket_id": "a1b2c3d4",
+                  "category": "Suporte",
+                  "creator_id": "123456789012345678",
+                  "staff_id": null,
+                  "channel_id": "123456789012345678"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Recebido. Qualquer outra resposta, ou mais de 10 segundos, conta como falha e o bot tenta de novo."
+          }
+        }
+      }
+    },
+    "ticket.closed": {
+      "post": {
+        "summary": "Ticket fechado",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Signature"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Event"
+              },
+              "example": {
+                "id": "evt_5f0c2f5f0f6b4f0c8d6f1c1e7c0f4a53",
+                "type": "ticket.closed",
+                "guild_id": "123456789012345678",
+                "created_at": "2026-12-30T12:00:00Z",
+                "data": {
+                  "ticket_id": "a1b2c3d4",
+                  "category": "Suporte",
+                  "creator_id": "123456789012345678",
+                  "staff_id": "123456789012345678",
+                  "channel_id": "123456789012345678"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Recebido. Qualquer outra resposta, ou mais de 10 segundos, conta como falha e o bot tenta de novo."
+          }
+        }
+      }
+    },
+    "payment.confirmed": {
+      "post": {
+        "summary": "Pagamento confirmado",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Signature"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Event"
+              },
+              "example": {
+                "id": "evt_5f0c2f5f0f6b4f0c8d6f1c1e7c0f4a53",
+                "type": "payment.confirmed",
+                "guild_id": "123456789012345678",
+                "created_at": "2026-12-30T12:00:00Z",
+                "data": {
+                  "charge_id": "0b6f1c1e-7c0f-4a53-9d0e-0f4f0e7e2b11",
+                  "external_reference": "pedido-1042",
+                  "buyer_id": "123456789012345678",
+                  "amount_cents": 4990
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Recebido. Qualquer outra resposta, ou mais de 10 segundos, conta como falha e o bot tenta de novo."
+          }
+        }
+      }
+    },
+    "vip.granted": {
+      "post": {
+        "summary": "VIP concedido",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Signature"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Event"
+              },
+              "example": {
+                "id": "evt_5f0c2f5f0f6b4f0c8d6f1c1e7c0f4a53",
+                "type": "vip.granted",
+                "guild_id": "123456789012345678",
+                "created_at": "2026-12-30T12:00:00Z",
+                "data": {
+                  "user_id": "123456789012345678",
+                  "plan_id": "ouro",
+                  "plan": "Ouro",
+                  "expires_at": "2027-01-30T12:00:00Z"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Recebido. Qualquer outra resposta, ou mais de 10 segundos, conta como falha e o bot tenta de novo."
+          }
+        }
+      }
+    },
+    "vip.expired": {
+      "post": {
+        "summary": "VIP venceu",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Signature"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Event"
+              },
+              "example": {
+                "id": "evt_5f0c2f5f0f6b4f0c8d6f1c1e7c0f4a53",
+                "type": "vip.expired",
+                "guild_id": "123456789012345678",
+                "created_at": "2026-12-30T12:00:00Z",
+                "data": {
+                  "user_id": "123456789012345678",
+                  "plan_id": "ouro",
+                  "plan": "Ouro",
+                  "expires_at": "2027-01-30T12:00:00Z"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Recebido. Qualquer outra resposta, ou mais de 10 segundos, conta como falha e o bot tenta de novo."
+          }
+        }
+      }
+    },
+    "vip.revoked": {
+      "post": {
+        "summary": "VIP retirado antes do prazo",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Signature"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Event"
+              },
+              "example": {
+                "id": "evt_5f0c2f5f0f6b4f0c8d6f1c1e7c0f4a53",
+                "type": "vip.revoked",
+                "guild_id": "123456789012345678",
+                "created_at": "2026-12-30T12:00:00Z",
+                "data": {
+                  "user_id": "123456789012345678",
+                  "plan_id": "ouro",
+                  "plan": "Ouro",
+                  "expires_at": "2027-01-30T12:00:00Z"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Recebido. Qualquer outra resposta, ou mais de 10 segundos, conta como falha e o bot tenta de novo."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "A chave `bbk_...` criada no dashboard."
+      }
+    },
+    "parameters": {
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 100
+        },
+        "description": "Um valor único por operação. Repetir com o mesmo valor em até 24h devolve a mesma resposta, sem executar de novo."
+      },
+      "Signature": {
+        "name": "X-BaseBot-Signature",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string"
+        },
+        "description": "`t=<segundos>,v1=<hex>`: HMAC-SHA256 de `<t>.<corpo>` com o segredo do webhook. Recuse se `t` tiver mais de 5 minutos."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "details": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "field": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "field",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "Event": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "guild_id": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "guild_id",
+          "created_at",
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

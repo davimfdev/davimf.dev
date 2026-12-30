@@ -280,4 +280,5 @@ export const moduleFields: ConfigField[] = [
   { key: 'Tickets', label: 'Tickets', kind: 'boolean', description: 'Painel e atendimento. Tickets abertos param de responder até religar.' },
   { key: 'Sales', label: 'Vendas', kind: 'boolean', description: 'Pix, tabela de produtos e orçamentos.' },
   { key: 'Facs', label: 'Facs', kind: 'boolean', description: 'Hierarquia, punições, farm, recrutamento, financeiro e ações.' },
+  { key: 'Integrations', label: 'Integrações', kind: 'boolean', description: 'API e webhooks para ligar servidores FiveM, sites, n8n e outros sistemas.' },
 ];

@@ -219,6 +219,7 @@
 
 /* ---------- Collections ---------- */
 .bd-collection-list { display: grid; gap: 10px; padding: 18px 22px; border-bottom: 1px solid var(--bd-line); }
+.bd-editor-body > .bd-collection-list { padding: 12px 0 22px; border: 0; }
 .bd-collection-item { padding: 14px 16px; border: 1px solid var(--bd-line); border-radius: 13px; background: var(--bd-bg); }
 .bd-collection-item > form { padding: 16px 0 2px; }
 .bd-collection-item > .bd-field { margin-top: 16px; padding: 0; }

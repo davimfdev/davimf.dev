@@ -122,6 +122,13 @@ an audit trail (`db/003_dashboard_config_audit.sql`), and mutating endpoints che
 `Origin`/`Referer` against an allowlist before authenticating. The product brief
 for this surface lives in [`PRODUCT.md`](PRODUCT.md).
 
+### Integrations API: `/api/v1`
+
+Per-guild REST API and signed webhooks for FiveM servers, sites, n8n and other systems.
+Closed (404) until `INTEGRATIONS_API_ENABLED=true`, and the Integrations module is off in
+every guild. The gateway authenticates, limits and queues; the bot checks again and acts.
+Guide and OpenAPI: [`docs/integrations/`](docs/integrations/README.md).
+
 ---
 
 ## Payments
@@ -284,6 +291,7 @@ matrix is in [`docs/VPS_MIGRATION.md`](docs/VPS_MIGRATION.md). The essentials:
 | `DISCORD_CLIENT_ID` / `_SECRET` / `_REDIRECT_URI`            | Discord OAuth                                                         |
 | `DASHBOARD_SESSION_SECRET`, `DASHBOARD_TOKEN_ENCRYPTION_KEY` | Session signing and token encryption                                  |
 | `BOT_TOKENS_KEY`                                             | Encrypts the client bots' tokens; same value on the bot host          |
+| `INTEGRATIONS_API_ENABLED`                                   | `true` opens the external API at `/api/v1`; closed by default         |
 | `BOT_SUPPORT_USER_IDS`                                       | Support/admin allowlist (also gates refunds)                          |
 | `MERCADOPAGO_*`, `PAYMENTS_*`, `RESEND_API_KEY`              | Payments and e-mail                                                   |
 | `FMM_APP_SECRET`, `FMM_ADMIN_SECRET`, `TICKET_INGEST_SECRET` | Machine-to-machine secrets                                            |

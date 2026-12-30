@@ -47,7 +47,7 @@ describe('PixKeys', () => {
     fireEvent.change(screen.getByLabelText('Access Token de produção'), { target: { value: 'APP_USR-1' } });
     fireEvent.submit(screen.getByLabelText('Access Token de produção').closest('form')!);
     expect(await screen.findByText(/Conectado em LOJA_ANA/)).toBeTruthy();
-    expect(runAction).toHaveBeenLastCalledWith('mp-save', { userId: '1', token: 'APP_USR-1' });
+    expect(runAction).toHaveBeenLastCalledWith('mp-save', { userId: '1', service: 'mercadopago', token: 'APP_USR-1' });
     expect(screen.queryByLabelText('Access Token de produção')).toBeNull();
     expect(screen.queryByText('ana@loja.com')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Adicionar chave' })).toBeNull();
@@ -60,6 +60,23 @@ describe('PixKeys', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     fireEvent.click(screen.getByRole('button', { name: 'Desconectar Mercado Pago' }));
     await waitFor(() => expect(runAction).toHaveBeenLastCalledWith('mp-delete', { userId: '1' }));
+  });
+
+  it('connects another service with its own fields and hides what it does not have', async () => {
+    const answer = (more: object) => JSON.stringify({ owner: false, people: [{ id: '1', name: 'Ana', seller: true, keys: [], card: 0, cardFee: '0', ...more }] });
+    const runAction = vi.fn().mockResolvedValueOnce(answer({ mercadoPago: null, service: null, maxInstallments: 0 }))
+      .mockResolvedValue(answer({ mercadoPago: 'Conta conectada', service: 'misticpay', maxInstallments: 0 }));
+    render(<PixKeys runAction={runAction} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Conectar' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Serviço: Mercado Pago/ }));
+    fireEvent.click(screen.getByRole('option', { name: /^MisticPay/ }));
+    fireEvent.change(screen.getByLabelText('Client ID'), { target: { value: 'pk_1 ' } });
+    fireEvent.change(screen.getByLabelText('Client Secret'), { target: { value: 'sk_1' } });
+    fireEvent.submit(screen.getByLabelText('Client ID').closest('form')!);
+    expect(await screen.findByRole('button', { name: 'Desconectar MisticPay' })).toBeTruthy();
+    expect(runAction).toHaveBeenLastCalledWith('mp-save', { userId: '1', service: 'misticpay', token: 'pk_1:sk_1' });
+    expect(screen.queryByText('O que o cliente pode usar')).toBeNull();
+    expect(screen.queryByText('Avisos de pagamento')).toBeNull();
   });
 
   it('lets a connected seller choose to take cards', async () => {

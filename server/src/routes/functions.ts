@@ -1,5 +1,6 @@
 import type { NetlifyHandler } from '../utils/netlifyAdapter';
 import type { WebHandler } from '../utils/webAdapter';
+import { API_PATHS } from '../../../netlify/functions/lib/integrations/routes';
 
 /**
  * Inventário das antigas Netlify Functions.
@@ -37,6 +38,7 @@ export const NETLIFY_STYLE_ROUTES: NetlifyStyleRoute[] = [
   { name: 'bot-guilds-list', paths: ['/api/bot-guilds-list'], load: () => import('../../../netlify/functions/bot-guilds-list') },
   { name: 'bot-hosted', paths: ['/api/bot-hosted'], load: () => import('../../../netlify/functions/bot-hosted') },
   { name: 'bot-hosted-manage', paths: ['/api/bot-hosted-manage'], load: () => import('../../../netlify/functions/bot-hosted-manage') },
+  { name: 'bot-integrations', paths: ['/api/bot-integrations'], load: () => import('../../../netlify/functions/bot-integrations') },
   { name: 'bot-support', paths: ['/api/bot-support'], load: () => import('../../../netlify/functions/bot-support') },
   { name: 'create-short-url', paths: ['/api/create-short-url'], load: () => import('../../../netlify/functions/create-short-url') },
   { name: 'dashboard-login', paths: ['/api/dashboard-login'], load: () => import('../../../netlify/functions/dashboard-login') },
@@ -80,6 +82,8 @@ export const PAYMENTS_PATHS: string[] = [
 ];
 
 export const WEB_STYLE_ROUTES: WebStyleRoute[] = [
+  // API externa das integrações: 404 enquanto INTEGRATIONS_API_ENABLED não for "true".
+  { name: 'api-v1', paths: API_PATHS, load: () => import('../../../netlify/functions/api-v1') },
   { name: 'payments', paths: PAYMENTS_PATHS, load: () => import('../../../netlify/functions/payments') },
   { name: 'callback', paths: ['/api/callback'], load: () => import('../../../netlify/functions/callback') },
   // `config.path` era "/api/deleteurl"; "/api/delete-url" é o caminho que o

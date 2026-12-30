@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import {
-  Activity, BadgeCheck, BarChart3, Bot, Brain, Coins, Crown, Gavel, Gem, LayoutDashboard, Package, PartyPopper, Puzzle, QrCode, ShieldCheck, ShoppingCart, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, UserSearch, Users, Users2,
+  Activity, BadgeCheck, BarChart3, Bot, Brain, Coins, Crown, Gavel, Gem, LayoutDashboard, Plug, Package, PartyPopper, Puzzle, QrCode, ShieldCheck, ShoppingCart, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, UserSearch, Users, Users2,
   type LucideIcon,
 } from 'lucide-react';
 import { useDashboardContext } from '../dashboardContext';
+import { IntegrationsSection } from '../Integrations';
 import { OwnVipSection } from '../OwnVip';
 import { PixSection } from '../PixKeys';
 import { ProductsSection } from '../Products';
@@ -64,6 +65,7 @@ export const dashboardSections: DashboardSection[] = [
   { id: 'pix', label: 'Pix', intro: 'As chaves que cada vendedor usa nas cobranças e nos orçamentos.', group: 'Serviços', icon: QrCode, element: <PixSection />, module: 'Sales' },
   { id: 'faction', label: 'Facção', intro: 'Permissões, farm, financeiro e painéis da facção.', group: 'Serviços', icon: Users2, element: <FactionSection />, module: 'Facs' },
   { id: 'actions', label: 'Ações', intro: 'Os tipos de ação e onde elas são escaladas.', group: 'Serviços', icon: Swords, element: <ActionsSection />, module: 'Facs' },
+  { id: 'integrations', label: 'Integrações', intro: 'Ligue o bot ao seu servidor FiveM, site, n8n ou outro sistema.', group: 'Serviços', icon: Plug, element: <IntegrationsSection />, module: 'Integrations' },
 ];
 
 /** Cabeçalho da página e o aviso quando ela não está disponível neste servidor. */

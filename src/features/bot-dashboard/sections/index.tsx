@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 import {
-  Activity, BadgeCheck, BarChart3, Bot, Brain, Coins, Contact, Crown, Gavel, Gem, LayoutDashboard, Package, PartyPopper, Percent, Puzzle, QrCode, Receipt, ShieldCheck, ShoppingCart, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, UserSearch, Users, Users2,
+  Activity, BadgeCheck, BarChart3, Bot, Brain, Coins, Contact, Crown, Gavel, Gem, HandCoins, LayoutDashboard, Package, PartyPopper, Percent, Puzzle, QrCode, Receipt, ShieldCheck, ShoppingCart, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, Users, Users2, UserSearch,
   type LucideIcon,
 } from 'lucide-react';
 import { CommissionsSection } from '../Commissions';
 import { CustomersSection } from '../Customers';
 import { useDashboardContext } from '../dashboardContext';
+import { MonetizationSection } from '../Monetization';
 import { OrdersSection } from '../Orders';
 import { OwnVipSection } from '../OwnVip';
 import { PixSection } from '../PixKeys';
@@ -66,6 +67,7 @@ export const dashboardSections: DashboardSection[] = [
   { id: 'orders', label: 'Pedidos', intro: 'O pagamento e a entrega de cada venda, com devolução e entrega à mão.', group: 'Serviços', icon: Receipt, element: <OrdersSection />, module: 'Sales' },
   { id: 'customers', label: 'Clientes', intro: 'Quem já comprou, quanto gastou e como falar com a pessoa.', group: 'Serviços', icon: Contact, element: <CustomersSection />, module: 'Sales' },
   { id: 'commissions', label: 'Comissões', intro: 'Quanto cada vendedor ganhou e o que falta pagar.', group: 'Serviços', icon: Percent, element: <CommissionsSection />, module: 'Sales' },
+  { id: 'monetization', label: 'Monetização', intro: 'VIPs, cargos e moedas que a loja vende e o bot entrega sozinho.', group: 'Serviços', icon: HandCoins, element: <MonetizationSection />, module: 'Sales' },
   { id: 'revenue', label: 'Faturamento', intro: 'Quanto o servidor vendeu, quanto sobrou e o que mais sai.', group: 'Serviços', icon: BarChart3, element: <RevenueSection />, module: 'Sales' },
   { id: 'pix', label: 'Pix', intro: 'As chaves que cada vendedor usa nas cobranças e nos orçamentos.', group: 'Serviços', icon: QrCode, element: <PixSection />, module: 'Sales' },
   { id: 'faction', label: 'Facção', intro: 'Permissões, farm, financeiro e painéis da facção.', group: 'Serviços', icon: Users2, element: <FactionSection />, module: 'Facs' },

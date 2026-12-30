@@ -14,6 +14,7 @@ const snowflake: Field = { max: 20, required: true, pattern: /^\d{15,20}$/ };
 const orderId = { max: 19, required: true, pattern: /^([0-9a-f]{12}|v\d{1,18})$/ };
 const reportDays = { max: 2, required: true, pattern: /^(7|30|90)$/ };
 const catalogId: Field = { max: 12, pattern: /^[0-9a-f]{12}$/ };
+const benefitId: Field = { max: 18, required: true, pattern: /^\d+$/ };
 const command = {
   name: { max: 70, required: true, pattern: /^\S+( \S+)?$/ }, options: { max: 12_000 }, channelId: { ...channelId, required: false },
 };
@@ -64,8 +65,10 @@ const ACTIONS: Record<string, Record<string, Field>> = {
   'catalog-product': { id: catalogId, categoryId: catalogId, parentId: catalogId, name: { max: 80, required: true }, price: { max: 20, required: true }, description: { max: 200 } },
   'catalog-product-delete': { id: { ...catalogId, required: true } },
   'catalog-store': {
-    id: { ...catalogId, required: true }, inStore: { max: 1, required: true, pattern: /^[01]$/ }, delivery: { max: 6, required: true, pattern: /^(manual|text|keys|role)$/ }, roleId: { ...snowflake, required: false },
+    id: { ...catalogId, required: true }, inStore: { max: 1, required: true, pattern: /^[01]$/ }, delivery: { max: 7, required: true, pattern: /^(manual|text|keys|role|benefit)$/ }, roleId: { ...snowflake, required: false },
     stock: { max: 6, pattern: /^\d+$/ }, content: { max: 4000 },
+    kind: { max: 7, pattern: /^(vip|upgrade|role|coins|item)$/ }, ref: { max: 60 }, from: { max: 60 }, days: { max: 4, pattern: /^\d+$/ }, amount: { max: 9, pattern: /^\d+$/ },
+    recurring: { max: 1, pattern: /^[01]$/ },
   },
   'catalog-keys-clear': { id: { ...catalogId, required: true } },
   store: {},
@@ -73,6 +76,10 @@ const ACTIONS: Record<string, Record<string, Field>> = {
   'store-panel': { channelId, description: { max: 1000 } },
   'store-coupon': { code: { max: 20, required: true }, discount: { max: 12, required: true }, maxUses: { max: 6, pattern: /^\d+$/ }, days: { max: 3, pattern: /^\d+$/ }, sellerId: { ...snowflake, required: false } },
   'store-coupon-delete': { code: { max: 20, required: true } },
+  benefits: {},
+  'benefit-retry': { id: benefitId },
+  'benefit-resolve': { id: benefitId },
+  'benefit-revoke': { id: benefitId },
   'store-report': { days: reportDays },
   'store-csv': { days: reportDays },
   orders: { filter: { max: 10, pattern: /^[a-z]+$/ }, buyerId: { ...snowflake, required: false }, page: { max: 5, pattern: /^\d+$/ } },
@@ -104,7 +111,7 @@ export const MEMBER_ACTIONS = new Set(['pix', 'pix-save', 'pix-delete', 'mp-save
 const SEALED = ['token', 'content', 'contact', 'note'];
 
 /** Só leem; não entram na auditoria. */
-const READS = new Set(['commands', 'autocomplete', 'wait', 'members', 'member', 'catalog', 'store', 'store-report', 'store-csv', 'orders', 'order', 'order-check', 'customers', 'customer', 'commissions']);
+const READS = new Set(['commands', 'autocomplete', 'wait', 'members', 'member', 'catalog', 'store', 'store-report', 'store-csv', 'orders', 'order', 'order-check', 'customers', 'customer', 'commissions', 'benefits']);
 
 type ActionDeps = { sql: DashboardSql; audit: (entry: AuditEntry) => Promise<void> };
 const defaults: ActionDeps = { sql: botSql, audit: (entry) => writeAudit(entry) };

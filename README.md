@@ -113,6 +113,10 @@ configuration never means typing raw Discord IDs:
 
 `overview` · `channels` · `roles` · `moderation` · `security` · `modules`
 
+`products` also sets what the bot gives by itself when a product is paid (VIP plan, upgrade, role, coins or
+equipment), and `monetization` shows who has what, what is about to expire, the delivery history and what
+needs a person. Both ask the bot through `dashboard_actions`; nothing is stored on the site.
+
 Access levels are `owner`, `delegate` and `support`; every mutation is written to
 an audit trail (`db/003_dashboard_config_audit.sql`), and mutating endpoints check
 `Origin`/`Referer` against an allowlist before authenticating. The product brief

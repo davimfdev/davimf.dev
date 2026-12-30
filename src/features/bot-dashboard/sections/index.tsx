@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import {
-  Activity, BadgeCheck, BarChart3, Bot, Brain, Coins, Crown, Gavel, Gem, LayoutDashboard, Package, PartyPopper, Puzzle, QrCode, ShieldCheck, ShoppingCart, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, UserSearch, Users, Users2,
+  Activity, BadgeCheck, BarChart3, Bot, Brain, Coins, Crown, Gavel, Gem, HandCoins, LayoutDashboard, Package, PartyPopper, Puzzle, QrCode, ShieldCheck, ShoppingCart, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, UserSearch, Users, Users2,
   type LucideIcon,
 } from 'lucide-react';
 import { useDashboardContext } from '../dashboardContext';
+import { MonetizationSection } from '../Monetization';
 import { OwnVipSection } from '../OwnVip';
 import { PixSection } from '../PixKeys';
 import { ProductsSection } from '../Products';
@@ -60,6 +61,7 @@ export const dashboardSections: DashboardSection[] = [
   { id: 'tickets', label: 'Tickets', intro: 'O atendimento por canal privado.', group: 'Serviços', icon: Ticket, element: <TicketsSection />, module: 'Tickets' },
   { id: 'products', label: 'Produtos', intro: 'O que vai nos orçamentos e na loja automática.', group: 'Serviços', icon: Package, element: <ProductsSection />, module: 'Sales' },
   { id: 'store', label: 'Loja', intro: 'Seus produtos à venda no Discord, com pagamento e entrega automáticos.', group: 'Serviços', icon: ShoppingCart, element: <StoreSection />, module: 'Sales' },
+  { id: 'monetization', label: 'Monetização', intro: 'VIPs, cargos e moedas que a loja vende e o bot entrega sozinho.', group: 'Serviços', icon: HandCoins, element: <MonetizationSection />, module: 'Sales' },
   { id: 'revenue', label: 'Faturamento', intro: 'Quanto o servidor vendeu e o que mais sai.', group: 'Serviços', icon: BarChart3, element: <RevenueSection />, module: 'Sales' },
   { id: 'pix', label: 'Pix', intro: 'As chaves que cada vendedor usa nas cobranças e nos orçamentos.', group: 'Serviços', icon: QrCode, element: <PixSection />, module: 'Sales' },
   { id: 'faction', label: 'Facção', intro: 'Permissões, farm, financeiro e painéis da facção.', group: 'Serviços', icon: Users2, element: <FactionSection />, module: 'Facs' },

@@ -2,19 +2,24 @@ import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { Pencil, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 import { describeError } from './api';
 import { useDashboardContext } from './dashboardContext';
-import { SelectField } from './SelectField';
+import { SelectField, type SelectOption } from './SelectField';
 
 /** Como a loja automática vende o produto; `stock` nulo é sem limite. Um bot ainda não atualizado não manda isto. */
-type Store = { on: boolean; delivery: 'manual' | 'text' | 'keys'; stock?: number | null; keys: number; hasContent: boolean };
+type Store = { on: boolean; delivery: 'manual' | 'text' | 'keys' | 'benefit'; stock?: number | null; keys: number; hasContent: boolean; benefit?: Benefit | null };
+/** O que o bot dá sozinho; `days` vazio é permanente. */
+type Benefit = { kind: string; ref?: string; from?: string; days?: number; amount?: number; recurring?: boolean };
+type Equipment = { key: string; name: string };
 type Product = { id: string; name: string; description: string; priceCents: number; store?: Store };
 type Category = { id: string; name: string; products: Product[] };
-type Catalog = { limit: number; categories: Category[] };
-type StoreDraft = { inStore: string; delivery: string; stock: string; content: string };
+type Catalog = { limit: number; categories: Category[]; equipment?: Equipment[] };
+type StoreDraft = { inStore: string; delivery: string; stock: string; content: string } & Partial<BenefitDraft>;
+type BenefitDraft = { kind: string; ref: string; from: string; days: string; amount: string; recurring: string };
 type ProductDraft = { name: string; price: string; description: string };
 
 const money = (cents: number) => (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
 
-function stockText({ delivery, stock, keys, hasContent }: Store) {
+function stockText({ delivery, stock, keys, hasContent, benefit }: Store) {
+  if (delivery === 'benefit' && !benefit) return 'falta o benefício';
   if (delivery === 'text' && !hasContent) return 'falta o conteúdo';
   const left = delivery === 'keys' ? keys : stock;
   return left == null ? 'estoque sem limite' : left === 0 ? 'esgotado' : `${left} em estoque`;
@@ -41,7 +46,7 @@ export function ProductsSection() {
   const statusOf = (card: string) => (status.card === card ? status.text : '');
   const toggle = (form: string | null) => { setStatus({ card: '', text: '' }); setOpen(form); };
   if (!catalog) return <><p role="status">{status.text}</p>{!busy && <button type="button" className="bd-button bd-button--quiet" onClick={() => void run('', 'catalog', {})}>Tentar de novo</button>}</>;
-  const { categories, limit } = catalog;
+  const { categories, limit, equipment = [] } = catalog;
 
   return <>
     {categories.length === 0 && <p className="bd-guidance">Crie uma categoria, como Veículos, e depois os produtos dela. Eles aparecem no /orçamento na hora.</p>}
@@ -71,7 +76,7 @@ export function ProductsSection() {
                 </div>
               </div>
               {open === key && <ProductForm initial={product} busy={busy} status={statusOf(id)} onCancel={() => toggle(null)} onSubmit={(draft) => save(draft, product.id)} />}
-              {open === storeKey && product.store && <StoreForm initial={product.store} busy={busy} status={statusOf(id)} onCancel={() => toggle(null)}
+              {open === storeKey && product.store && <StoreForm initial={product.store} equipment={equipment} busy={busy} status={statusOf(id)} onCancel={() => toggle(null)}
                 onSubmit={(draft) => void run(id, 'catalog-store', { id: product.id, ...draft }, 'Loja atualizada.')}
                 onClear={(count) => { if (window.confirm(`Apagar as ${count} chaves que ainda não foram vendidas? Isso não pode ser desfeito.`)) void run(id, 'catalog-keys-clear', { id: product.id }, 'Chaves apagadas.'); }} />}
             </article>;
@@ -131,28 +136,69 @@ const DELIVERIES = [
   { value: 'text', label: 'O mesmo conteúdo para todos' },
   { value: 'keys', label: 'Uma chave para cada venda' },
 ];
+const BENEFIT = { value: 'benefit', label: 'O bot dá um benefício' };
+const KINDS = [
+  { value: 'vip', label: 'VIP, novo ou renovado' },
+  { value: 'upgrade', label: 'Upgrade de VIP' },
+  { value: 'role', label: 'Cargo' },
+  { value: 'coins', label: 'Moedas da economia' },
+  { value: 'item', label: 'Equipamento da economia' },
+];
+/** As durações que também podem ser assinadas; o bot confere. */
+const RECURRING = ['30', '90', '180', '365'];
 
-function StoreForm({ initial, busy, status, onSubmit, onClear, onCancel }: { initial: Store; busy: boolean; status: string; onSubmit: (draft: StoreDraft) => void; onClear: (count: number) => void; onCancel: () => void }) {
+function BenefitFields({ draft, equipment, busy, onChange }: { draft: BenefitDraft; equipment: Equipment[]; busy: boolean; onChange: (next: Partial<BenefitDraft>) => void }) {
+  const id = useId();
+  const { data, roles } = useDashboardContext();
+  const plans = ((data.collections.vipPlans ?? []) as Array<{ id: string; name: string }>).map((plan) => ({ value: plan.id, label: plan.name }));
+  const { kind, ref, from, days, amount, recurring } = draft;
+  const pick = (field: 'kind' | 'ref' | 'from', label: string, options: SelectOption[], note?: string) => <div className="bd-field"><label htmlFor={`${id}-${field}`}>{label}</label>
+    <SelectField id={`${id}-${field}`} label={label} value={draft[field]} options={options} placeholder="Escolha" disabled={busy} onChange={(value) => onChange(field === 'kind' ? { kind: value, ref: '' } : { [field]: value })} />{note && <small>{note}</small>}</div>;
+  const timed = kind === 'vip' || kind === 'role';
+  return <>
+    {pick('kind', 'O que o cliente recebe', KINDS)}
+    {kind === 'upgrade' && pick('from', 'De qual plano', plans.filter(({ value }) => value !== ref), 'Só quem tem este plano ativo pode comprar.')}
+    {(kind === 'vip' || kind === 'upgrade') && pick('ref', kind === 'vip' ? 'Plano' : 'Para qual plano', plans.filter(({ value }) => value !== from || kind === 'vip'),
+      plans.length === 0 ? 'Crie antes um plano na página VIP.' : kind === 'upgrade' ? 'O vencimento que a pessoa já tem não muda.' : 'Quem já tem este plano ganha mais tempo.')}
+    {kind === 'role' && pick('ref', 'Cargo', roles.map((role) => ({ value: role.id, label: role.name, role })), 'O bot recusa cargos com permissões de equipe.')}
+    {kind === 'item' && pick('ref', 'Equipamento', equipment.map(({ key, name }) => ({ value: key, label: name })))}
+    {kind === 'coins' && <div className="bd-field"><label htmlFor={`${id}-amount`}>Quantas moedas</label>
+      <input id={`${id}-amount`} required inputMode="numeric" pattern="[0-9]*" maxLength={9} autoComplete="off" value={amount} disabled={busy} onChange={(event) => onChange({ amount: event.target.value })} /></div>}
+    {timed && <div className="bd-field"><label htmlFor={`${id}-days`}>Duração em dias</label>
+      <input id={`${id}-days`} inputMode="numeric" pattern="[0-9]*" maxLength={4} autoComplete="off" placeholder="Permanente" value={days} disabled={busy}
+        onChange={(event) => onChange({ days: event.target.value, ...(RECURRING.includes(event.target.value) ? {} : { recurring: '0' }) })} />
+      <small>{kind === 'vip' ? 'Vazio: permanente, só se o plano não tiver duração.' : 'Vazio: permanente.'}</small></div>}
+    {timed && <label className="bd-toggle bd-field--wide"><span><strong>Aceitar assinatura</strong><small>O cliente pode autorizar a cobrança repetida na página do Mercado Pago. Só com ele, e para 30, 90, 180 ou 365 dias.</small></span>
+      <input type="checkbox" checked={recurring === '1'} disabled={busy || !RECURRING.includes(days)} onChange={(event) => onChange({ recurring: event.target.checked ? '1' : '0' })} /></label>}
+  </>;
+}
+
+function StoreForm({ initial, equipment, busy, status, onSubmit, onClear, onCancel }: { initial: Store; equipment: Equipment[]; busy: boolean; status: string; onSubmit: (draft: StoreDraft) => void; onClear: (count: number) => void; onCancel: () => void }) {
   const id = useId();
   const [draft, setDraft] = useState<StoreDraft>({ inStore: initial.on ? '1' : '0', delivery: initial.delivery, stock: initial.stock == null ? '' : String(initial.stock), content: '' });
+  const { kind = 'vip', ref = '', from = '', days, amount, recurring } = initial.benefit ?? {};
+  const [benefit, setBenefit] = useState<BenefitDraft>({ kind, ref, from, days: days ? String(days) : '', amount: amount ? String(amount) : '', recurring: recurring ? '1' : '0' });
   const keys = draft.delivery === 'keys';
-  const submit = (event: FormEvent) => { event.preventDefault(); onSubmit(draft); };
+  const gives = draft.delivery === 'benefit';
+  const incomplete = gives && ((benefit.kind !== 'coins' && !benefit.ref) || (benefit.kind === 'upgrade' && !benefit.from));
+  const submit = (event: FormEvent) => { event.preventDefault(); onSubmit(gives ? { ...draft, content: '', ...benefit } : draft); };
   return <form onSubmit={submit}>
     <div className="bd-editor-grid">
       <label className="bd-toggle bd-field--wide"><span><strong>Vender na loja automática</strong><small>O produto aparece na mensagem da loja, no Discord.</small></span>
         <input type="checkbox" checked={draft.inStore === '1'} disabled={busy} onChange={(event) => setDraft({ ...draft, inStore: event.target.checked ? '1' : '0' })} /></label>
       <div className="bd-field"><label htmlFor={`${id}-delivery`}>Entrega depois do pagamento</label>
-        <SelectField id={`${id}-delivery`} label="Entrega depois do pagamento" value={draft.delivery} options={DELIVERIES} disabled={busy} onChange={(delivery) => setDraft({ ...draft, delivery })} /></div>
+        <SelectField id={`${id}-delivery`} label="Entrega depois do pagamento" value={draft.delivery} options={initial.benefit === undefined ? DELIVERIES : [...DELIVERIES, BENEFIT]} disabled={busy} onChange={(delivery) => setDraft({ ...draft, delivery })} /></div>
       {keys ? <div className="bd-field"><span>Estoque</span><small>{initial.keys} {initial.keys === 1 ? 'chave guardada' : 'chaves guardadas'}. Cada venda gasta uma por unidade.</small>
         {initial.keys > 0 && <button type="button" className="bd-link" disabled={busy} onClick={() => onClear(initial.keys)}>Apagar as chaves guardadas</button>}</div>
         : <div className="bd-field"><label htmlFor={`${id}-stock`}>Estoque</label>
           <input id={`${id}-stock`} inputMode="numeric" pattern="[0-9]*" maxLength={6} autoComplete="off" placeholder="Sem limite" value={draft.stock} disabled={busy} onChange={(event) => setDraft({ ...draft, stock: event.target.value })} />
           <small>Vazio: sem limite.</small></div>}
-      {draft.delivery !== 'manual' && <div className="bd-field bd-field--wide"><label htmlFor={`${id}-content`}>{keys ? 'Adicionar chaves, uma por linha' : 'O que o cliente recebe'}</label>
+      {gives && <BenefitFields draft={benefit} equipment={equipment} busy={busy} onChange={(next) => setBenefit({ ...benefit, ...next })} />}
+      {(keys || draft.delivery === 'text') && <div className="bd-field bd-field--wide"><label htmlFor={`${id}-content`}>{keys ? 'Adicionar chaves, uma por linha' : 'O que o cliente recebe'}</label>
         <textarea id={`${id}-content`} maxLength={keys ? 4000 : 1500} autoComplete="off" spellCheck={false} value={draft.content} disabled={busy}
           placeholder={keys ? 'usuario:senha' : initial.hasContent ? 'Já há um conteúdo guardado. Escreva só para trocar.' : 'Um link, um texto ou instruções'} onChange={(event) => setDraft({ ...draft, content: event.target.value })} />
         <small>Fica criptografado e não aparece de novo aqui.{keys && ' As chaves repetidas ficam de fora.'}</small></div>}
     </div>
-    <footer><span role="status">{status}</span><button type="button" className="is-quiet" disabled={busy} onClick={onCancel}>Cancelar</button><button type="submit" disabled={busy}>{busy ? 'Salvando…' : 'Salvar'}</button></footer>
+    <footer><span role="status">{status}</span><button type="button" className="is-quiet" disabled={busy} onClick={onCancel}>Cancelar</button><button type="submit" disabled={busy || incomplete}>{busy ? 'Salvando…' : 'Salvar'}</button></footer>
   </form>;
 }

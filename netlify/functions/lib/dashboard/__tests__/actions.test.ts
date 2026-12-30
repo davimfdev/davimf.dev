@@ -83,6 +83,20 @@ describe('bot actions', () => {
     expect(d.audit).toHaveBeenCalledWith(expect.objectContaining({ operation: 'mp-save', changeSummary: { userId: '', service: 'mercadopago' } }));
   });
 
+  it('takes the benefit of a product and audits who takes one back', async () => {
+    const d = { sql: vi.fn().mockResolvedValue([{ id: '7' }]), audit: vi.fn() };
+    const product = { id: 'aaaaaaaaaaaa', inStore: '1', delivery: 'benefit' };
+    await expect(createAction(access, 'catalog-store', { ...product, kind: 'vip', ref: 'p1', days: '30', recurring: '1' }, d as never)).resolves.toEqual({ id: '7' });
+    await expect(createAction(access, 'catalog-store', { ...product, kind: 'admin' }, d as never)).rejects.toMatchObject({ code: 'INVALID_FORMAT', field: 'kind' });
+    await expect(createAction(access, 'catalog-store', { ...product, kind: 'coins', amount: '-5' }, d as never)).rejects.toMatchObject({ field: 'amount' });
+    d.audit.mockClear();
+    await createAction(access, 'benefits', {}, d as never);
+    expect(d.audit).not.toHaveBeenCalled();
+    await createAction(access, 'benefit-revoke', { id: '12' }, d as never);
+    expect(d.audit).toHaveBeenCalledWith(expect.objectContaining({ operation: 'benefit-revoke', changeSummary: { id: '12' } }));
+    await expect(createAction({ ...access, accessLevel: 'member' }, 'benefit-revoke', {}, d as never)).rejects.toMatchObject({ code: 'REQUIRED' });
+  });
+
   it('takes at most 12 card installments', async () => {
     const d = { sql: vi.fn().mockResolvedValue([{ id: '7' }]), audit: vi.fn() };
     await expect(createAction(access, 'mp-card', { userId: '123456789012345678', max: '12' }, d as never)).resolves.toEqual({ id: '7' });

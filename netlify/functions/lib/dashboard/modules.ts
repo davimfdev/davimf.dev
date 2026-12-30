@@ -4,7 +4,7 @@ import type { GuildAccess } from './types';
 
 // Nomes de BotModule no bot. "Base" fica de fora: é o módulo do /setup e não desliga.
 // Também é o estado de um servidor novo: tudo desligado (mesmo padrão da coluna no banco).
-export const TOGGLEABLE_MODULES = ['Tickets', 'Sales', 'Facs'];
+export const TOGGLEABLE_MODULES = ['Tickets', 'Sales', 'Facs', 'Backup'];
 
 export class ModulesError extends Error {
   constructor(public status: 403 | 422, public code: string) { super(code); }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { handler as action } from '../bot-action';
+import { handler as backups } from '../bot-backups';
 import { handler as guilds } from '../bot-guilds';
 import { handler as access } from '../bot-config-access';
 import { handler as collection } from '../bot-config-collection';
@@ -54,6 +55,12 @@ describe('dashboard route guards', () => {
     const response = await support({
       httpMethod: 'POST', headers: { origin: 'https://davimf.dev' }, body: JSON.stringify({ guildId: 'g1', kind: 'access' }),
     } as never, {} as never);
+    if (!response) throw new Error('Expected response');
+    expect(response.statusCode).toBe(401);
+  });
+
+  it('requires a dashboard session for the backups', async () => {
+    const response = await backups({ httpMethod: 'GET', headers: {}, queryStringParameters: { guildId: 'g1' } } as never, {} as never);
     if (!response) throw new Error('Expected response');
     expect(response.statusCode).toBe(401);
   });

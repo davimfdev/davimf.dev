@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import {
-  Activity, BadgeCheck, Bot, Brain, Coins, Crown, Gavel, Gem, LayoutDashboard, Package, PartyPopper, Puzzle, QrCode, ShieldCheck, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, UserSearch, Users, Users2,
+  Activity, ArchiveRestore, BadgeCheck, Bot, Brain, Coins, Crown, Gavel, Gem, LayoutDashboard, Package, PartyPopper, Puzzle, QrCode, ShieldCheck, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, UserSearch, Users, Users2,
   type LucideIcon,
 } from 'lucide-react';
 import { useDashboardContext } from '../dashboardContext';
+import { BackupsSection } from '../Backups';
 import { OwnVipSection } from '../OwnVip';
 import { PixSection } from '../PixKeys';
 import { ProductsSection } from '../Products';
@@ -46,6 +47,7 @@ export const dashboardSections: DashboardSection[] = [
   { id: 'moderation', label: 'Moderação', intro: 'Regras de avisos e punições.', group: 'Proteção', icon: Gavel, element: <ModerationSection /> },
   { id: 'security', label: 'Segurança', intro: 'Proteções automáticas contra spam, invasões e contas roubadas.', group: 'Proteção', icon: ShieldCheck, element: <SecuritySection /> },
   { id: 'verification', label: 'Verificação', intro: 'O que uma pessoa precisa fazer para entrar.', group: 'Proteção', icon: BadgeCheck, element: <VerificationSection /> },
+  { id: 'backups', label: 'Backups', intro: 'Cópias da estrutura do servidor, para voltar atrás depois de um erro ou de um ataque.', group: 'Proteção', icon: ArchiveRestore, element: <BackupsSection />, module: 'Backup' },
   { id: 'welcome', label: 'Boas-vindas', intro: 'O que o bot diz quando alguém chega ou sai.', group: 'Comunidade', icon: Smile, element: <WelcomeSection /> },
   { id: 'self-roles', label: 'Auto-cargos', intro: 'Painéis para os membros escolherem os próprios cargos.', group: 'Comunidade', icon: Tags, element: <SelfRolesSection /> },
   { id: 'levels', label: 'Níveis', intro: 'XP por conversa e por tempo em call.', group: 'Comunidade', icon: TrendingUp, element: <LevelsSection /> },

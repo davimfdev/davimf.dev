@@ -113,6 +113,11 @@ configuration never means typing raw Discord IDs:
 
 `overview` · `channels` · `roles` · `moderation` · `security` · `modules`
 
+`backups` appears when the Backup module is on: versions, comparison, preview, restore history and
+retention. The list comes from the bot database (`GET /api/bot-backups`); everything else goes
+through `bot-action`, and only the server owner can restore, delete or change the retention. What
+comes back, Discord's limits and the deploy order are in the BaseBot README, "Module 5 - Backup".
+
 Access levels are `owner`, `delegate` and `support`; every mutation is written to
 an audit trail (`db/003_dashboard_config_audit.sql`), and mutating endpoints check
 `Origin`/`Referer` against an allowlist before authenticating. The product brief

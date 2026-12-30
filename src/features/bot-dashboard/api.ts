@@ -21,6 +21,7 @@ const messages: Record<string, string> = {
   LIMIT_REACHED: 'O limite de itens foi atingido.',
   NAME_TAKEN: 'já existe um item com este nome.',
   IN_USE: 'Este item ainda está em uso por algum membro e não pode ser excluído.',
+  OWNER_ONLY: 'só o dono do servidor pode fazer isso.',
   TOO_FAST: 'muitos pedidos seguidos. Espere um minuto.',
   RESOURCE_NOT_FOUND: 'Este item não existe mais. Atualize a página.',
 };
@@ -75,6 +76,17 @@ export type GuildConfigResponse = {
   collections: Record<string, unknown[]>;
 };
 
+export type Backup = {
+  id: string; version: number; trigger: 'manual' | 'scheduled' | 'pre-restore'; status: 'running' | 'ready' | 'failed';
+  storage: string; sizeBytes: number | null; counts: Record<string, number>; warnings: string[]; error: string | null; createdAt: string;
+};
+/** `steps`: só os que pedem atenção; `done` conta todos os que já terminaram. */
+export type BackupRestore = {
+  id: string; version: number; status: 'running' | 'done' | 'partial' | 'failed' | 'interrupted'; total: number; done: number;
+  steps: Array<{ name: string; status: 'ok' | 'failed' | 'skipped'; detail: string | null }>; error: string | null; createdAt: string;
+};
+export type BackupList = { isOwner: boolean; backups: Backup[]; restores: BackupRestore[] };
+
 export type BotRequest = { status: 'pending' | 'running' | 'done' | 'failed'; result: string | null };
 
 /** Espera o bot responder a um pedido. `pause`: intervalo entre as consultas; curto quando o servidor já segura a resposta. */
@@ -126,6 +138,7 @@ export const dashboardApi = {
   createAction: (guildId: string, kind: string, payload: Record<string, string>) => request<{ id: string }>('/api/bot-action', {
     method: 'POST', body: JSON.stringify({ guildId, kind, payload }),
   }),
+  backups: (guildId: string) => request<BackupList>(`/api/bot-backups?guildId=${encodeURIComponent(guildId)}`),
   action: (guildId: string, id: string) => request<BotRequest>(`/api/bot-action?guildId=${encodeURIComponent(guildId)}&id=${encodeURIComponent(id)}`),
   collection: (guildId: string, collection: string, method: 'POST' | 'PATCH' | 'DELETE', data: Record<string, unknown> = {}, resourceId?: string) =>
     request<Record<string, unknown>>('/api/bot-config-collection', {

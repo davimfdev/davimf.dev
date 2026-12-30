@@ -28,6 +28,7 @@ export type WebStyleRoute = {
 export const NETLIFY_STYLE_ROUTES: NetlifyStyleRoute[] = [
   { name: 'accounts', paths: ['/api/accounts'], load: () => import('../../../netlify/functions/accounts') },
   { name: 'bot-action', paths: ['/api/bot-action'], load: () => import('../../../netlify/functions/bot-action') },
+  { name: 'bot-backups', paths: ['/api/bot-backups'], load: () => import('../../../netlify/functions/bot-backups') },
   { name: 'bot-config-access', paths: ['/api/bot-config-access'], load: () => import('../../../netlify/functions/bot-config-access') },
   { name: 'bot-config-collection', paths: ['/api/bot-config-collection'], load: () => import('../../../netlify/functions/bot-config-collection') },
   { name: 'bot-config-get', paths: ['/api/bot-config-get'], load: () => import('../../../netlify/functions/bot-config-get') },

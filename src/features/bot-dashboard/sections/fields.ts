@@ -26,7 +26,7 @@ export type ConfigField = {
   /** Vazio é uma escolha (ninguém), e não "voltar ao padrão". */
   keepEmpty?: boolean;
   /** Só aparece com este módulo ligado. */
-  module?: 'Tickets' | 'Sales' | 'Facs';
+  module?: 'Tickets' | 'Sales' | 'Facs' | 'Backup';
   showIf?: (get: (key: string) => unknown) => boolean;
 };
 export type MapField = ConfigField & { column: Column };
@@ -280,4 +280,5 @@ export const moduleFields: ConfigField[] = [
   { key: 'Tickets', label: 'Tickets', kind: 'boolean', description: 'Painel e atendimento. Tickets abertos param de responder até religar.' },
   { key: 'Sales', label: 'Vendas', kind: 'boolean', description: 'Pix, tabela de produtos e orçamentos.' },
   { key: 'Facs', label: 'Facs', kind: 'boolean', description: 'Hierarquia, punições, farm, recrutamento, financeiro e ações.' },
+  { key: 'Backup', label: 'Backup', kind: 'boolean', description: 'Cópias da estrutura do servidor, comparação e restauração.' },
 ];

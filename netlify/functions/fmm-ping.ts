@@ -20,7 +20,7 @@ const HEX64 = /^[0-9a-f]{64}$/;
 const NIVEIS = new Set(['free', 'basic', 'pro']);
 
 // Sem o segundo parametro (Context) das outras funcoes: ele nunca e usado aqui
-// e o eslint do projeto trata parametro nao usado como erro.
+// e o eslint do projeto trata parametro nao usado como erro
 export default async (req: Request) => {
   if (req.method !== 'POST') return errorResponse('Method Not Allowed', 405);
 

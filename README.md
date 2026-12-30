@@ -132,16 +132,22 @@ that page; the bot checks their Discord roles on every request, so the site neve
 who reads a ticket. It needs the bot's Postgres migration `080_ticket_help_desk.sql`; the
 details are in `HELPDESK.md` in the bot's repository.
 
+`templates` (Modelos) sets up a whole server from a ready-made or imported template, with a
+preview, customization and live progress. The bot validates, stores and applies; the site only
+edits the JSON and shows the plan. Format and rules: `SERVER_TEMPLATES.md` in the bot repository.
+
+`automations` (module Automation, off until support turns it on) edits, simulates and
+shows the history of the bot's rules. They live in the bot's SQLite, not here: the page
+sends `automation-*` requests through `dashboard_actions`, and the bot checks everything
+and answers with the triggers, conditions and actions the editor draws. A new one on the
+bot needs no change here, unless it uses a new kind of field.
+
 ### Integrations API: `/api/v1`
 
 Per-guild REST API and signed webhooks for FiveM servers, sites, n8n and other systems.
 Closed (404) until `INTEGRATIONS_API_ENABLED=true`, and the Integrations module is off in
 every guild. The gateway authenticates, limits and queues; the bot checks again and acts.
 Guide and OpenAPI: [`docs/integrations/`](docs/integrations/README.md).
-
-`templates` (Modelos) sets up a whole server from a ready-made or imported template, with a
-preview, customization and live progress. The bot validates, stores and applies; the site only
-edits the JSON and shows the plan. Format and rules: `SERVER_TEMPLATES.md` in the bot repository.
 
 ---
 

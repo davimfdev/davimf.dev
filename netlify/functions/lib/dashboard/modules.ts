@@ -4,7 +4,7 @@ import type { GuildAccess } from './types';
 
 // Nomes de BotModule no bot. "Base" fica de fora: é o módulo do /setup e não desliga.
 // Também é o estado de um servidor novo: tudo desligado (mesmo padrão da coluna no banco).
-export const TOGGLEABLE_MODULES = ['Tickets', 'Sales', 'Facs', 'Integrations', 'Backup'];
+export const TOGGLEABLE_MODULES = ['Tickets', 'Sales', 'Facs', 'Integrations', 'Backup', 'Automation'];
 
 /** O que cada módulo exige. O bot tem o mesmo mapa (GuildConfig.MODULE_REQUIRES) e o aplica mesmo se a lista vier errada. */
 export const MODULE_REQUIRES: Record<string, string[]> = { Sales: ['Tickets'] };

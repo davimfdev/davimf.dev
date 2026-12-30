@@ -59,6 +59,21 @@ describe('bot actions', () => {
     expect(['security', 'security-review', 'security-release'].some((kind) => MEMBER_ACTIONS.has(kind))).toBe(false);
   });
 
+  it('queues an automation without copying its texts to the audit, and refuses what is not one', async () => {
+    const id = '11111111-1111-4111-8111-111111111111';
+    const d = { sql: vi.fn().mockResolvedValue([{ id: '7' }]), audit: vi.fn() };
+    await createAction(access, 'automation-save', { name: 'Oi', definition: '{"trigger":"member_join"}' }, d as never);
+    expect(d.sql.mock.calls[0].slice(1)).toEqual(['g1', 'u1', 'automation-save', { id: '', name: 'Oi', definition: '{"trigger":"member_join"}' }]);
+    expect(d.audit).toHaveBeenLastCalledWith(expect.objectContaining({ operation: 'automation-save', changeSummary: { id: '', name: 'Oi' } }));
+    await createAction(access, 'automation-simulate', { definition: '{}', sample: '{}' }, d as never);
+    await createAction(access, 'automation-runs', { id, before: '9' }, d as never);
+    expect(d.audit).toHaveBeenCalledTimes(1);
+    await expect(createAction(access, 'automation-state', { id, state: 'tudo' }, d as never)).rejects.toMatchObject({ code: 'INVALID_FORMAT' });
+    await expect(createAction(access, 'automation-state', { id: 'x', state: 'on' }, d as never)).rejects.toMatchObject({ code: 'INVALID_FORMAT' });
+    await expect(createAction(access, 'automation-save', { name: 'Oi', definition: 'x'.repeat(30_001) }, d as never)).rejects.toMatchObject({ code: 'TOO_LONG' });
+    expect(MEMBER_ACTIONS.has('automation-save')).toBe(false);
+  });
+
   it('queues what a VIP asks about their own VIP, with nothing that names another one', async () => {
     const vip = { userId: 'u1', guildId: 'g1', accessLevel: 'member' as const };
     const d = deps([{ recent: 0 }]);

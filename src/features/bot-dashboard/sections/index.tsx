@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import {
-  Activity, ArchiveRestore, BadgeCheck, BarChart3, Bot, Brain, Coins, Contact, Crown, Gavel, Gem, HandCoins, Headset, LayoutDashboard, LayoutTemplate, Package, PartyPopper, Percent, Plug, Puzzle, QrCode, Receipt, ShieldAlert, ShieldCheck, ShoppingCart, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, Users, Users2, UserSearch,
+  Activity, ArchiveRestore, BadgeCheck, BarChart3, Bot, Brain, Coins, Contact, Crown, Gavel, Gem, HandCoins, Headset, LayoutDashboard, LayoutTemplate, Package, PartyPopper, Percent, Plug, Puzzle, QrCode, Receipt, ShieldAlert, ShieldCheck, ShoppingCart, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, Users, Users2, UserSearch, Workflow,
   type LucideIcon,
 } from 'lucide-react';
 import { CommissionsSection } from '../Commissions';
@@ -11,6 +11,7 @@ import { HelpDeskSection } from '../HelpDesk';
 import { IntegrationsSection } from '../Integrations';
 import { MonetizationSection } from '../Monetization';
 import { OrdersSection } from '../Orders';
+import { AutomationsSection } from '../Automations';
 import { OwnVipSection } from '../OwnVip';
 import { PixSection } from '../PixKeys';
 import { ProductsSection } from '../Products';
@@ -82,6 +83,7 @@ export const dashboardSections: DashboardSection[] = [
   { id: 'faction', label: 'Facção', intro: 'Permissões, farm, financeiro e painéis da facção.', group: 'Serviços', icon: Users2, element: <FactionSection />, module: 'Facs' },
   { id: 'actions', label: 'Ações', intro: 'Os tipos de ação e onde elas são escaladas.', group: 'Serviços', icon: Swords, element: <ActionsSection />, module: 'Facs' },
   { id: 'integrations', label: 'Integrações', intro: 'Ligue o bot ao seu servidor FiveM, site, n8n ou outro sistema.', group: 'Serviços', icon: Plug, element: <IntegrationsSection />, module: 'Integrations' },
+  { id: 'automations', label: 'Automações', intro: 'Quando algo acontecer, o bot confere as condições e age sozinho.', group: 'Serviços', icon: Workflow, element: <AutomationsSection />, module: 'Automation' },
 ];
 
 /** Cabeçalho da página e o aviso quando ela não está disponível neste servidor. */

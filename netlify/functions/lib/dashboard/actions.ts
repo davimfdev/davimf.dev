@@ -19,6 +19,7 @@ const benefitId: Field = { max: 18, required: true, pattern: /^\d+$/ };
 const ticketId: Field = { ...catalogId, required: true };
 const backupId: Field = { max: 36, required: true, pattern: /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/ };
 const backupKeys: Field = { max: 60_000, required: true };
+const automationId: Field = { max: 36, required: true, pattern: /^[0-9a-f-]{36}$/ };
 const command = {
   name: { max: 70, required: true, pattern: /^\S+( \S+)?$/ }, options: { max: 12_000 }, channelId: { ...channelId, required: false },
 };
@@ -126,6 +127,14 @@ const ACTIONS: Record<string, Record<string, Field>> = {
   'template-apply': { ...templatePlan, seen: { max: 8, required: true, pattern: /^[0-9a-f]+$/ }, confirm: { max: 1, pattern: /^[01]$/ } },
   'template-save': { id: templateId, template },
   'template-delete': { id: { ...templateId, required: true } },
+  // As regras das automações chegam em JSON; quem confere o que tem dentro é o bot.
+  automations: {},
+  'automation-save': { id: { ...automationId, required: false }, name: { max: 80, required: true }, definition: { max: 30_000, required: true } },
+  'automation-state': { id: automationId, state: { max: 4, required: true, pattern: /^(off|test|on)$/ } },
+  'automation-duplicate': { id: automationId },
+  'automation-delete': { id: automationId },
+  'automation-simulate': { definition: { max: 30_000, required: true }, sample: { max: 4000 } },
+  'automation-runs': { id: { ...automationId, required: false }, before: { max: 18, pattern: /^\d+$/ } },
   vip: {},
   'vip-search': { query: { max: 100 }, page: { max: 5, pattern: /^\d+$/ } },
   'vip-call': { name: { max: 100, required: true } },
@@ -151,7 +160,7 @@ export const MEMBER_ACTIONS = new Set(['pix', 'pix-save', 'pix-delete', 'mp-save
   'tickets', 'tickets-closed', 'ticket', 'ticket-reply', 'ticket-update', 'ticket-close', 'ticket-available', 'ticket-stats', 'ticket-ai']);
 
 /** Só leem; não entram na auditoria. */
-const READS = new Set(['commands', 'autocomplete', 'wait', 'members', 'member', 'catalog', 'store', 'store-report', 'store-csv', 'orders', 'order', 'order-check', 'customers', 'customer', 'commissions', 'benefits', 'security', 'backup-diff', 'backup-preview', 'templates', 'template-preview']);
+const READS = new Set(['commands', 'autocomplete', 'wait', 'members', 'member', 'catalog', 'store', 'store-report', 'store-csv', 'orders', 'order', 'order-check', 'customers', 'customer', 'commissions', 'benefits', 'security', 'backup-diff', 'backup-preview', 'templates', 'template-preview', 'automations', 'automation-simulate', 'automation-runs']);
 
 type ActionDeps = { sql: DashboardSql; audit: (entry: AuditEntry) => Promise<void> };
 const defaults: ActionDeps = { sql: botSql, audit: (entry) => writeAudit(entry) };
@@ -192,7 +201,7 @@ export async function createAction(access: { guildId: string; userId: string; ac
   if (READS.has(String(kind)) || access.accessLevel === 'member') return { id };
   // O que foi escrito num formulário pode ser pessoal: a auditoria guarda qual foi, não o conteúdo.
   // A lista de itens de uma restauração é enorme e já fica no histórico dela; o modelo também é grande e fica no bot.
-  const changeSummary = Object.fromEntries(Object.entries(payload).filter(([key]) => !fields[key].sealed && !['values', 'note', 'keys', 'template'].includes(key)));
+  const changeSummary = Object.fromEntries(Object.entries(payload).filter(([key]) => !fields[key].sealed && !['values', 'note', 'keys', 'template', 'definition'].includes(key)));
   await deps.audit({
     actorUserId: access.userId, accessLevel: access.accessLevel, targetGuildId: access.guildId,
     method: 'POST', route: '/api/bot-action', operation: String(kind), resourceType: 'dashboard_action',

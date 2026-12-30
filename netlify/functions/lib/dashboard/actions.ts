@@ -5,7 +5,7 @@ import { validateChannel } from './snapshots';
 import type { AccessLevel } from './types';
 
 export class ActionError extends Error {
-  constructor(public status: 404 | 422 | 429, public code: string, public field?: string) { super(code); }
+  constructor(public status: 403 | 404 | 422 | 429, public code: string, public field?: string) { super(code); }
 }
 
 /** `sealed`: vai criptografado para o bot e fica fora da auditoria. */
@@ -17,6 +17,8 @@ const reportDays = { max: 2, required: true, pattern: /^(7|30|90)$/ };
 const catalogId: Field = { max: 12, pattern: /^[0-9a-f]{12}$/ };
 const benefitId: Field = { max: 18, required: true, pattern: /^\d+$/ };
 const ticketId: Field = { ...catalogId, required: true };
+const backupId: Field = { max: 36, required: true, pattern: /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/ };
+const backupKeys: Field = { max: 60_000, required: true };
 const command = {
   name: { max: 70, required: true, pattern: /^\S+( \S+)?$/ }, options: { max: 12_000 }, channelId: { ...channelId, required: false },
 };
@@ -122,14 +124,25 @@ const ACTIONS: Record<string, Record<string, Field>> = {
   'vip-reveal': { on: { max: 1, required: true, pattern: /^[01]$/ } },
   'vip-access': { userId: snowflake, on: { max: 1, required: true, pattern: /^[01]$/ } },
   'vip-access-all': { on: { max: 1, required: true, pattern: /^[01]$/ } },
+  'backup-create': {},
+  'backup-diff': { id: backupId },
+  'backup-preview': { id: backupId, keys: backupKeys },
+  'backup-restore': { id: backupId, keys: backupKeys, hash: { max: 64, required: true, pattern: /^[0-9a-f]{64}$/ }, confirm: { max: 100 } },
+  'backup-delete': { id: backupId },
+  'backup-settings': {
+    interval: { max: 3, required: true, pattern: /^\d+$/ }, keep: { max: 2, required: true, pattern: /^\d+$/ }, keepDays: { max: 3, required: true, pattern: /^\d+$/ },
+  },
 };
+
+/** Só o dono. O suporte passa daqui porque pode ser o dono também: quem dá a palavra final é o bot, com o Discord. */
+const OWNER_ACTIONS = new Set(['backup-restore', 'backup-delete', 'backup-settings']);
 
 /** Abertos a qualquer pessoa logada: é o bot que confere se ela é vendedora, dona, VIP ou da equipe do ticket, e ele registra o que mudou. */
 export const MEMBER_ACTIONS = new Set(['pix', 'pix-save', 'pix-delete', 'mp-save', 'mp-delete', 'mp-card', 'mp-fee', 'vip', 'vip-search', 'vip-call', 'vip-role', 'vip-reveal', 'vip-access', 'vip-access-all',
   'tickets', 'tickets-closed', 'ticket', 'ticket-reply', 'ticket-update', 'ticket-close', 'ticket-available', 'ticket-stats', 'ticket-ai']);
 
 /** Só leem; não entram na auditoria. */
-const READS = new Set(['commands', 'autocomplete', 'wait', 'members', 'member', 'catalog', 'store', 'store-report', 'store-csv', 'orders', 'order', 'order-check', 'customers', 'customer', 'commissions', 'benefits', 'security']);
+const READS = new Set(['commands', 'autocomplete', 'wait', 'members', 'member', 'catalog', 'store', 'store-report', 'store-csv', 'orders', 'order', 'order-check', 'customers', 'customer', 'commissions', 'benefits', 'security', 'backup-diff', 'backup-preview']);
 
 type ActionDeps = { sql: DashboardSql; audit: (entry: AuditEntry) => Promise<void> };
 const defaults: ActionDeps = { sql: botSql, audit: (entry) => writeAudit(entry) };
@@ -138,6 +151,7 @@ const defaults: ActionDeps = { sql: botSql, audit: (entry) => writeAudit(entry) 
 export async function createAction(access: { guildId: string; userId: string; accessLevel: AccessLevel | 'member' }, kind: unknown, input: unknown, deps: ActionDeps = defaults): Promise<{ id: string }> {
   const fields = typeof kind === 'string' && Object.hasOwn(ACTIONS, kind) ? ACTIONS[kind] : undefined;
   if (!fields) throw new ActionError(422, 'INVALID_KIND');
+  if (OWNER_ACTIONS.has(String(kind)) && access.accessLevel === 'delegate') throw new ActionError(403, 'OWNER_ONLY');
   const data = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
   const payload: Record<string, string> = {};
   for (const [key, field] of Object.entries(fields)) {
@@ -168,7 +182,8 @@ export async function createAction(access: { guildId: string; userId: string; ac
   const id = String(rows[0].id);
   if (READS.has(String(kind)) || access.accessLevel === 'member') return { id };
   // O que foi escrito num formulário pode ser pessoal: a auditoria guarda qual foi, não o conteúdo.
-  const changeSummary = Object.fromEntries(Object.entries(payload).filter(([key]) => !fields[key].sealed && !['values', 'note'].includes(key)));
+  // A lista de itens de uma restauração é enorme e já fica no histórico dela.
+  const changeSummary = Object.fromEntries(Object.entries(payload).filter(([key]) => !fields[key].sealed && !['values', 'note', 'keys'].includes(key)));
   await deps.audit({
     actorUserId: access.userId, accessLevel: access.accessLevel, targetGuildId: access.guildId,
     method: 'POST', route: '/api/bot-action', operation: String(kind), resourceType: 'dashboard_action',

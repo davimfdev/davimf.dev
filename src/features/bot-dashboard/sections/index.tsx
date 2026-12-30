@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 import {
-  Activity, BadgeCheck, BarChart3, Bot, Brain, Coins, Contact, Crown, Gavel, Gem, HandCoins, Headset, LayoutDashboard, Package, PartyPopper, Percent, Plug, Puzzle, QrCode, Receipt, ShieldAlert, ShieldCheck, ShoppingCart, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, Users, Users2, UserSearch,
+  Activity, ArchiveRestore, BadgeCheck, BarChart3, Bot, Brain, Coins, Contact, Crown, Gavel, Gem, HandCoins, Headset, LayoutDashboard, Package, PartyPopper, Percent, Plug, Puzzle, QrCode, Receipt, ShieldAlert, ShieldCheck, ShoppingCart, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, Users, Users2, UserSearch,
   type LucideIcon,
 } from 'lucide-react';
 import { CommissionsSection } from '../Commissions';
 import { CustomersSection } from '../Customers';
 import { useDashboardContext } from '../dashboardContext';
+import { BackupsSection } from '../Backups';
 import { HelpDeskSection } from '../HelpDesk';
 import { IntegrationsSection } from '../Integrations';
 import { MonetizationSection } from '../Monetization';
@@ -56,6 +57,7 @@ export const dashboardSections: DashboardSection[] = [
   { id: 'security-center', label: 'Central de segurança', intro: 'O que as proteções encontraram e o que espera uma decisão sua.', group: 'Proteção', icon: ShieldAlert, element: <SecurityCenterSection /> },
   { id: 'security', label: 'Segurança', intro: 'Proteções automáticas contra spam, invasões e contas roubadas.', group: 'Proteção', icon: ShieldCheck, element: <SecuritySection /> },
   { id: 'verification', label: 'Verificação', intro: 'O que uma pessoa precisa fazer para entrar.', group: 'Proteção', icon: BadgeCheck, element: <VerificationSection /> },
+  { id: 'backups', label: 'Backups', intro: 'Cópias da estrutura do servidor, para voltar atrás depois de um erro ou de um ataque.', group: 'Proteção', icon: ArchiveRestore, element: <BackupsSection />, module: 'Backup' },
   { id: 'welcome', label: 'Boas-vindas', intro: 'O que o bot diz quando alguém chega ou sai.', group: 'Comunidade', icon: Smile, element: <WelcomeSection /> },
   { id: 'self-roles', label: 'Auto-cargos', intro: 'Painéis para os membros escolherem os próprios cargos.', group: 'Comunidade', icon: Tags, element: <SelfRolesSection /> },
   { id: 'levels', label: 'Níveis', intro: 'XP por conversa e por tempo em call.', group: 'Comunidade', icon: TrendingUp, element: <LevelsSection /> },

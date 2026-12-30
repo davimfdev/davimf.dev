@@ -26,7 +26,7 @@ export type ConfigField = {
   /** Vazio é uma escolha (ninguém), e não "voltar ao padrão". */
   keepEmpty?: boolean;
   /** Só aparece com este módulo ligado. */
-  module?: 'Tickets' | 'Sales' | 'Facs';
+  module?: 'Tickets' | 'Sales' | 'Facs' | 'Backup';
   showIf?: (get: (key: string) => unknown) => boolean;
 };
 export type MapField = ConfigField & { column: Column };
@@ -342,4 +342,5 @@ export const moduleFields: ConfigField[] = [
   { key: 'Sales', label: 'Vendas', kind: 'boolean', description: 'Pix, tabela de produtos e orçamentos.' },
   { key: 'Facs', label: 'Facs', kind: 'boolean', description: 'Hierarquia, punições, farm, recrutamento, financeiro e ações.' },
   { key: 'Integrations', label: 'Integrações', kind: 'boolean', description: 'API e webhooks para ligar servidores FiveM, sites, n8n e outros sistemas.' },
+  { key: 'Backup', label: 'Backup', kind: 'boolean', description: 'Cópias da estrutura do servidor, comparação e restauração.' },
 ];

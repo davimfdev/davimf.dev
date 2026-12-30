@@ -73,7 +73,7 @@ function Heat({ heat }: { heat: CommunityReport['heat'] }) {
 /** Barra horizontal com o nome e o valor escritos; a barra só ajuda a comparar. */
 const Bars = ({ rows }: { rows: Array<{ key: string; name: ReactNode; value: number; text: string }> }) => {
   const max = Math.max(...rows.map(({ value }) => value), 1);
-  return <ul className="bd-bars">{rows.map((row) => <li key={row.key}><span>{row.name}</span><b>{row.text}</b><i aria-hidden="true" style={{ width: `${(row.value / max) * 100}%` }} /></li>)}</ul>;
+  return <ul className="bd-meters">{rows.map((row) => <li key={row.key}><span>{row.name}</span><b>{row.text}</b><i aria-hidden="true" style={{ width: `${(row.value / max) * 100}%` }} /></li>)}</ul>;
 };
 
 function Channels({ report }: { report: CommunityReport }) {

@@ -72,12 +72,12 @@
 .bd-heat tbody td[data-empty] { box-shadow: none; background: repeating-linear-gradient(135deg, rgb(var(--fg) / 0.07) 0 1px, transparent 1px 5px); }
 .bd-heat tbody td:hover { outline: 2px solid var(--bd-ink); }
 
-.bd-bars { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; font-size: 0.84rem; }
-.bd-block > .bd-bars, .bd-block > .bd-expiring, .bd-block > .bd-invites { margin-top: 16px; }
-.bd-bars li { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 5px 12px; }
-.bd-bars span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bd-bars b { font-variant-numeric: tabular-nums; }
-.bd-bars i { grid-column: 1 / -1; height: 6px; border-radius: 0 4px 4px 0; background: var(--bd-accent); }
+.bd-meters { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; font-size: 0.84rem; }
+.bd-block > .bd-meters, .bd-block > .bd-expiring, .bd-block > .bd-invites { margin-top: 16px; }
+.bd-meters li { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 5px 12px; }
+.bd-meters span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-meters b { font-variant-numeric: tabular-nums; }
+.bd-meters i { grid-column: 1 / -1; height: 6px; border-radius: 0 4px 4px 0; background: var(--bd-accent); }
 
 .bd-invites { overflow-x: auto; font-size: 0.84rem; }
 .bd-invites th[scope=row] { overflow-wrap: anywhere; }

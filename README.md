@@ -251,6 +251,22 @@ curl http://localhost:3000/health       # {"status":"ok"}
 curl http://localhost:3000/api/_routes  # every registered route
 ```
 
+### Local demo
+
+```bash
+npm install && npm ci --prefix server
+npm run demo              # http://localhost:5173/dashboard
+```
+
+Runs the real site and API with every module on, and no real service behind them:
+both databases are in-memory Postgres, and Discord, the bot, Mercado Pago and e-mail
+are fakes (`scripts/demo/`). It reads no `.env`, and the data is gone when you stop it.
+The sign-in page lets you pick who to be: support, server owner, ticket agent, seller or VIP.
+Pix charges are "paid" by themselves after 12 seconds.
+
+It needs the BaseBot repository for its migrations: `../../Bots/Java/BaseBot`, or set `BASEBOT_DIR`.
+To register a bot, use `800000000000000099.demo.demo` as its token.
+
 ### Scripts
 
 | Command                       | Where     | What                            |

@@ -139,6 +139,10 @@ Closed (404) until `INTEGRATIONS_API_ENABLED=true`, and the Integrations module 
 every guild. The gateway authenticates, limits and queues; the bot checks again and acts.
 Guide and OpenAPI: [`docs/integrations/`](docs/integrations/README.md).
 
+`templates` (Modelos) sets up a whole server from a ready-made or imported template, with a
+preview, customization and live progress. The bot validates, stores and applies; the site only
+edits the JSON and shows the plan. Format and rules: `SERVER_TEMPLATES.md` in the bot repository.
+
 ---
 
 ## Payments

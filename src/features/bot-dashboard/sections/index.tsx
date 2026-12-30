@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import {
-  Activity, ArchiveRestore, BadgeCheck, BarChart3, Bot, Brain, Coins, Contact, Crown, Gavel, Gem, HandCoins, Headset, LayoutDashboard, Package, PartyPopper, Percent, Plug, Puzzle, QrCode, Receipt, ShieldAlert, ShieldCheck, ShoppingCart, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, Users, Users2, UserSearch,
+  Activity, ArchiveRestore, BadgeCheck, BarChart3, Bot, Brain, Coins, Contact, Crown, Gavel, Gem, HandCoins, Headset, LayoutDashboard, LayoutTemplate, Package, PartyPopper, Percent, Plug, Puzzle, QrCode, Receipt, ShieldAlert, ShieldCheck, ShoppingCart, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, Users, Users2, UserSearch,
   type LucideIcon,
 } from 'lucide-react';
 import { CommissionsSection } from '../Commissions';
@@ -16,6 +16,7 @@ import { PixSection } from '../PixKeys';
 import { ProductsSection } from '../Products';
 import { RevenueSection } from '../Revenue';
 import { StoreSection } from '../Store';
+import { TemplatesSection } from '../Templates';
 import { BotSection } from './BotSection';
 import { ChannelsSection } from './ChannelsSection';
 import { CommunitySection, EconomySection, EventsSection, LevelsSection, QuizSection, SelfRolesSection, VipSection } from './CommunitySections';
@@ -47,6 +48,7 @@ export type DashboardSection = {
 /** Uma entrada por página: daqui saem o menu e as rotas. */
 export const dashboardSections: DashboardSection[] = [
   { id: 'overview', label: 'Visão geral', group: 'Geral', icon: LayoutDashboard, element: <OverviewSection /> },
+  { id: 'templates', label: 'Modelos', intro: 'Monte canais, cargos e configurações de uma vez, com tudo à vista antes.', group: 'Geral', icon: LayoutTemplate, element: <TemplatesSection /> },
   { id: 'members', label: 'Membros', intro: 'XP, economia, tempo em call e ações em cada pessoa.', group: 'Geral', icon: UserSearch, element: <MembersSection /> },
   { id: 'commands', label: 'Comandos', intro: 'Tudo que o bot faz no Discord, direto daqui.', group: 'Geral', icon: Terminal, element: <CommandsSection /> },
   { id: 'bot', label: 'Bot', intro: 'A cara do bot no seu servidor.', group: 'Geral', icon: Bot, element: <BotSection /> },

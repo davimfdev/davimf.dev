@@ -22,6 +22,10 @@ const backupKeys: Field = { max: 60_000, required: true };
 const command = {
   name: { max: 70, required: true, pattern: /^\S+( \S+)?$/ }, options: { max: 12_000 }, channelId: { ...channelId, required: false },
 };
+/** Um modelo pronto (nome) ou do cliente (id do bot). O conteúdo quem confere é o bot, que também o guarda. */
+const templateId: Field = { max: 20, pattern: /^[a-z0-9]+$/ };
+const template: Field = { max: 60_000, required: true };
+const templatePlan = { id: { ...templateId, required: true }, template, choices: { max: 12_000 }, overwrite: { max: 1, pattern: /^[01]$/ } };
 const url: Field = { max: 500, required: true, pattern: /^https:\/\/\S+$/ };
 
 /** O que o site pode pedir ao bot (os botões do /setup que agem no Discord) e os campos de cada pedido. */
@@ -117,6 +121,11 @@ const ACTIONS: Record<string, Record<string, Field>> = {
   'ticket-available': { on: { max: 1, required: true, pattern: /^[01]$/ } },
   'ticket-stats': { days: { max: 2, required: true, pattern: /^(0|7|30|90)$/ } },
   'ticket-ai': { id: ticketId, mode: { max: 7, required: true, pattern: /^(summary|reply)$/ } },
+  templates: {},
+  'template-preview': templatePlan,
+  'template-apply': { ...templatePlan, seen: { max: 8, required: true, pattern: /^[0-9a-f]+$/ }, confirm: { max: 1, pattern: /^[01]$/ } },
+  'template-save': { id: templateId, template },
+  'template-delete': { id: { ...templateId, required: true } },
   vip: {},
   'vip-search': { query: { max: 100 }, page: { max: 5, pattern: /^\d+$/ } },
   'vip-call': { name: { max: 100, required: true } },
@@ -142,7 +151,7 @@ export const MEMBER_ACTIONS = new Set(['pix', 'pix-save', 'pix-delete', 'mp-save
   'tickets', 'tickets-closed', 'ticket', 'ticket-reply', 'ticket-update', 'ticket-close', 'ticket-available', 'ticket-stats', 'ticket-ai']);
 
 /** Só leem; não entram na auditoria. */
-const READS = new Set(['commands', 'autocomplete', 'wait', 'members', 'member', 'catalog', 'store', 'store-report', 'store-csv', 'orders', 'order', 'order-check', 'customers', 'customer', 'commissions', 'benefits', 'security', 'backup-diff', 'backup-preview']);
+const READS = new Set(['commands', 'autocomplete', 'wait', 'members', 'member', 'catalog', 'store', 'store-report', 'store-csv', 'orders', 'order', 'order-check', 'customers', 'customer', 'commissions', 'benefits', 'security', 'backup-diff', 'backup-preview', 'templates', 'template-preview']);
 
 type ActionDeps = { sql: DashboardSql; audit: (entry: AuditEntry) => Promise<void> };
 const defaults: ActionDeps = { sql: botSql, audit: (entry) => writeAudit(entry) };
@@ -182,8 +191,8 @@ export async function createAction(access: { guildId: string; userId: string; ac
   const id = String(rows[0].id);
   if (READS.has(String(kind)) || access.accessLevel === 'member') return { id };
   // O que foi escrito num formulário pode ser pessoal: a auditoria guarda qual foi, não o conteúdo.
-  // A lista de itens de uma restauração é enorme e já fica no histórico dela.
-  const changeSummary = Object.fromEntries(Object.entries(payload).filter(([key]) => !fields[key].sealed && !['values', 'note', 'keys'].includes(key)));
+  // A lista de itens de uma restauração é enorme e já fica no histórico dela; o modelo também é grande e fica no bot.
+  const changeSummary = Object.fromEntries(Object.entries(payload).filter(([key]) => !fields[key].sealed && !['values', 'note', 'keys', 'template'].includes(key)));
   await deps.audit({
     actorUserId: access.userId, accessLevel: access.accessLevel, targetGuildId: access.guildId,
     method: 'POST', route: '/api/bot-action', operation: String(kind), resourceType: 'dashboard_action',
@@ -192,14 +201,14 @@ export async function createAction(access: { guildId: string; userId: string; ac
   return { id };
 }
 
-/** Segura a resposta por até 7s (a função tem 10s) para o site receber assim que o bot terminar. */
+/** Segura a resposta por até 7s (a função tem 10s) para o site receber assim que o bot terminar ou contar o andamento. */
 export async function readAction(owner: { guildId: string; userId: string }, id: string | undefined, sql: DashboardSql = botSql, holdMs = 7000) {
   if (!id || !/^\d{1,18}$/.test(id)) throw new ActionError(422, 'INVALID_ID');
   for (const until = Date.now() + holdMs; ;) {
     const [row] = await sql`SELECT status, result FROM dashboard_actions
       WHERE id = ${id} AND guild_id = ${owner.guildId} AND user_id = ${owner.userId}`;
     if (!row) throw new ActionError(404, 'NOT_FOUND');
-    if (row.status === 'done' || row.status === 'failed' || Date.now() >= until) return { status: row.status, result: row.result };
+    if (row.status === 'done' || row.status === 'failed' || row.result || Date.now() >= until) return { status: row.status, result: row.result };
     await new Promise((resolve) => setTimeout(resolve, 400));
   }
 }

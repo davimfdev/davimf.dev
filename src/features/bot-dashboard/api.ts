@@ -143,13 +143,16 @@ export type CommunityLive = {
 
 export type BotRequest = { status: 'pending' | 'running' | 'done' | 'failed'; result: string | null };
 
-/** Espera o bot responder a um pedido. `pause`: intervalo entre as consultas; curto quando o servidor já segura a resposta. */
-export async function waitForBot<T extends BotRequest>(read: () => Promise<T>, pause = 2000): Promise<T> {
+/** Espera o bot responder a um pedido. `pause`: intervalo entre as consultas; curto quando o servidor já segura a resposta.
+ * `onProgress`: recebe o andamento de um pedido demorado; cada novidade renova o prazo. */
+export async function waitForBot<T extends BotRequest>(read: () => Promise<T>, pause = 2000, onProgress?: (result: string) => void): Promise<T> {
+  let last = '';
   // 30s para o bot pegar o pedido; depois disso ele pode levar alguns minutos (o setup cria um canal por vez).
-  for (const started = Date.now(); Date.now() - started < 240_000;) {
-    await new Promise((resolve) => setTimeout(resolve, pause));
+  for (let started = Date.now(); Date.now() - started < 240_000;) {
+    await new Promise((resolve) => setTimeout(resolve, last ? Math.max(pause, 1500) : pause));
     const request = await read();
     if (request.status === 'done' || request.status === 'failed') return request;
+    if (request.result && request.result !== last) { last = request.result; started = Date.now(); onProgress?.(last); }
     if (request.status === 'pending' && Date.now() - started > 30_000) break;
   }
   throw new Error('O bot não respondeu. Confira se ele está online e atualizado.');

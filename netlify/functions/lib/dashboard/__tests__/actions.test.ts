@@ -150,4 +150,23 @@ describe('bot actions', () => {
     await expect(readAction({ guildId: 'g1', userId: 'u1' }, '7', sql as never)).resolves.toEqual({ status: 'done', result: 'ok' });
     expect(sql.mock.calls[1].slice(1)).toEqual(['7', 'g1', 'u1']);
   });
+
+  it('queues a template without copying it to the audit, and does not audit previews', async () => {
+    const d = deps([{ id: '9' }]);
+    const plan = { id: 'loja', template: '{"format":"basebot-template"}', choices: '{}', overwrite: '0' };
+    await createAction(access, 'template-apply', { ...plan, seen: 'abc123', confirm: '1' }, d as never);
+    expect(d.sql.mock.calls[0]).toContainEqual({ ...plan, seen: 'abc123', confirm: '1' });
+    expect(d.audit.mock.calls[0][0].changeSummary).toEqual({ id: 'loja', choices: '{}', overwrite: '0', seen: 'abc123', confirm: '1' });
+    await createAction(access, 'template-preview', plan, d as never);
+    expect(d.audit).toHaveBeenCalledTimes(1);
+    await expect(createAction(access, 'template-apply', plan, d as never)).rejects.toMatchObject({ code: 'REQUIRED' });
+    await expect(createAction(access, 'template-save', { template: 'x'.repeat(60_001) }, d as never)).rejects.toMatchObject({ code: 'TOO_LONG' });
+    await expect(createAction({ ...access, accessLevel: 'member' }, 'template-delete', { id: '../x' }, d as never)).rejects.toMatchObject({ code: 'INVALID_FORMAT' });
+  });
+
+  it('answers right away when a running request has progress to tell', async () => {
+    const sql = vi.fn().mockResolvedValue([{ status: 'running', result: '{"done":1}' }]);
+    await expect(readAction({ guildId: 'g1', userId: 'u1' }, '7', sql as never)).resolves.toEqual({ status: 'running', result: '{"done":1}' });
+    expect(sql).toHaveBeenCalledTimes(1);
+  });
 });

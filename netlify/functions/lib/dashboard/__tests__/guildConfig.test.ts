@@ -44,4 +44,15 @@ describe('guild config patches', () => {
     await expect(patchGuildConfig(access, { column: 'dashboard_access' as never, set: {}, remove: [] }, deps() as never))
       .rejects.toMatchObject({ code: 'COLUMN_FORBIDDEN', status: 422 });
   });
+
+  it('lets only the owner and the support change the weekly report', async () => {
+    const delegate = { ...access, accessLevel: 'delegate' as const, canManageAccess: false };
+    for (const patch of [{ set: { 'report:weekly': true }, remove: [] }, { set: {}, remove: ['report:weekly'] }]) {
+      const d = deps();
+      await expect(patchGuildConfig(delegate, { column: 'toggles', ...patch }, d as never)).rejects.toMatchObject({ code: 'OWNER_ONLY', status: 403 });
+      expect(d.sql).not.toHaveBeenCalled();
+      await patchGuildConfig(access, { column: 'toggles', ...patch }, d as never);
+      expect(d.sql).toHaveBeenCalledOnce();
+    }
+  });
 });

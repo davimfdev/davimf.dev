@@ -28,6 +28,7 @@ export type WebStyleRoute = {
 export const NETLIFY_STYLE_ROUTES: NetlifyStyleRoute[] = [
   { name: 'accounts', paths: ['/api/accounts'], load: () => import('../../../netlify/functions/accounts') },
   { name: 'bot-action', paths: ['/api/bot-action'], load: () => import('../../../netlify/functions/bot-action') },
+  { name: 'bot-community', paths: ['/api/bot-community'], load: () => import('../../../netlify/functions/bot-community') },
   { name: 'bot-config-access', paths: ['/api/bot-config-access'], load: () => import('../../../netlify/functions/bot-config-access') },
   { name: 'bot-config-collection', paths: ['/api/bot-config-collection'], load: () => import('../../../netlify/functions/bot-config-collection') },
   { name: 'bot-config-get', paths: ['/api/bot-config-get'], load: () => import('../../../netlify/functions/bot-config-get') },
@@ -81,6 +82,7 @@ export const PAYMENTS_PATHS: string[] = [
 
 export const WEB_STYLE_ROUTES: WebStyleRoute[] = [
   { name: 'payments', paths: PAYMENTS_PATHS, load: () => import('../../../netlify/functions/payments') },
+  { name: 'bot-community-live', paths: ['/api/bot-community-live'], load: () => import('../../../netlify/functions/bot-community-live') },
   { name: 'callback', paths: ['/api/callback'], load: () => import('../../../netlify/functions/callback') },
   // `config.path` era "/api/deleteurl"; "/api/delete-url" é o caminho que o
   // UrlShortener.tsx sempre chamou (e que estava 404 na Netlify por causa do hífen).

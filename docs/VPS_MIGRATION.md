@@ -181,6 +181,8 @@ endpoint, não o servidor inteiro.
 | `bot-guilds` | `/api/bot-guilds` | GET | cookie | `BOT_CONFIG_DATABASE_URL`, `BOT_SUPPORT_USER_IDS` | |
 | `bot-guilds-list` | `/api/bot-guilds-list` | GET | discord | `BOT_CONFIG_DATABASE_URL` | |
 | `bot-config-get` | `/api/bot-config-get` | GET | cookie | `BOT_CONFIG_DATABASE_URL` | |
+| `bot-community` | `/api/bot-community` | GET | cookie | `BOT_CONFIG_DATABASE_URL` | Histórico de 7, 30 ou 90 dias. Precisa da `060` do banco do bot; sem ela responde vazio |
+| `bot-community-live` | `/api/bot-community-live` | GET | cookie | `BOT_CONFIG_DATABASE_URL` | JSON ou Server-Sent Events. A resposta já manda `X-Accel-Buffering: no`; se um proxy segurar o fluxo, o painel consulta a cada 30s |
 | `bot-config-patch` | `/api/bot-config-patch` | PATCH | cookie | `BOT_CONFIG_DATABASE_URL` | Checa `Origin`/`Referer` contra allowlist antes da auth |
 | `bot-config-modules` | `/api/bot-config-modules` | PATCH | cookie, só suporte | `BOT_CONFIG_DATABASE_URL` | idem |
 | `bot-hosted` | `/api/bot-hosted` | GET/POST/PATCH/DELETE | cookie, só suporte | `BOT_CONFIG_DATABASE_URL`, `BOT_SUPPORT_USER_IDS`, `BOT_TOKENS_KEY` | Bots da instalação única |

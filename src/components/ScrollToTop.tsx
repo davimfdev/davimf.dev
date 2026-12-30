@@ -34,7 +34,9 @@ export function ScrollToTop() {
     // não uma transição. Animar a rolagem da página inteira a cada navegação
     // é lento e desorientador, ainda mais numa página comprida.
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-  }, [location.pathname, location.hash, navigationType]);
+    // `navigationType` fora da lista: trocar só a query (o período de um gráfico) não é ir para outra página.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname, location.hash]);
 
   return null;
 }

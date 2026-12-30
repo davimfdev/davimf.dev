@@ -2,16 +2,9 @@ import React from 'react';
 import { Pie } from 'react-chartjs-2';
 import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js';
 import { DATA_PALETTE_CATEGORY } from '../lib/palettes/dataPalettes';
+import { tokenColor } from '../lib/tokenColor';
 
 ChartJS.register(ArcElement, Tooltip, Legend);
-
-/** Chart.js pinta em canvas, onde `var()` não resolve: o token é lido do DOM. */
-function tokenColor(name: string, alpha: number): string {
-  const channels = getComputedStyle(document.documentElement)
-    .getPropertyValue(`--${name}`)
-    .trim();
-  return `rgb(${channels} / ${alpha})`;
-}
 
 interface Transaction {
   amount: string;

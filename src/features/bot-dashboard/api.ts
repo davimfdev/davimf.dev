@@ -22,6 +22,7 @@ const messages: Record<string, string> = {
   NAME_TAKEN: 'já existe um item com este nome.',
   IN_USE: 'Este item ainda está em uso por algum membro e não pode ser excluído.',
   TOO_FAST: 'muitos pedidos seguidos. Espere um minuto.',
+  OWNER_ONLY: 'só o dono do servidor muda isto.',
   RESOURCE_NOT_FOUND: 'Este item não existe mais. Atualize a página.',
 };
 
@@ -75,6 +76,38 @@ export type GuildConfigResponse = {
   collections: Record<string, unknown[]>;
 };
 
+export type CommunityTotals = {
+  members: number | null; joins: number; leaves: number; active: number | null; messages: number; voiceMs: number;
+  kept7: { joins: number; kept: number }; kept30: { joins: number; kept: number };
+};
+/** Nulo = o bot não registrou o dia. `retention`: média dos 7 dias de entradas que completaram uma semana ali. */
+export type CommunityPoint = {
+  day: string; members: number | null; joins: number | null; leaves: number | null; active: number | null;
+  messages: number | null; voiceMs: number | null; retention: number | null;
+};
+type CommunityChannel = { id: string; messages: number; voiceMs: number };
+/** Só dias completos: `to` é ontem. `heat`: [domingo..sábado][hora] = média de [mensagens, ms em call]. */
+export type CommunityReport = {
+  days: number; from: string; to: string; since: string | null; comparable: boolean;
+  coverage: { recorded: number; partial: number };
+  points: CommunityPoint[]; previousPoints: CommunityPoint[] | null;
+  totals: CommunityTotals; previousTotals: CommunityTotals | null;
+  heat: Array<Array<[number, number] | null>>;
+  topText: CommunityChannel[]; topVoice: CommunityChannel[];
+  invites: { unknown: number; more: number; rows: Array<{ source: string; code: string | null; inviter: string | null; joins: number; stayed: number }> };
+  vips: { active: number; before: number; expiring: Array<{ userId: string; plan: string; expiresAt: string }> };
+  modules: Record<string, Record<string, number>>;
+};
+/** `state` é nulo quando o bot ainda não publica isto. Níveis, moedas e tickets só vêm com o sistema ligado. */
+export type CommunityLive = {
+  online: boolean; updatedAt: string | null;
+  state: {
+    members: number; ping: number; calls: Array<{ id: string; name: string; count: number; people: string[] }>;
+    today: { joins: number; leaves: number; messages: number; voiceMs: number; active: number };
+    levels?: Array<[number, number | null, number]>; coins?: number; currency?: string; ticketsOpen?: number; vipNames?: Record<string, string>;
+  } | null;
+};
+
 export type BotRequest = { status: 'pending' | 'running' | 'done' | 'failed'; result: string | null };
 
 /** Espera o bot responder a um pedido. `pause`: intervalo entre as consultas; curto quando o servidor já segura a resposta. */
@@ -89,11 +122,15 @@ export async function waitForBot<T extends BotRequest>(read: () => Promise<T>, p
   throw new Error('O bot não respondeu. Confira se ele está online e atualizado.');
 }
 
+export const communityLiveUrl = (guildId: string) => `/api/bot-community-live?guildId=${encodeURIComponent(guildId)}`;
+
 export const dashboardApi = {
   session: () => request<DashboardSession>('/api/dashboard-session'),
   guilds: () => request<DashboardGuild[]>('/api/bot-guilds'),
   syncGuilds: () => request<DashboardGuild[]>('/api/bot-guilds', { method: 'POST' }),
   config: (guildId: string, signal?: AbortSignal) => request<GuildConfigResponse>(`/api/bot-config-get?guildId=${encodeURIComponent(guildId)}`, { signal }),
+  community: (guildId: string, days: number, signal?: AbortSignal) => request<CommunityReport>(`/api/bot-community?guildId=${encodeURIComponent(guildId)}&days=${days}`, { signal }),
+  communityLive: (guildId: string) => request<CommunityLive>(communityLiveUrl(guildId)),
   patch: (guildId: string, column: string, set: Record<string, unknown>, remove: string[] = []) => request<{ ok: true }>('/api/bot-config-patch', {
     method: 'PATCH', body: JSON.stringify({ guildId, column, set, remove }),
   }),

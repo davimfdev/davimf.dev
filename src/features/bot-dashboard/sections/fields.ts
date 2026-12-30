@@ -187,6 +187,12 @@ export const configFields = {
     description: `Aceita markdown do Discord. ${SEPARATOR_HINT} Vazio usa a mensagem padrão.`,
   })],
   tickets: [setting('ticket:inactive-hours', 'Fechar depois de quantas horas sem mensagens', 'number', { min: 0, max: 720, placeholder: 'Desligado', description: 'O bot avisa na metade do tempo. Só vale para tickets que alguém da equipe já assumiu; 0 desliga.' })],
+  ticketAlerts: [channel('ticket:alert-channel', 'Avisos de prazo', { description: 'Onde o bot chama a equipe quando um ticket passa do prazo. Sem canal, vai para o log de Tickets.' })],
+  ticketExtras: [
+    toggle('ticket:sales', 'Mostrar as compras do cliente', 'Orçamentos, pedidos e compras aparecem para quem atende o ticket.', { module: 'Sales' }),
+    toggle('ticket:ai', 'Resumo e sugestões por IA', 'A conversa vai para a OpenAI, sem os nomes, só quando alguém da equipe clica. Nada é enviado ao cliente sozinho. Depende de quem hospeda o bot ter ligado a IA.'),
+    setting('ticket:ai-limit', 'Limite de pedidos de IA por mês', 'number', { min: 0, max: 100_000, placeholder: 'O de quem hospeda', showIf: (get) => get('ticket:ai') === true }),
+  ],
   actions: [channel('acoes-escalacoes', 'Escalações'), channel('acoes-alinhamentos', 'Alinhamentos')],
   farm: [setting('farm-items', 'Materiais', 'lines', { description: 'Um por linha, até 25. Aparecem no /farm e no /produzir.' })],
   permissions: [
@@ -222,6 +228,19 @@ export const collectionFields = {
     { key: 'discord_category_id', label: 'Categoria do Discord', kind: 'category', required: true, description: 'Onde os canais de atendimento são criados.' },
     { key: 'staff_role_ids', label: 'Cargos que atendem', kind: 'roles', required: true, max: 20 },
     { key: 'description', label: 'Descrição', kind: 'textarea', maxLength: 200, placeholder: 'Aparece no menu para quem vai abrir o ticket.' },
+    { key: 'first_response_minutes', label: 'Prazo da primeira resposta', kind: 'duration', unitSeconds: 60, description: 'Vazio não tem prazo.' },
+    { key: 'resolution_minutes', label: 'Prazo para resolver', kind: 'duration', unitSeconds: 60, description: 'Conta desde a abertura, ou desde que o ticket chegou nesta equipe.' },
+    { key: 'form_questions', label: 'Perguntas ao abrir', kind: 'textarea', maxLength: 190, placeholder: 'Número do pedido*\nQual foi o erro?', description: 'Além do motivo. Uma por linha, até 4, com até 45 letras. Um * no fim torna obrigatória.' },
+    { key: 'auto_assign', label: 'Distribuir automaticamente', kind: 'boolean', description: 'Cada ticket vai para quem está disponível na equipe e com menos tickets abertos.' },
+  ],
+  'ticket-states': [
+    { key: 'name', label: 'Nome', kind: 'text', required: true, maxLength: 40, placeholder: 'Ex.: Aguardando cliente' },
+    { key: 'position', label: 'Ordem', kind: 'number', required: true, min: 0, max: 99, placeholder: '1', description: 'O ticket abre no primeiro e passa para o segundo quando alguém assume.' },
+  ],
+  'ticket-tags': [{ key: 'name', label: 'Nome', kind: 'text', required: true, maxLength: 40, placeholder: 'Ex.: Reembolso' }],
+  'ticket-replies': [
+    { key: 'title', label: 'Título', kind: 'text', required: true, maxLength: 80, placeholder: 'Ex.: Pedir comprovante' },
+    { key: 'body', label: 'Resposta', kind: 'textarea', required: true, maxLength: 1800 },
   ],
   'self-roles': [
     { key: 'title', label: 'Título', kind: 'text', required: true, maxLength: 80, placeholder: 'Ex.: Escolha suas cores' },

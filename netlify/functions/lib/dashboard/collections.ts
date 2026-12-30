@@ -12,6 +12,9 @@ export const COLLECTION_TABLES = {
   'action-types': 'fac_action_types',
   'vip-plans': 'vip_plans',
   'verification-questions': 'verification_questions',
+  'ticket-states': 'ticket_states',
+  'ticket-tags': 'ticket_tags',
+  'ticket-replies': 'ticket_replies',
 } as const;
 
 export type CollectionName = keyof typeof COLLECTION_TABLES;
@@ -41,6 +44,11 @@ const RULES: Record<CollectionName, Record<string, Rule>> = {
     description: text(200),
     discord_category_id: { type: 'category', required: true },
     staff_role_ids: { type: 'roles', required: true, max: 20 },
+    first_response_minutes: int(1, 43_200),
+    resolution_minutes: int(1, 525_600),
+    auto_assign: { type: 'bool' },
+    // Uma pergunta por linha: o formulário do Discord tem 5 campos (o motivo usa um) e rótulos de até 45, fora o * de obrigatória.
+    form_questions: { ...text(190), pattern: /^[^\n]{1,46}(\n[^\n]{1,46}){0,3}$/ },
   },
   'self-roles': {
     title: text(80, true),
@@ -81,6 +89,9 @@ const RULES: Record<CollectionName, Record<string, Rule>> = {
     vip_role_id: { type: 'role' },
   },
   'verification-questions': { prompt: text(45, true) }, // teto do rótulo de campo no Discord
+  'ticket-states': { name: text(40, true), position: int(0, 99, true) },
+  'ticket-tags': { name: text(40, true) },
+  'ticket-replies': { title: text(80, true), body: text(1800, true) },
 };
 
 type Clean = Record<string, string | number | boolean | string[] | null>;
@@ -157,11 +168,14 @@ export async function listCollection(name: CollectionName, access: GuildAccess, 
     case 'action-types': return sql`SELECT * FROM fac_action_types WHERE guild_id = ${guildId} ORDER BY name, id`;
     case 'vip-plans': return sql`SELECT * FROM vip_plans WHERE guild_id = ${guildId} ORDER BY position, created_at`;
     case 'verification-questions': return sql`SELECT * FROM verification_questions WHERE guild_id = ${guildId} ORDER BY position`;
+    case 'ticket-states': return sql`SELECT * FROM ticket_states WHERE guild_id = ${guildId} ORDER BY position, created_at`;
+    case 'ticket-tags': return sql`SELECT * FROM ticket_tags WHERE guild_id = ${guildId} ORDER BY name`;
+    case 'ticket-replies': return sql`SELECT * FROM ticket_replies WHERE guild_id = ${guildId} ORDER BY title`;
   }
 }
 
 /** Tetos das telas do bot: 25 opções por menu, 8 painéis em auto-cargos e 5 campos por formulário. */
-const LIMITS: Partial<Record<CollectionName, number>> = { 'ticket-categories': 25, 'level-rewards': 25, 'shop-items': 25, 'vip-plans': 25, 'self-roles': 8, 'verification-questions': 5 };
+const LIMITS: Partial<Record<CollectionName, number>> = { 'ticket-categories': 25, 'level-rewards': 25, 'shop-items': 25, 'vip-plans': 25, 'self-roles': 8, 'verification-questions': 5, 'ticket-states': 10, 'ticket-tags': 25, 'ticket-replies': 25 };
 
 async function checkLimit(name: CollectionName, access: GuildAccess, data: Clean, sql: DashboardSql) {
   const limit = LIMITS[name];
@@ -180,8 +194,8 @@ export async function createCollectionItem(
   const id = randomUUID();
   const rows = await guarded(async () => {
     switch (name) {
-      case 'ticket-categories': return sql`INSERT INTO ticket_categories (id, guild_id, name, emoji, description, discord_category_id, staff_role_ids)
-        VALUES (${id}, ${guildId}, ${data.name}, ${data.emoji}, ${data.description}, ${data.discord_category_id}, ${data.staff_role_ids}::jsonb) RETURNING *`;
+      case 'ticket-categories': return sql`INSERT INTO ticket_categories (id, guild_id, name, emoji, description, discord_category_id, staff_role_ids, first_response_minutes, resolution_minutes, auto_assign, form_questions)
+        VALUES (${id}, ${guildId}, ${data.name}, ${data.emoji}, ${data.description}, ${data.discord_category_id}, ${data.staff_role_ids}::jsonb, ${data.first_response_minutes}, ${data.resolution_minutes}, ${data.auto_assign}, ${data.form_questions}) RETURNING *`;
       case 'self-roles': {
         await sql`INSERT INTO self_role_panels (id, guild_id, title, description, style, unique_choice)
           VALUES (${id}, ${guildId}, ${data.title}, ${data.description}, ${data.style}, ${data.unique_choice})`;
@@ -200,6 +214,9 @@ export async function createCollectionItem(
         VALUES (${id}, ${guildId}, ${data.name}, ${data.xp_bonus_pct}, ${data.eco_bonus_pct}, ${data.default_duration_minutes}, ${data.has_call}, ${data.use_control_role}, ${data.discord_category_id}, ${data.vip_role_id}) RETURNING *`;
       case 'verification-questions': return sql`INSERT INTO verification_questions (id, guild_id, position, prompt)
         SELECT ${id}, ${guildId}, coalesce(max(position) + 1, 0), ${data.prompt} FROM verification_questions WHERE guild_id = ${guildId} RETURNING *`;
+      case 'ticket-states': return sql`INSERT INTO ticket_states (id, guild_id, name, position) VALUES (${id}, ${guildId}, ${data.name}, ${data.position}) RETURNING *`;
+      case 'ticket-tags': return sql`INSERT INTO ticket_tags (id, guild_id, name) VALUES (${id}, ${guildId}, ${data.name}) RETURNING *`;
+      case 'ticket-replies': return sql`INSERT INTO ticket_replies (id, guild_id, title, body) VALUES (${id}, ${guildId}, ${data.title}, ${data.body}) RETURNING *`;
     }
   });
   await writeAudit({ actorUserId: access.userId, accessLevel: access.accessLevel, targetGuildId: guildId, method: 'POST', route: '/api/bot-config-collection', operation: 'create', resourceType: name, resourceId: String(rows[0].id), changeSummary: data, result: 'success' }, sql);
@@ -228,7 +245,7 @@ export async function updateCollectionItem(
   const data = await clean(name, guildId, input, sql);
   const rows = await guarded(async () => {
     switch (name) {
-      case 'ticket-categories': return sql`UPDATE ticket_categories SET name=${data.name}, emoji=${data.emoji}, description=${data.description}, discord_category_id=${data.discord_category_id}, staff_role_ids=${data.staff_role_ids}::jsonb WHERE guild_id=${guildId} AND id=${resourceId} RETURNING *`;
+      case 'ticket-categories': return sql`UPDATE ticket_categories SET name=${data.name}, emoji=${data.emoji}, description=${data.description}, discord_category_id=${data.discord_category_id}, staff_role_ids=${data.staff_role_ids}::jsonb, first_response_minutes=${data.first_response_minutes}, resolution_minutes=${data.resolution_minutes}, auto_assign=${data.auto_assign}, form_questions=${data.form_questions} WHERE guild_id=${guildId} AND id=${resourceId} RETURNING *`;
       case 'self-roles': return saveSelfRole(guildId, resourceId, data, sql);
       case 'level-rewards': return sql`UPDATE level_rewards SET role_id=${data.role_id} WHERE guild_id=${guildId} AND level::text=${resourceId} RETURNING level AS id, *`;
       case 'quiz': return sql`UPDATE quiz_questions SET question=${data.question}, correct=${data.correct}, wrong1=${data.wrong1}, wrong2=${data.wrong2}, wrong3=${data.wrong3} WHERE guild_id=${guildId} AND id=${resourceId} RETURNING *`;
@@ -236,6 +253,9 @@ export async function updateCollectionItem(
       case 'action-types': return sql`UPDATE fac_action_types SET name=${data.name}, category=${data.category}, max_contingent=${data.max_contingent}, min_contingent=${data.min_contingent}, dirty_money=${data.dirty_money} WHERE guild_id=${guildId} AND id=${resourceId} RETURNING *`;
       case 'vip-plans': return sql`UPDATE vip_plans SET name=${data.name}, xp_bonus_pct=${data.xp_bonus_pct}, eco_bonus_pct=${data.eco_bonus_pct}, default_duration_minutes=${data.default_duration_minutes}, has_call=${data.has_call}, use_control_role=${data.use_control_role}, discord_category_id=${data.discord_category_id}, vip_role_id=${data.vip_role_id}, updated_at=now() WHERE guild_id=${guildId} AND id=${resourceId} RETURNING *`;
       case 'verification-questions': return sql`UPDATE verification_questions SET prompt=${data.prompt} WHERE guild_id=${guildId} AND id=${resourceId} RETURNING *`;
+      case 'ticket-states': return sql`UPDATE ticket_states SET name=${data.name}, position=${data.position} WHERE guild_id=${guildId} AND id=${resourceId} RETURNING *`;
+      case 'ticket-tags': return sql`UPDATE ticket_tags SET name=${data.name} WHERE guild_id=${guildId} AND id=${resourceId} RETURNING *`;
+      case 'ticket-replies': return sql`UPDATE ticket_replies SET title=${data.title}, body=${data.body} WHERE guild_id=${guildId} AND id=${resourceId} RETURNING *`;
     }
   });
   if (!rows[0]) throw new CollectionError(404, 'RESOURCE_NOT_FOUND');
@@ -258,6 +278,9 @@ export async function removeCollectionItem(
       case 'action-types': return sql`DELETE FROM fac_action_types WHERE guild_id = ${guildId} AND id = ${resourceId} RETURNING *`;
       case 'vip-plans': return sql`DELETE FROM vip_plans WHERE guild_id = ${guildId} AND id = ${resourceId} RETURNING *`;
       case 'verification-questions': return sql`DELETE FROM verification_questions WHERE guild_id = ${guildId} AND id = ${resourceId} RETURNING *`;
+      case 'ticket-states': return sql`DELETE FROM ticket_states WHERE guild_id = ${guildId} AND id = ${resourceId} RETURNING *`;
+      case 'ticket-tags': return sql`DELETE FROM ticket_tags WHERE guild_id = ${guildId} AND id = ${resourceId} RETURNING *`;
+      case 'ticket-replies': return sql`DELETE FROM ticket_replies WHERE guild_id = ${guildId} AND id = ${resourceId} RETURNING *`;
     }
   });
   if (!rows[0]) throw new CollectionError(404, 'RESOURCE_NOT_FOUND');

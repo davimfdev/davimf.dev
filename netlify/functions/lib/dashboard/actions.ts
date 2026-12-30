@@ -54,6 +54,7 @@ const ACTIONS: Record<string, Record<string, Field>> = {
   'pix-delete': { id: { max: 18, required: true, pattern: /^\d+$/ } },
   'mp-save': { userId: { ...snowflake, required: false }, token: { max: 200, required: true } },
   'mp-delete': { userId: snowflake },
+  'mp-card': { userId: snowflake, max: { max: 2, required: true, pattern: /^(\d|1[0-2])$/ } },
   catalog: {},
   'catalog-category': { id: catalogId, name: { max: 80, required: true } },
   'catalog-category-delete': { id: { ...catalogId, required: true } },
@@ -69,7 +70,7 @@ const ACTIONS: Record<string, Record<string, Field>> = {
 };
 
 /** Abertos a qualquer pessoa logada: é o bot que confere se ela é vendedora, dona ou VIP, e ele registra o que mudou. */
-export const MEMBER_ACTIONS = new Set(['pix', 'pix-save', 'pix-delete', 'mp-save', 'mp-delete', 'vip', 'vip-search', 'vip-call', 'vip-role', 'vip-reveal', 'vip-access', 'vip-access-all']);
+export const MEMBER_ACTIONS = new Set(['pix', 'pix-save', 'pix-delete', 'mp-save', 'mp-delete', 'mp-card', 'vip', 'vip-search', 'vip-call', 'vip-role', 'vip-reveal', 'vip-access', 'vip-access-all']);
 
 /** Só leem; não entram na auditoria. */
 const READS = new Set(['commands', 'autocomplete', 'wait', 'members', 'member', 'catalog']);

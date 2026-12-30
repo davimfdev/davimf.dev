@@ -49,9 +49,22 @@ describe('PixKeys', () => {
     expect(await screen.findByText(/Conectado em LOJA_ANA/)).toBeTruthy();
     expect(runAction).toHaveBeenLastCalledWith('mp-save', { userId: '1', token: 'APP_USR-1' });
     expect(screen.queryByLabelText('Access Token de produção')).toBeNull();
+    expect(screen.queryByText('ana@loja.com')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Adicionar chave' })).toBeNull();
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     fireEvent.click(screen.getByRole('button', { name: 'Desconectar Mercado Pago' }));
     await waitFor(() => expect(runAction).toHaveBeenLastCalledWith('mp-delete', { userId: '1' }));
+  });
+
+  it('lets a connected seller choose to take cards', async () => {
+    const person = { id: '1', name: 'Ana', seller: true, keys: [], mercadoPago: 'LOJA_ANA' };
+    const answer = (card: number) => JSON.stringify({ owner: false, people: [{ ...person, card }] });
+    const runAction = vi.fn().mockResolvedValueOnce(answer(0)).mockResolvedValue(answer(3));
+    render(<PixKeys runAction={runAction} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'O que o cliente pode usar: Só Pix' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Pix e cartão em até 3x' }));
+    expect(await screen.findByRole('button', { name: 'O que o cliente pode usar: Pix e cartão em até 3x' })).toBeTruthy();
+    expect(runAction).toHaveBeenLastCalledWith('mp-card', { userId: '1', max: '3' });
   });
 
   it('opens only the Pix page for a seller without access to the settings', async () => {

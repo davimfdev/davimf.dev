@@ -271,6 +271,11 @@ describe('roteador de pagamentos', () => {
     expect((await routePaymentsRequest(request('/api/payments/nao-existe'))).status).toBe(404);
   });
 
+  it('confirma o recebimento dos avisos das contas dos vendedores', async () => {
+    const response = await routePaymentsRequest(request('/api/payments/webhooks/sellers?data.id=1', { method: 'POST', origin: '', body: 'qualquer coisa' }));
+    expect(response.status).toBe(200);
+  });
+
   it('webhook sem assinatura válida responde 401', async () => {
     process.env.MERCADOPAGO_WEBHOOK_SECRET = 'segredo';
     const response = await routePaymentsRequest(

@@ -5,7 +5,7 @@ import { useDashboardContext, type DashboardContext } from './dashboardContext';
 import { SelectField } from './SelectField';
 
 type Key = { id: string; type: string; value: string; name: string };
-type Person = { id: string; name: string; seller: boolean; keys: Key[]; mercadoPago?: string | null };
+type Person = { id: string; name: string; seller: boolean; keys: Key[]; mercadoPago?: string | null; card?: number };
 type Answer = { owner: boolean; people: Person[] };
 type Draft = { type: string; value: string; name: string };
 
@@ -14,6 +14,8 @@ const TYPES = [
   { value: 'CPF', label: 'CPF' }, { value: 'CNPJ', label: 'CNPJ' }, { value: 'PHONE', label: 'Telefone' },
   { value: 'EMAIL', label: 'E-mail' }, { value: 'RANDOM', label: 'Chave aleatória' },
 ];
+// O máximo de parcelas no cartão; 0 não aceita.
+const CARD = ['Só Pix', 'Pix e cartão à vista', ...Array.from({ length: 11 }, (_, i) => `Pix e cartão em até ${i + 2}x`)].map((label, i) => ({ value: String(i), label }));
 const typeLabel = (type: string) => TYPES.find(({ value }) => value === type)?.label ?? type;
 
 export function PixSection() {
@@ -46,10 +48,10 @@ export function PixKeys({ runAction }: Pick<DashboardContext, 'runAction'>) {
     {answer.people.length === 0 && <p className="bd-guidance">Ninguém tem o cargo de vendedor ainda. Quando alguém receber o cargo, aparece aqui.</p>}
     {answer.people.map((person) => <section key={person.id} className="bd-editor bd-collection" aria-label={`Chaves de ${person.name}`} aria-busy={busy}>
       <header><div><h2>{answer.owner ? person.name : 'Suas chaves'}</h2>
-        <small>{person.seller ? 'A primeira da lista é a usada nos orçamentos.' : 'Não tem mais o cargo de vendedor.'}</small></div><span>{person.keys.length}</span></header>
+        <small>{!person.seller ? 'Não tem mais o cargo de vendedor.' : person.mercadoPago ? 'Todas as cobranças saem pelo Mercado Pago.' : 'A primeira da lista é a usada nos orçamentos.'}</small></div>{!person.mercadoPago && <span>{person.keys.length}</span>}</header>
       <div className="bd-collection-list">
-        {person.keys.length === 0 && open !== `${person.id}/` && <p className="bd-collection-empty">Nenhuma chave cadastrada.</p>}
-        {person.keys.map((key) => {
+        {!person.mercadoPago && person.keys.length === 0 && open !== `${person.id}/` && <p className="bd-collection-empty">Nenhuma chave cadastrada.</p>}
+        {!person.mercadoPago && person.keys.map((key) => {
           const form = `${person.id}/${key.id}`;
           return <article key={key.id} className="bd-collection-item" aria-label={key.value}>
             <div className="bd-item-row">
@@ -70,20 +72,25 @@ export function PixKeys({ runAction }: Pick<DashboardContext, 'runAction'>) {
         {(person.seller || person.mercadoPago) && <article className="bd-collection-item" aria-label="Mercado Pago">
           <div className="bd-item-row">
             <div className="bd-item-heading"><strong>Mercado Pago</strong>
-              <small>{person.mercadoPago ? `Conectado em ${person.mercadoPago}. O pagamento é confirmado sozinho.` : 'Conecte para o pagamento do cliente ser confirmado sozinho.'}</small></div>
+              <small>{person.mercadoPago ? `Conectado em ${person.mercadoPago}. O pagamento é confirmado sozinho.${person.keys.length ? ' Suas chaves Pix estão guardadas e voltam se você desconectar.' : ''}` : 'Conecte para o pagamento ser confirmado sozinho. Ele passa a valer no lugar das chaves Pix.'}</small></div>
             <div className="bd-item-actions">
               {person.seller && <button type="button" className="is-quiet" aria-expanded={open === `${person.id}/mp`} disabled={busy}
                 onClick={() => { setError(''); setOpen(open === `${person.id}/mp` ? null : `${person.id}/mp`); }}><Link2 /> {person.mercadoPago ? 'Trocar chave' : 'Conectar'}</button>}
               {person.mercadoPago && <button type="button" className="is-danger" aria-label="Desconectar Mercado Pago" disabled={busy} onClick={() => {
-                if (window.confirm('Desconectar o Mercado Pago? As próximas cobranças voltam a ser só por Pix.')) void run('mp-delete', { userId: person.id }, 'Mercado Pago desconectado.');
+                if (window.confirm('Desconectar o Mercado Pago? As próximas cobranças voltam a usar as chaves Pix.')) void run('mp-delete', { userId: person.id }, 'Mercado Pago desconectado.');
               }}><Unlink /></button>}
             </div>
           </div>
+          {person.mercadoPago && person.card !== undefined && <div className="bd-field"><span>O que o cliente pode usar</span>
+            <SelectField id={`${person.id}-card`} label="O que o cliente pode usar" value={String(person.card)} options={CARD} disabled={busy}
+              onChange={(max) => void run('mp-card', { userId: person.id, max }, 'Formas de pagamento atualizadas.')} />
+            <small>No cartão, a taxa costuma ser maior e o cliente pode contestar a compra depois da entrega.</small></div>}
+          {person.mercadoPago && <p className="bd-guidance"><span>Opcional, melhora a nota da sua integração: na sua aplicação do Mercado Pago, em Webhooks, marque o evento Order e cole <code>{`${window.location.origin}/api/payments/webhooks/sellers`}</code>.</span></p>}
           {open === `${person.id}/mp` && <MercadoPagoForm busy={busy} error={error} onCancel={() => { setError(''); setOpen(null); }}
             onSubmit={(token) => void run('mp-save', { userId: person.id, token }, 'Mercado Pago conectado.')} />}
         </article>}
       </div>
-      {person.seller && open !== `${person.id}/` && <div className="bd-card-actions">
+      {person.seller && !person.mercadoPago && open !== `${person.id}/` && <div className="bd-card-actions">
         <button type="button" className="bd-button bd-button--quiet" disabled={busy} onClick={() => { setError(''); setOpen(`${person.id}/`); }}><Plus /> Adicionar chave</button></div>}
     </section>)}
   </>;

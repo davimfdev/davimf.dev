@@ -78,6 +78,12 @@ describe('bot actions', () => {
     expect(d.audit).toHaveBeenCalledWith(expect.objectContaining({ operation: 'mp-save', changeSummary: { userId: '' } }));
   });
 
+  it('takes at most 12 card installments', async () => {
+    const d = { sql: vi.fn().mockResolvedValue([{ id: '7' }]), audit: vi.fn() };
+    await expect(createAction(access, 'mp-card', { userId: '123456789012345678', max: '12' }, d as never)).resolves.toEqual({ id: '7' });
+    await expect(createAction(access, 'mp-card', { userId: '123456789012345678', max: '13' }, d as never)).rejects.toMatchObject({ status: 422 });
+  });
+
   it('holds the answer until the bot finishes, only for who asked', async () => {
     const sql = vi.fn().mockResolvedValueOnce([{ status: 'running', result: null }]).mockResolvedValue([{ status: 'done', result: 'ok' }]);
     await expect(readAction({ guildId: 'g1', userId: 'u1' }, '7', sql as never)).resolves.toEqual({ status: 'done', result: 'ok' });

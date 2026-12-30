@@ -19,6 +19,7 @@
  *   GET  /api/payments/status?paymentId=...
  *   GET  /api/payments/licenses
  *   POST /api/payments/webhooks/mercadopago
+ *   POST /api/payments/webhooks/sellers
  *   POST /api/payments/admin/refund
  *   POST /api/payments/orders/:orderId/refund-request
  */
@@ -520,6 +521,9 @@ const ROUTES: Route[] = [
   { method: 'PUT', path: '/api/payments/payer-profile', handler: handlePayerProfilePut },
   { method: 'DELETE', path: '/api/payments/payer-profile', handler: handlePayerProfileDelete },
   { method: 'POST', path: '/api/payments/webhooks/mercadopago', handler: handleWebhook },
+  // Avisos das contas dos vendedores do bot. Nada é lido: cada conta assina com um segredo que não temos,
+  // e é o bot que pergunta ao Mercado Pago se a cobrança foi paga. Só confirma o recebimento.
+  { method: 'POST', path: '/api/payments/webhooks/sellers', handler: async () => json({ received: true }) },
   { method: 'POST', path: '/api/payments/admin/refund', handler: handleRefund },
 ];
 
@@ -537,7 +541,7 @@ export async function routePaymentsRequest(request: Request): Promise<Response> 
   if (method === 'OPTIONS') return new Response(null, { status: 204 });
 
   // O webhook vem do Mercado Pago (sem Origin) e é autenticado por assinatura.
-  const isWebhook = path === '/api/payments/webhooks/mercadopago';
+  const isWebhook = path.startsWith('/api/payments/webhooks/');
   if (!isWebhook && !originAllowed(request)) {
     return errorJson('FORBIDDEN_ORIGIN', 'Origem não permitida.', 403);
   }

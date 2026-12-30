@@ -75,6 +75,7 @@ export const PAYMENTS_PATHS: string[] = [
   '/api/payments/licenses',
   '/api/payments/payer-profile',
   '/api/payments/webhooks/mercadopago',
+  '/api/payments/webhooks/sellers',
   '/api/payments/admin/refund',
 ];
 

@@ -82,6 +82,8 @@ describe('bot actions', () => {
     const d = { sql: vi.fn().mockResolvedValue([{ id: '7' }]), audit: vi.fn() };
     await expect(createAction(access, 'mp-card', { userId: '123456789012345678', max: '12' }, d as never)).resolves.toEqual({ id: '7' });
     await expect(createAction(access, 'mp-card', { userId: '123456789012345678', max: '13' }, d as never)).rejects.toMatchObject({ status: 422 });
+    await expect(createAction(access, 'mp-fee', { userId: '123456789012345678', fee: '4,98' }, d as never)).resolves.toEqual({ id: '7' });
+    await expect(createAction(access, 'mp-fee', { userId: '123456789012345678', fee: '-5' }, d as never)).rejects.toMatchObject({ status: 422 });
   });
 
   it('holds the answer until the bot finishes, only for who asked', async () => {

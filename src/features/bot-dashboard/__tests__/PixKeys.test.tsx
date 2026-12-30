@@ -51,6 +51,12 @@ describe('PixKeys', () => {
     expect(screen.queryByLabelText('Access Token de produção')).toBeNull();
     expect(screen.queryByText('ana@loja.com')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Adicionar chave' })).toBeNull();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar endereço' }));
+    expect(await screen.findByRole('button', { name: 'Copiado' })).toBeTruthy();
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/api/payments/webhooks/sellers`);
+    vi.unstubAllGlobals();
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     fireEvent.click(screen.getByRole('button', { name: 'Desconectar Mercado Pago' }));
     await waitFor(() => expect(runAction).toHaveBeenLastCalledWith('mp-delete', { userId: '1' }));
@@ -58,13 +64,20 @@ describe('PixKeys', () => {
 
   it('lets a connected seller choose to take cards', async () => {
     const person = { id: '1', name: 'Ana', seller: true, keys: [], mercadoPago: 'LOJA_ANA' };
-    const answer = (card: number) => JSON.stringify({ owner: false, people: [{ ...person, card }] });
+    const answer = (card: number) => JSON.stringify({ owner: false, people: [{ ...person, card, cardFee: '0' }] });
     const runAction = vi.fn().mockResolvedValueOnce(answer(0)).mockResolvedValue(answer(3));
     render(<PixKeys runAction={runAction} />);
     fireEvent.click(await screen.findByRole('button', { name: 'O que o cliente pode usar: Só Pix' }));
     fireEvent.click(screen.getByRole('option', { name: 'Pix e cartão em até 3x' }));
     expect(await screen.findByRole('button', { name: 'O que o cliente pode usar: Pix e cartão em até 3x' })).toBeTruthy();
     expect(runAction).toHaveBeenLastCalledWith('mp-card', { userId: '1', max: '3' });
+    const fee = screen.getByLabelText('Taxa do cartão repassada ao cliente (%)');
+    fireEvent.change(fee, { target: { value: '40' } });
+    expect((screen.getByRole('button', { name: 'Salvar' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(fee, { target: { value: '4,98' } });
+    expect(screen.getByText(/sai por R\$\s105,25 no cartão/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(runAction).toHaveBeenLastCalledWith('mp-fee', { userId: '1', fee: '4,98' }));
   });
 
   it('opens only the Pix page for a seller without access to the settings', async () => {

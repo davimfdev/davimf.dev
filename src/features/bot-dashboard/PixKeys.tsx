@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
-import { Link2, Pencil, Plus, Trash2, Unlink } from 'lucide-react';
+import { Check, Copy, Link2, Pencil, Plus, Trash2, Unlink } from 'lucide-react';
 import { describeError } from './api';
 import { useDashboardContext, type DashboardContext } from './dashboardContext';
 import { SelectField } from './SelectField';
 
 type Key = { id: string; type: string; value: string; name: string };
-type Person = { id: string; name: string; seller: boolean; keys: Key[]; mercadoPago?: string | null; card?: number };
+type Person = { id: string; name: string; seller: boolean; keys: Key[]; mercadoPago?: string | null; card?: number; cardFee?: string };
 type Answer = { owner: boolean; people: Person[] };
 type Draft = { type: string; value: string; name: string };
 
@@ -85,15 +85,46 @@ export function PixKeys({ runAction }: Pick<DashboardContext, 'runAction'>) {
             <SelectField id={`${person.id}-card`} label="O que o cliente pode usar" value={String(person.card)} options={CARD} disabled={busy}
               onChange={(max) => void run('mp-card', { userId: person.id, max }, 'Formas de pagamento atualizadas.')} />
             <small>No cartão, a taxa costuma ser maior e o cliente pode contestar a compra depois da entrega.</small></div>}
-          {person.mercadoPago && <p className="bd-guidance"><span>Opcional, melhora a nota da sua integração: na sua aplicação do Mercado Pago, em Webhooks, marque o evento Order e cole <code>{`${window.location.origin}/api/payments/webhooks/sellers`}</code>.</span></p>}
+          {person.mercadoPago && !!person.card && person.cardFee !== undefined && <FeeForm key={person.cardFee} initial={person.cardFee} busy={busy}
+            onSubmit={(fee) => void run('mp-fee', { userId: person.id, fee }, Number(fee.replace(',', '.')) ? 'Taxa do cartão repassada ao cliente.' : 'Você paga a taxa do cartão.')} />}
           {open === `${person.id}/mp` && <MercadoPagoForm busy={busy} error={error} onCancel={() => { setError(''); setOpen(null); }}
             onSubmit={(token) => void run('mp-save', { userId: person.id, token }, 'Mercado Pago conectado.')} />}
+          {person.mercadoPago && <Webhook />}
         </article>}
       </div>
       {person.seller && !person.mercadoPago && open !== `${person.id}/` && <div className="bd-card-actions">
         <button type="button" className="bd-button bd-button--quiet" disabled={busy} onClick={() => { setError(''); setOpen(`${person.id}/`); }}><Plus /> Adicionar chave</button></div>}
     </section>)}
   </>;
+}
+
+/** A mesma conta de MercadoPagoAccounts.Card.total, no bot, para uma cobrança de R$ 100. */
+const cardPrice = (fee: number) => (Math.ceil(1e8 / (1e4 - Math.round(fee * 100))) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+function FeeForm({ initial, busy, onSubmit }: { initial: string; busy: boolean; onSubmit: (fee: string) => void }) {
+  const id = useId();
+  const [fee, setFee] = useState(initial === '0' ? '' : initial);
+  const value = fee.trim() || '0';
+  const rate = /^\d{1,2}([.,]\d{1,2})?$/.test(value) ? Number(value.replace(',', '.')) : NaN;
+  return <form className="bd-field" onSubmit={(event) => { event.preventDefault(); onSubmit(value); }}>
+    <label htmlFor={id}>Taxa do cartão repassada ao cliente (%)</label>
+    <div className="bd-field-action">
+      <input id={id} inputMode="decimal" autoComplete="off" maxLength={5} placeholder="0" aria-describedby={`${id}-help`} value={fee} disabled={busy} onChange={(event) => setFee(event.target.value)} />
+      <button type="submit" className="bd-button bd-button--quiet" disabled={busy || value === initial || !(rate <= 30)}>Salvar</button></div>
+    <small id={`${id}-help`}>{!(rate <= 30) ? 'Use um número até 30, como 4,98.' : rate ? `Uma cobrança de R$ 100,00 sai por ${cardPrice(rate)} no cartão. O cliente vê o preço antes de escolher; no Pix nada muda.`
+      : 'Deixe vazio para você pagar a taxa. A sua aparece no Mercado Pago em Seu negócio, Custos, Checkouts.'}</small>
+  </form>;
+}
+
+function Webhook() {
+  const [copied, setCopied] = useState<boolean | null>(null);
+  const url = `${window.location.origin}/api/payments/webhooks/sellers`;
+  return <div className="bd-item-row bd-item-row--next">
+    <div className="bd-item-heading"><strong>Avisos de pagamento</strong>
+      <small>Opcional, melhora a nota da sua integração. Em <a href="https://www.mercadopago.com.br/developers/panel/app" target="_blank" rel="noreferrer">Suas integrações</a>, abra Webhooks, marque o evento Order e cole o endereço{copied === false ? <>: <code>{url}</code></> : '.'}</small></div>
+    <div className="bd-item-actions"><button type="button" className="is-quiet" onClick={() => void navigator.clipboard.writeText(url).then(() => setCopied(true), () => setCopied(false))}>
+      {copied ? <Check /> : <Copy />} <span role="status">{copied ? 'Copiado' : 'Copiar endereço'}</span></button></div>
+  </div>;
 }
 
 function MercadoPagoForm({ busy, error, onSubmit, onCancel }: { busy: boolean; error: string; onSubmit: (token: string) => void; onCancel: () => void }) {

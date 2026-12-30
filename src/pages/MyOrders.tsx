@@ -43,7 +43,7 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 const OUTCOME_MESSAGE: Record<RefundOutcome, string> = {
-  refunded: 'Reembolso confirmado. Sua licença foi revogada.',
+  refunded: 'Reembolso confirmado. Sua licença ou assinatura foi encerrada.',
   manual: 'Solicitação enviada para análise.',
   reconciliation_required: 'Solicitação recebida; estamos conciliando o pagamento.',
 };
@@ -276,7 +276,7 @@ const MyOrders = () => {
               <h2 className="font-display font-bold text-lg text-fg">Solicitar reembolso</h2>
             </div>
             <p className="text-sm text-fg-soft mb-5">
-              Confirmar reembolso? Sua licença será revogada e deixará de funcionar.
+              Confirmar reembolso? Sua licença ou assinatura será encerrada e deixará de funcionar.
             </p>
             {dialogError && <p className="text-sm text-danger mb-4">{dialogError}</p>}
             <div className="flex justify-end gap-3">

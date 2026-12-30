@@ -486,21 +486,21 @@ export function refundRequestedEmail(input: {
     case 'refunded':
       body = paragraph(received) +
         paragraph('O estorno foi solicitado ao Mercado Pago. O prazo até o valor aparecer para você depende do meio de pagamento usado na compra.') +
-        notice('A licença correspondente a este pedido foi revogada.', 'danger');
+        notice('A licença ou assinatura correspondente a este pedido foi revogada.', 'danger');
       lines = [
         receivedText,
         'O estorno foi solicitado ao Mercado Pago. O prazo depende do meio de pagamento usado na compra.',
-        'A licença correspondente a este pedido foi revogada.',
+        'A licença ou assinatura correspondente a este pedido foi revogada.',
       ];
       break;
     case 'manual':
       body = paragraph(received) +
         paragraph('Vamos analisar o seu caso e responder por este mesmo e-mail.') +
-        notice('Sua licença continua ativa enquanto a análise não termina — nenhum estorno foi feito.');
+        notice('Sua licença ou assinatura continua ativa enquanto a análise não termina — nenhum estorno foi feito.');
       lines = [
         receivedText,
         'Vamos analisar o seu caso e responder por este mesmo e-mail.',
-        'Sua licença continua ativa enquanto a análise não termina — nenhum estorno foi feito.',
+        'Sua licença ou assinatura continua ativa enquanto a análise não termina — nenhum estorno foi feito.',
       ];
       break;
     case 'reconciliation_required':

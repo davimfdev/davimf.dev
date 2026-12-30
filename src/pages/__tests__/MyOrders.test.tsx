@@ -37,8 +37,9 @@ vi.mock('../../features/checkout/api', () => {
   };
 });
 
+const YESTERDAY = new Date(Date.now() - 86_400_000).toISOString();
 const RECENT = { id: 'ord-1', reference: 'DVMF-1', productName: 'FMM Pro', amountCents: 20000,
-  currency: 'BRL', status: 'PAID', createdAt: '2026-08-27T12:00:00.000Z', paidAt: '2026-08-27T12:00:00.000Z',
+  currency: 'BRL', status: 'PAID', createdAt: YESTERDAY, paidAt: YESTERDAY,
   legalAcceptance: null };
 const OLD = { ...RECENT, id: 'ord-2', reference: 'DVMF-2', paidAt: '2026-07-01T12:00:00.000Z' };
 const REFUNDED = { ...RECENT, id: 'ord-3', reference: 'DVMF-3', status: 'REFUNDED' };
@@ -87,7 +88,7 @@ describe('Meus pedidos', () => {
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Solicitar reembolso' }));
 
-    expect(screen.getByText(/Sua licença será revogada e deixará de funcionar/)).toBeTruthy();
+    expect(screen.getByText(/Sua licença ou assinatura será encerrada e deixará de funcionar/)).toBeTruthy();
     expect(paymentsApi.refundRequest).not.toHaveBeenCalled();
   });
 

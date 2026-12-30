@@ -339,7 +339,7 @@ export type CollectionName = keyof typeof collectionFields;
 // Chaves = nomes dos módulos no bot. A Base não aparece: é ela que mantém o /setup, então não desliga.
 export const moduleFields: ConfigField[] = [
   { key: 'Tickets', label: 'Tickets', kind: 'boolean', description: 'Painel e atendimento. Tickets abertos param de responder até religar.' },
-  { key: 'Sales', label: 'Vendas', kind: 'boolean', description: 'Pix, tabela de produtos e orçamentos.' },
+  { key: 'Sales', label: 'Vendas', kind: 'boolean', description: 'Pix, tabela de produtos e orçamentos. Sempre junto com Tickets.' },
   { key: 'Facs', label: 'Facs', kind: 'boolean', description: 'Hierarquia, punições, farm, recrutamento, financeiro e ações.' },
   { key: 'Integrations', label: 'Integrações', kind: 'boolean', description: 'API e webhooks para ligar servidores FiveM, sites, n8n e outros sistemas.' },
   { key: 'Backup', label: 'Backup', kind: 'boolean', description: 'Cópias da estrutura do servidor, comparação e restauração.' },

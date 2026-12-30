@@ -91,6 +91,8 @@ class FakeProvider implements PaymentProvider {
     this.calls.push('cancel');
     return { providerSubscriptionId: 'PREAPP-1', status: 'CANCELLED', nextBillingDate: null, raw: {} };
   }
+  async updateSubscriptionAmount(): Promise<void> {}
+  async listSubscriptionCharges() { return []; }
   async getSubscription(): Promise<ProviderSubscriptionResult> {
     this.calls.push('get-subscription');
     return { providerSubscriptionId: 'PREAPP-1', status: 'ACTIVE', nextBillingDate: null, raw: {} };

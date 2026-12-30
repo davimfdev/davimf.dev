@@ -14,9 +14,9 @@ export const defaults: HostedDeps = { sql: botSql, audit: (entry) => writeAudit(
 const MEMBERS_INTENT = (1 << 14) | (1 << 15);
 const MESSAGE_CONTENT_INTENT = (1 << 18) | (1 << 19);
 
-export const audit = (deps: HostedDeps, userId: string, method: string, botUserId: string, operation: string, changeSummary: Record<string, unknown>, route = '/api/bot-hosted') =>
+export const audit = (deps: HostedDeps, userId: string, method: string, botUserId: string, operation: string, changeSummary: Record<string, unknown>, route = '/api/bot-hosted', accessLevel: 'support' | 'owner' = 'support') =>
   deps.audit({
-    actorUserId: userId, accessLevel: 'support', targetGuildId: 'global', method, route,
+    actorUserId: userId, accessLevel, targetGuildId: 'global', method, route,
     operation, resourceType: 'hosted_bot', resourceId: botUserId, changeSummary, result: 'success',
   });
 
@@ -65,6 +65,7 @@ function firstReason(body: unknown): { code: string; message: string } {
 export async function listHostedBots(sql: DashboardSql = botSql): Promise<SqlRow[]> {
   return sql`
     SELECT b.id, b.bot_user_id AS "botUserId", b.client_name AS "clientName", b.enabled,
+           b.billing_suspended AS "billingSuspended",
            b.status, b.status_detail AS "statusDetail",
            coalesce(b.status_at > now() - interval '2 minutes', false) AS "statusFresh",
            coalesce((SELECT array_agg(g.guild_name ORDER BY g.guild_name) FROM bot_guilds g
@@ -72,11 +73,19 @@ export async function listHostedBots(sql: DashboardSql = botSql): Promise<SqlRow
       FROM hosted_bots b ORDER BY b.client_name`;
 }
 
-/** Cadastra um bot ou, se ele já estiver cadastrado, troca o token e o nome. */
-export async function saveHostedBot(userId: string, token: unknown, clientName: unknown, deps: HostedDeps = defaults) {
-  const name = typeof clientName === 'string' ? clientName.trim() : '';
+/**
+ * Cadastra um bot ou, se ele já estiver cadastrado, troca o token e o nome.
+ *
+ * `customer`: quem envia é o dono da assinatura, não o suporte. O nome vem do próprio bot, o nome que o suporte já
+ * tiver dado fica, e `authorize` decide se este bot pode entrar, antes de qualquer gravação.
+ */
+export async function saveHostedBot(
+  userId: string, token: unknown, clientName: unknown, deps: HostedDeps = defaults,
+  customer?: { authorize: (botUserId: string) => Promise<void> },
+) {
+  const given = typeof clientName === 'string' ? clientName.trim() : '';
   const value = typeof token === 'string' ? token.trim() : '';
-  if (!name || name.length > 80) throw new HostedBotError(422, 'INVALID_NAME', 'Informe o nome do cliente (até 80 caracteres).');
+  if (!customer && (!given || given.length > 80)) throw new HostedBotError(422, 'INVALID_NAME', 'Informe o nome do cliente (até 80 caracteres).');
   if (!/^[\w-]+\.[\w-]+\.[\w-]+$/.test(value)) throw new HostedBotError(422, 'INVALID_TOKEN', 'Isso não parece um token de bot do Discord.');
 
   const response = await discord(value, '/applications/@me', deps.fetchImpl);
@@ -87,6 +96,8 @@ export async function saveHostedBot(userId: string, token: unknown, clientName: 
   }
 
   const botUserId = app.bot?.id ?? app.id;
+  await customer?.authorize(botUserId);
+  const name = customer ? (app.bot?.username ?? app.name).slice(0, 80) : given;
   // Reaproveita a identidade antiga: é ela que dá ao bot acesso às configurações dos servidores dele.
   const known = await deps.sql`
     SELECT i.id FROM bot_instances i LEFT JOIN bot_guilds g ON g.bot_instance_id = i.id
@@ -95,12 +106,13 @@ export async function saveHostedBot(userId: string, token: unknown, clientName: 
   const id = known[0] ? String(known[0].id) : randomUUID();
   // Bot que já rodou entra suspenso: ligar agora duplicaria as respostas e começaria sem os dados locais dele.
   const saved = await deps.sql`
-    INSERT INTO hosted_bots (id, bot_user_id, client_name, token_enc, enabled)
-    VALUES (${id}, ${botUserId}, ${name}, ${encryptToken(value, 'BOT_TOKENS_KEY')}, ${known.length === 0})
-    ON CONFLICT (bot_user_id) DO UPDATE SET client_name = EXCLUDED.client_name, token_enc = EXCLUDED.token_enc
+    INSERT INTO hosted_bots (id, bot_user_id, client_name, token_enc, enabled, billing_managed)
+    VALUES (${id}, ${botUserId}, ${name}, ${encryptToken(value, 'BOT_TOKENS_KEY')}, ${known.length === 0}, ${Boolean(customer) && known.length === 0})
+    ON CONFLICT (bot_user_id) DO UPDATE SET client_name = CASE WHEN ${Boolean(customer)}::boolean THEN hosted_bots.client_name ELSE EXCLUDED.client_name END, token_enc = EXCLUDED.token_enc
     RETURNING enabled, (xmax = 0) AS created`;
   const created = Boolean(saved[0].created);
-  await audit(deps, userId, 'POST', botUserId, created ? 'add-bot' : 'replace-token', { clientName: name });
+  await audit(deps, userId, 'POST', botUserId, created ? 'add-bot' : 'replace-token', { clientName: name },
+    customer ? '/api/bot-plans/contracts/bot' : undefined, customer ? 'owner' : undefined);
   return { botUserId, botName: app.bot?.username ?? app.name, created, enabled: Boolean(saved[0].enabled) };
 }
 

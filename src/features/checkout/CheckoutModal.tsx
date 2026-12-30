@@ -14,7 +14,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Banknote, CreditCard, Loader2, QrCode, RefreshCw, X } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { CURRENT_LEGAL_VERSION } from '../../content/legal';
 import {
   ApiError,
@@ -33,6 +32,7 @@ import {
   toPayerProfile,
   type PayerProfileFormValues,
 } from './PayerProfileForm';
+import { LegalAcceptance } from './LegalAcceptance';
 import { PaymentResult } from './PaymentResult';
 import { ThreeDsChallenge } from './ThreeDsChallenge';
 import { useMercadoPago } from './useMercadoPago';
@@ -53,9 +53,11 @@ const SETTLED = new Set(['PAID', 'DECLINED', 'FAILED', 'CANCELLED', 'EXPIRED', '
 type Props = {
   product: CatalogProduct;
   onClose: () => void;
+  /** Pedido que não nasce do preço do produto (assinatura do bot). O valor continua vindo do servidor. */
+  createOrder?: (email: string) => Promise<CheckoutOrder>;
 };
 
-export function CheckoutModal({ product, onClose }: Props) {
+export function CheckoutModal({ product, onClose, createOrder }: Props) {
   const [step, setStep] = useState<Step>('identify');
   const [method, setMethod] = useState<Method>('pix');
   const [autoRenew, setAutoRenew] = useState(false);
@@ -170,7 +172,7 @@ export function CheckoutModal({ product, onClose }: Props) {
 
   const ensureOrder = useCallback(async (): Promise<CheckoutOrder> => {
     if (order) return order;
-    const { order: created } = await paymentsApi.checkout({
+    const { order: created } = createOrder ? { order: await createOrder(email.trim().toLowerCase()) } : await paymentsApi.checkout({
       productCode: product.code,
       email,
       quantity: 1,
@@ -181,7 +183,7 @@ export function CheckoutModal({ product, onClose }: Props) {
     });
     setOrder(created);
     return created;
-  }, [order, product.code, email, autoRenew, recurringAvailable]);
+  }, [order, product.code, email, autoRenew, recurringAvailable, createOrder]);
 
   const payer = useMemo(() => toPayerInput(payerValues, email.trim().toLowerCase()), [payerValues, email]);
 
@@ -326,7 +328,9 @@ export function CheckoutModal({ product, onClose }: Props) {
       return response.payment;
     });
 
-  const price = formatMoney(product.priceCents, product.currency);
+  // O pedido é a verdade: o preço pode ter mudado desde que a página abriu.
+  const priceCents = order?.amountCents ?? product.priceCents;
+  const price = formatMoney(priceCents, product.currency);
 
   return (
     <div
@@ -392,50 +396,7 @@ export function CheckoutModal({ product, onClose }: Props) {
               </label>
             )}
 
-            {/* Aceite explícito dos documentos — a transação depende de contrato e
-                obrigação legal, não de consentimento, por isso "ciência" na
-                Política de Privacidade e não "consinto". */}
-            <label className="flex items-start gap-3 cursor-pointer rounded-lg border border-line px-3.5 py-3 hover:border-line-strong transition-colors">
-              <input
-                type="checkbox"
-                checked={acceptedLegal}
-                onChange={(event) => setAcceptedLegal(event.target.checked)}
-                className="mt-0.5 accent-accent"
-              />
-              <span className="text-xs text-fg-soft">
-                Li e concordo com os{' '}
-                <Link
-                  to={`/legal/${CURRENT_LEGAL_VERSION}/terms-of-service`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(event) => event.stopPropagation()}
-                  className="font-medium text-fg underline hover:text-accent"
-                >
-                  Termos de Uso
-                </Link>{' '}
-                e a{' '}
-                <Link
-                  to={`/legal/${CURRENT_LEGAL_VERSION}/refund-policy`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(event) => event.stopPropagation()}
-                  className="font-medium text-fg underline hover:text-accent"
-                >
-                  Política de Reembolso
-                </Link>
-                , e declaro ter ciência da{' '}
-                <Link
-                  to={`/legal/${CURRENT_LEGAL_VERSION}/privacy-policy`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(event) => event.stopPropagation()}
-                  className="font-medium text-fg underline hover:text-accent"
-                >
-                  Política de Privacidade
-                </Link>
-                .
-              </span>
-            </label>
+            <LegalAcceptance checked={acceptedLegal} onChange={setAcceptedLegal} />
 
             {error && (
               <p className="text-sm text-danger bg-danger/10 border border-danger/20 rounded-lg px-3 py-2">{error}</p>
@@ -477,7 +438,7 @@ export function CheckoutModal({ product, onClose }: Props) {
             {method === 'pix' && (
               <div>
                 <p className="text-sm text-fg-soft mb-5">
-                  Você receberá um QR Code e o código Copia e Cola. A liberação da chave é automática
+                  Você receberá um QR Code e o código Copia e Cola. A liberação é automática
                   assim que o banco confirmar o pagamento.
                 </p>
                 <button onClick={handlePix} disabled={submitting} className="btn-primary w-full disabled:opacity-60">
@@ -515,7 +476,7 @@ export function CheckoutModal({ product, onClose }: Props) {
                 {mp && (
                   <CardForm
                     mp={mp}
-                    amountCents={product.priceCents}
+                    amountCents={priceCents}
                     recurring={order?.autoRenew === true}
                     submitting={submitting}
                     onSubmit={handleCard}

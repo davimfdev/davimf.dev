@@ -7,7 +7,7 @@
 
 import { decimalToCents } from '../../domain/money';
 import type { PaymentMethodKind, PaymentStatus, SubscriptionStatus } from '../../domain/types';
-import type { PaymentDisplay, ProviderPaymentResult, ProviderSubscriptionResult } from '../PaymentProvider';
+import type { PaymentDisplay, ProviderPaymentResult, ProviderSubscriptionCharge, ProviderSubscriptionResult } from '../PaymentProvider';
 import { pick, pickNumber, pickString } from './client';
 
 /** Status da Orders API + status clássicos de /v1/payments (webhook antigo). */
@@ -198,6 +198,20 @@ export function mapOrderToPayment(order: unknown): ProviderPaymentResult {
     expiresAt: expiration && !expiration.startsWith('P') ? expiration : null,
     display: buildDisplay(payment),
     raw: (order ?? {}) as Record<string, unknown>,
+  };
+}
+
+/** authorized_payment: o dinheiro só entrou se o PAGAMENTO dentro dele foi aprovado. */
+export function mapSubscriptionCharge(charge: unknown): ProviderSubscriptionCharge {
+  const status = pickString(charge, 'payment', 'status');
+  // Estes ids chegam como número, que pickString descarta.
+  const id = (...path: string[]) => String(pick(charge, ...path) ?? '');
+  return {
+    id: id('id'),
+    providerSubscriptionId: id('preapproval_id'),
+    providerPaymentId: id('payment', 'id') || null,
+    status: status ? mapPaymentStatus(status, pickString(charge, 'payment', 'status_detail')) : 'PENDING',
+    amountCents: decimalToCents(pickNumber(charge, 'transaction_amount') ?? 0),
   };
 }
 

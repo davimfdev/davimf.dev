@@ -671,6 +671,9 @@ Antes de virar a chave:
 8. teste de ponta a ponta em sandbox: Pix pago, cartão aprovado, cartão
    recusado, boleto, webhook duplicado, refund.
 
+As assinaturas do bot usam este módulo, mas o preço vem do contrato. Veja
+[`BOT_SUBSCRIPTIONS.md`](BOT_SUBSCRIPTIONS.md).
+
 Pendências conhecidas:
 
 - `fmm-claim` continua registrado porque o **app do FMM** o consulta por `?ref=`

@@ -94,8 +94,16 @@ describe('dashboard sections', () => {
     renderSection(<ModulesSection />, { ...ctx, moduleOn: (name) => name !== 'Facs' });
     expect((screen.getByLabelText(/^Facs/) as HTMLInputElement).checked).toBe(false);
     fireEvent.click(screen.getByLabelText(/^Tickets/));
+    expect(ctx.saveModules).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText(/^Motivo/), { target: { value: 'pedido do cliente' } });
+    fireEvent.click(screen.getByLabelText(/^Tickets/));
     expect(await screen.findByText('Alterações salvas.')).toBeTruthy();
-    expect(ctx.saveModules).toHaveBeenCalledWith(['Tickets', 'Facs']);
+    expect(ctx.saveModules).toHaveBeenCalledWith(['Tickets', 'Facs'], 'pedido do cliente');
+  });
+  it('ModulesSection leaves the modules of a subscribed guild to the subscription', () => {
+    renderSection(<ModulesSection />, { ...ctx, data: { ...data, config: { subscription_status: 'active' } } });
+    expect((screen.getByLabelText(/^Tickets/) as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByRole('link', { name: 'Assinaturas' })).toBeTruthy();
   });
   it('OverviewSection offers the support access only to the global support', () => {
     renderSection(<OverviewSection />);

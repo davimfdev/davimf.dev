@@ -273,3 +273,14 @@
 @media (prefers-reduced-motion: reduce) {
   .bd-toggle, .bd-toggle input, .bd-toggle input::before, .bd-editor button, .bd-select-trigger, .bd-field input, .bd-field textarea, .bd-role-chip .bd-role-remove { transition: none; }
 }
+
+/* Assinaturas (/dashboard/billing) */
+.bd-billing-message { min-height: 1.4em; margin: 16px 0 0; color: var(--bd-ink); font-size: 0.86rem; font-weight: 600; }
+.bd-billing-row .bd-guild-title h3, .bd-editor .bd-guild-title h3 { margin: 0; font-size: 0.98rem; font-weight: 700; }
+.bd-billing-details { display: flex; flex-direction: column; gap: 14px; padding: 16px 8px 24px; border-bottom: 1px solid var(--bd-line); font-size: 0.84rem; }
+.bd-billing-details p { margin: 0; color: var(--bd-muted); overflow-wrap: anywhere; }
+.bd-billing-details h4 { margin: 6px 0 0; font-size: 0.86rem; font-weight: 700; }
+.bd-billing-details ul { margin: 0; padding: 0; list-style: none; color: var(--bd-muted); line-height: 1.8; }
+.bd-billing-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.bd-field select { border: 1px solid var(--bd-line-strong); border-radius: 11px; background: var(--bd-bg); color: var(--bd-ink); padding: 11px 12px; font: inherit; }
+.bd-field select:focus-visible { outline: 2px solid var(--bd-accent-dim); outline-offset: 1px; }

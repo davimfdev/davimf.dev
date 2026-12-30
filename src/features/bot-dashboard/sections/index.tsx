@@ -87,7 +87,7 @@ export function SectionPage({ section }: { section: DashboardSection }) {
   const { data, moduleOn } = useDashboardContext();
   if (!section.intro) return <>{section.element}</>;
   const blocked = section.supportOnly && data.guild.accessLevel !== 'support' ? 'Só o suporte global liga e desliga módulos.'
-    : section.module && !moduleOn(section.module) ? `O módulo ${moduleFields.find(({ key }) => key === section.module)?.label} está desligado neste servidor. Fale com o suporte para ligar.` : null;
+    : section.module && !moduleOn(section.module) ? `O módulo ${moduleFields.find(({ key }) => key === section.module)?.label} está desligado neste servidor. ${data.config.subscription_status ? 'Adicione-o na sua assinatura, em davimf.dev/my-bots.' : 'Fale com o suporte para ligar.'}` : null;
   return <div className="bd-section">
     <header className="bd-page-header"><div><p>{section.group}</p><h1>{section.label}</h1><span>{section.intro}</span></div></header>
     {blocked ? <p className="bd-guidance">{blocked}</p> : section.element}

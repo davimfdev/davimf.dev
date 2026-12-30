@@ -13,7 +13,7 @@ const json = (statusCode: number, body: unknown) => ({
 export const handler: Handler = async (event) => {
   if (event.httpMethod !== 'PATCH') return { statusCode: 405, body: 'Method Not Allowed' };
   if (!allowedOrigin(event)) return json(403, { error: { code: 'BAD_ORIGIN', message: 'Origin not allowed.' } });
-  let body: { guildId?: string; disabled?: unknown };
+  let body: { guildId?: string; disabled?: unknown; reason?: unknown };
   try {
     body = JSON.parse(event.body ?? '{}');
   } catch {
@@ -22,8 +22,7 @@ export const handler: Handler = async (event) => {
   const access = await requireGuildAccess(event, body.guildId);
   if (!access.ok) return json(access.status, { error: { code: access.code, message: 'Guild access denied.' } });
   try {
-    await updateDisabledModules(access, body.disabled);
-    return json(200, { ok: true });
+    return json(200, { ok: true, disabled: await updateDisabledModules(access, body.disabled, body.reason) });
   } catch (error) {
     if (error instanceof ModulesError) {
       await writeAudit({

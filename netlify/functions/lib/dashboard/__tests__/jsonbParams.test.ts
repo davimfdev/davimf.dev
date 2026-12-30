@@ -32,7 +32,7 @@ describe('parâmetros jsonb', () => {
       await patchMap('g1', column, {}, '1', sql);
     }
     await updateDashboardAccess(access, { users: [], roles: [] }, { sql, audit, validateRoleIds: vi.fn() });
-    await updateDisabledModules(access, ['Facs'], { sql, audit });
+    await updateDisabledModules(access, ['Facs'], 'pedido do cliente', { sql, audit });
     await createCollectionItem('ticket-categories', access, { name: 'T', discord_category_id: '9', staff_role_ids: ['1'] }, sql);
     await createAction(access, 'bot-nick', { nick: 'Zé' }, { sql, audit });
     await writeAudit({ actorUserId: '1', accessLevel: 'support', targetGuildId: 'g1', method: 'PATCH', route: '/', operation: 'x', resourceType: 'x', changeSummary: {}, result: 'success' }, sql);

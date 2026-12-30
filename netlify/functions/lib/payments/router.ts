@@ -74,7 +74,7 @@ function publicProduct(product: Product) {
   };
 }
 
-function normalizePath(url: string): string {
+export function normalizePath(url: string): string {
   const pathname = new URL(url, 'https://davimf.dev').pathname;
   return pathname.replace(/\/+$/, '') || '/';
 }
@@ -104,7 +104,7 @@ async function handleProducts(request: Request): Promise<Response> {
  * texto que nunca publicamos; aceitar um hash vindo do corpo permitiria
  * alegar aceite de qualquer texto.
  */
-function requireLegalAcceptance(body: Record<string, unknown>): VerifiedLegalAcceptance {
+export function requireLegalAcceptance(body: Record<string, unknown>): VerifiedLegalAcceptance {
   const raw = body.legalVersion;
   if (typeof raw !== 'string' || raw.trim() === '') {
     throw new ValidationError(

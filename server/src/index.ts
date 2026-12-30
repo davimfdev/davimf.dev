@@ -1,3 +1,4 @@
+import { startBillingJob } from '../../netlify/functions/lib/bot-billing/job';
 import { closeAllPools, describeDatabases } from '../../netlify/functions/lib/db';
 import { createApp } from './app';
 import {
@@ -21,6 +22,8 @@ const host = process.env.HOST || '0.0.0.0';
 
 const server = createApp().listen(port, host, () => {
   console.log(`[api] davimf-api ouvindo em http://${host}:${port} (NODE_ENV=${process.env.NODE_ENV ?? 'development'})`);
+  // Só em produção: rodando local contra um banco real, ela suspenderia clientes e mandaria e-mails.
+  if (process.env.NODE_ENV === 'production') startBillingJob();
 });
 
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {

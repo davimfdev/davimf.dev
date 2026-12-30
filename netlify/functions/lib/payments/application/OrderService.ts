@@ -46,7 +46,7 @@ export type CreatedOrder = { order: Order; product: Product; reused: boolean };
 
 export class OrderService {
   async listCatalog(family?: string): Promise<Product[]> {
-    return listActiveProducts(family);
+    return (await listActiveProducts(family)).filter((product) => product.fulfillmentKind !== 'bot_subscription');
   }
 
   async requireProduct(code: string): Promise<Product> {
@@ -72,6 +72,10 @@ export class OrderService {
     }
 
     const product = await this.requireProduct(request.productCode);
+    // O valor destes pedidos vem do contrato (bot-billing), não do preço do produto.
+    if (product.fulfillmentKind === 'bot_subscription') {
+      throw new ValidationError('Monte a assinatura na página de planos do bot.', 'USE_BOT_PLANS');
+    }
 
     // Produto vitalício NUNCA tem recorrência — a regra vem do catálogo, não
     // de um `if` específico do FMM.

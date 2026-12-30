@@ -80,7 +80,7 @@ export function toErrorResponse(error: unknown): Response {
       .join(', ');
     console.error(
       `[payments] tabela "${relation ?? '?'}" não existe no banco de pagamentos (${targets}). ` +
-        'Aplique a migração: psql "$DATABASE_URL" -f db/005_payments.sql',
+        'Aplique a migração: psql "$DATABASE_URL" -f db/005_payments.sql (e db/100_bot_subscriptions.sql para bot_*)',
     );
     return errorJson(
       'PAYMENTS_SCHEMA_MISSING',

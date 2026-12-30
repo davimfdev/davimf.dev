@@ -265,7 +265,8 @@ psql "$NETLIFY_DATABASE_URL" -f db/005_payments.sql
 ```
 
 `db/001` to `db/008` cover tickets, dashboard sessions, the config audit trail, role
-colors, payments, payer profiles, refund requests and legal acceptance. Note that
+colors, payments, payer profiles, refund requests and legal acceptance;
+`db/100` covers bot subscriptions ([`docs/BOT_SUBSCRIPTIONS.md`](docs/BOT_SUBSCRIPTIONS.md)). Note that
 `003` and `004` target the **bot** database, the rest the **site** database.
 
 Pool tuning is per-environment: `DB_POOL_MAX`, `DB_IDLE_TIMEOUT`,

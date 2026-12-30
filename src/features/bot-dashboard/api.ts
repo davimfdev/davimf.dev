@@ -28,6 +28,8 @@ const messages: Record<string, string> = {
   INVALID_FIELD: 'o valor não é aceito.',
   WEBHOOK_DISABLED: 'Ligue o webhook e a integração antes de testar.',
   ALREADY_PENDING: 'Este aviso já está na fila.',
+  REASON_REQUIRED: 'explique o motivo da mudança.',
+  MODULES_BY_SUBSCRIPTION: 'este servidor tem assinatura. Libere módulos pela página Assinaturas.',
   RESOURCE_NOT_FOUND: 'Este item não existe mais. Atualize a página.',
 };
 
@@ -53,6 +55,8 @@ export type DashboardSession = { userId: string; scopes: string[]; support?: boo
 export type HostedBot = {
   id: string; botUserId: string; clientName: string; enabled: boolean;
   status: 'online' | 'starting' | 'error' | null; statusDetail: string | null; statusFresh: boolean; guilds: string[];
+  /** Parado pela cobrança. `enabled` continua sendo a decisão do suporte. */
+  billingSuspended?: boolean;
 };
 /** `seconds`: quanto tempo fica no ar quando há mais de uma ativa. */
 export type BotActivity = { type: string; text: string; active: boolean; seconds: number };
@@ -131,8 +135,8 @@ export const dashboardApi = {
   updateAccess: (guildId: string, users: string[], roles: string[]) => request<{ ok: true }>('/api/bot-config-access', {
     method: 'PATCH', body: JSON.stringify({ guildId, users, roles }),
   }),
-  updateModules: (guildId: string, disabled: string[]) => request<{ ok: true }>('/api/bot-config-modules', {
-    method: 'PATCH', body: JSON.stringify({ guildId, disabled }),
+  updateModules: (guildId: string, disabled: string[], reason: string) => request<{ ok: true; disabled: string[] }>('/api/bot-config-modules', {
+    method: 'PATCH', body: JSON.stringify({ guildId, disabled, reason }),
   }),
   hostedBots: () => request<HostedBot[]>('/api/bot-hosted'),
   saveHostedBot: (token: string, clientName: string) => request<{ botUserId: string; botName: string; created: boolean; enabled: boolean }>('/api/bot-hosted', {

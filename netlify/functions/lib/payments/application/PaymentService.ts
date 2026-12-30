@@ -49,6 +49,7 @@ import type {
   ProviderPaymentResult,
 } from '../providers/PaymentProvider';
 import { getPaymentProvider } from '../providers/registry';
+import { applyCharge, assertChargePayable, reverseCharge } from '../../bot-billing/contracts';
 import { FmmLicenseService, getFmmLicenseService } from './FmmLicenseService';
 import { getNotificationService, NotificationService } from './NotificationService';
 import { getOrderService, OrderService } from './OrderService';
@@ -103,6 +104,8 @@ const MAX_INSTALLMENTS = 12;
  */
 const PRODUCT_CATEGORY_ID = 'software';
 
+const BOT_SUBSCRIPTION = 'bot_subscription';
+
 export class PaymentService {
   constructor(
     private readonly provider: PaymentProvider = getPaymentProvider(),
@@ -132,6 +135,7 @@ export class PaymentService {
     installments = 1,
   ): Promise<Payment> {
     const { order } = request;
+    if (request.product.fulfillmentKind === BOT_SUBSCRIPTION) await assertChargePayable(order.id);
     if (order.status === 'PAID') {
       throw new ConflictError('Este pedido já foi pago.', 'ORDER_ALREADY_PAID');
     }
@@ -370,6 +374,7 @@ export class PaymentService {
         return;
       case 'CHARGEBACK':
         await this.orders.updateStatus(order.id, 'CHARGEBACK').catch(() => null);
+        if (product.fulfillmentKind === BOT_SUBSCRIPTION) await reverseCharge(order.id, 'chargeback');
         // Contestação SUSPENDE (não revoga, não apaga) e mantém histórico.
         await this.licenses.changeStatus(order.id, 'SUSPENDED');
         if (source !== 'polling') {
@@ -390,6 +395,8 @@ export class PaymentService {
     const paidOrder = transitioned ?? (await this.orders.requireOrder(order.id));
 
     if (product.fulfillmentKind !== 'fmm_license') {
+      // Antes de marcar entregue e avisar: se falhar, o webhook ou o job repete.
+      if (product.fulfillmentKind === BOT_SUBSCRIPTION) await applyCharge(order.id);
       await this.orders.markFulfilled(order.id);
       await this.notify(payment, paidOrder, product, 'paid', paymentApprovedEmail(this.summary(payment, paidOrder, product)));
       return;
@@ -426,6 +433,8 @@ export class PaymentService {
     const partial = payment.status === 'PARTIALLY_REFUNDED';
     await this.orders.updateStatus(order.id, partial ? 'PARTIALLY_REFUNDED' : 'REFUNDED').catch(() => null);
 
+    // Reembolso parcial é um acordo com o suporte: o contrato fica como está.
+    if (product.fulfillmentKind === BOT_SUBSCRIPTION && !partial) await reverseCharge(order.id, 'refund');
     // Integral revoga; parcial só suspende. Em nenhum caso apaga.
     await this.licenses.changeStatus(order.id, partial ? 'SUSPENDED' : 'REVOKED');
 
@@ -641,6 +650,26 @@ export class PaymentService {
       },
       downloadUrl: FMM_DOWNLOAD_URL,
     };
+  }
+
+  /** Cobrança que a recorrência já fez no cartão, confirmada no provider: registra e entrega. Idempotente. */
+  async recordPaidCharge(order: Order, providerPaymentId: string, idempotencyKey: string): Promise<void> {
+    const reserved = await reservePayment({
+      orderId: order.id, userId: order.userId, provider: this.provider.name, method: 'subscription',
+      amountCents: order.amountCents, currency: order.currency, installments: 1, idempotencyKey,
+    });
+    // Já registrada: um estorno posterior não pode voltar a PAID por uma notificação repetida.
+    const payment = reserved.providerPaymentId ? reserved : await updatePayment({
+      id: reserved.id, providerPaymentId, status: 'PAID', statusDetail: 'subscription_charge', paidAt: new Date().toISOString(),
+    });
+    if (payment.status === 'PAID') await this.afterUpdate(payment, order, await this.requireProduct(order.productCode), 'webhook');
+  }
+
+  /** Entrega de novo um pedido pago cuja entrega falhou no meio. */
+  async retryFulfillment(orderId: string): Promise<void> {
+    const order = await this.orders.requireOrder(orderId);
+    const payment = (await listPaymentsByOrder(orderId)).find((item) => item.status === 'PAID');
+    if (payment) await this.afterUpdate(payment, order, await this.requireProduct(order.productCode), 'webhook');
   }
 
   /** Assinatura recém-criada precisa do mesmo pós-processamento do checkout. */

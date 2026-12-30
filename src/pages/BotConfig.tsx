@@ -73,8 +73,9 @@ function GuildConfig({ guildId }: { guildId: string }) {
     setData((prev) => (prev ? applyConfigChanges(prev, column, changes) : prev));
   }, [guildId, data]);
 
-  const saveModules = useCallback(async (disabled: string[]) => {
-    await dashboardApi.updateModules(guildId, disabled);
+  const saveModules = useCallback(async (wanted: string[], reason: string) => {
+    // O servidor devolve a lista final: ligar Vendas também liga Tickets.
+    const { disabled } = await dashboardApi.updateModules(guildId, wanted, reason);
     setData((prev) => (prev ? mergeConfigColumn(prev, 'disabled_modules', disabled) : prev));
   }, [guildId]);
 

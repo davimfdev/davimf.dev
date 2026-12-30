@@ -29,6 +29,9 @@ import Dashboard from './pages/Dashboard';
 import HostedBot from './pages/HostedBot';
 import HostedBots from './pages/HostedBots';
 import BotConfig from './pages/BotConfig';
+import BotBilling from './pages/BotBilling';
+import BotPlans from './pages/BotPlans';
+import MyBots from './pages/MyBots';
 import { dashboardSections, SectionPage } from './features/bot-dashboard/sections';
 import FmmPlans from './pages/FmmPlans';
 import FmmActivated from './pages/FmmActivated';
@@ -71,6 +74,9 @@ function App() {
               <Route path="/ticket/:id" element={<TicketView />} />
               <Route path="/test" element={<Test/>} />
               <Route path="/dashboard" element={<Dashboard/>} />
+              <Route path="/bots" element={<BotPlans/>} />
+              <Route path="/my-bots" element={<MyBots/>} />
+              <Route path="/dashboard/billing" element={<BotBilling/>} />
               <Route path="/dashboard/bots" element={<HostedBots/>} />
               <Route path="/dashboard/bots/:botUserId" element={<HostedBot/>} />
               <Route path="/dashboard/:guildId" element={<BotConfig/>}>

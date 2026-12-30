@@ -6,7 +6,7 @@ import type { AccessDenied, GuildAccessResult } from './types';
 
 type Event = { headers: Record<string, string | undefined> };
 type BotGuild = { guildId: string; botPresent: boolean };
-type DiscordGuild = { id: string; owner?: boolean };
+export type DiscordGuild = { id: string; owner?: boolean; permissions?: string };
 type DashboardAccess = { users: string[]; roles: string[] };
 
 export type GuildAccessDeps = {
@@ -37,20 +37,7 @@ function defaultDeps(sql: DashboardSql = botSql): GuildAccessDeps {
       const rows = await sql`SELECT guild_id, bot_present FROM bot_guilds WHERE guild_id = ${guildId} AND bot_present = true`;
       return rows[0] ? { guildId: String(rows[0].guild_id), botPresent: Boolean(rows[0].bot_present) } : null;
     },
-    getDiscordGuilds: async (accessToken) => {
-      const headers = { Authorization: `Bearer ${accessToken}` };
-      for (let attempt = 0; ; attempt++) {
-        const response = await fetch('https://discord.com/api/users/@me/guilds', { headers });
-        if (response.ok) return await response.json() as DiscordGuild[];
-        // Retry transient rate-limits (429) and upstream errors (5xx); the dashboard
-        // fires concurrent loads, and the second one can lose the per-token rate token.
-        const retryable = response.status === 429 || response.status >= 500;
-        if (!retryable || attempt >= 2) throw new Error(`Discord guilds fetch failed: ${response.status}`);
-        const retryAfter = Number(response.headers.get('retry-after'));
-        const delayMs = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1000, 3000) : 300 * (attempt + 1);
-        await new Promise((resolve) => setTimeout(resolve, delayMs));
-      }
-    },
+    getDiscordGuilds: discordUserGuilds,
     getDashboardAccess: async (guildId) => {
       const rows = await sql`SELECT dashboard_access FROM guild_config WHERE guild_id = ${guildId}`;
       const value = (rows[0]?.dashboard_access ?? {}) as Record<string, unknown>;
@@ -61,6 +48,22 @@ function defaultDeps(sql: DashboardSql = botSql): GuildAccessDeps {
     },
     getMemberRoles: discordMemberRoles,
   };
+}
+
+/** Os servidores de quem está logado, com as permissões dele em cada um. */
+export async function discordUserGuilds(accessToken: string): Promise<DiscordGuild[]> {
+  const headers = { Authorization: `Bearer ${accessToken}` };
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetch('https://discord.com/api/users/@me/guilds', { headers });
+    if (response.ok) return await response.json() as DiscordGuild[];
+    // Retry transient rate-limits (429) and upstream errors (5xx); the dashboard
+    // fires concurrent loads, and the second one can lose the per-token rate token.
+    const retryable = response.status === 429 || response.status >= 500;
+    if (!retryable || attempt >= 2) throw new Error(`Discord guilds fetch failed: ${response.status}`);
+    const retryAfter = Number(response.headers.get('retry-after'));
+    const delayMs = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1000, 3000) : 300 * (attempt + 1);
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+  }
 }
 
 /** Os cargos de quem está logado, naquele servidor; vazio se o Discord não responder. */

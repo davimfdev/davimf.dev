@@ -58,6 +58,7 @@ export default function Dashboard() {
         <div className="bd-picker-heading"><p>Painel de configuração</p><h1>Seus servidores</h1><span>Escolha onde deseja revisar a saúde e configurar o BaseBot.</span>
           {state === 'ready' && guilds.length > 0 && <button className="bd-button bd-button--quiet" type="button" disabled={syncing} onClick={() => void sync()}><RefreshCw aria-hidden="true" size={16} /> {syncing ? 'Sincronizando…' : 'Sincronizar agora'}</button>}
           {support && <Link className="bd-button bd-button--quiet" to="/dashboard/bots">Bots dos clientes</Link>}
+          {support && <Link className="bd-button bd-button--quiet" to="/dashboard/billing">Assinaturas</Link>}
           <span role="status">{syncResult}</span></div>
         {state === 'loading' && <div className="bd-skeleton-list" aria-label="Carregando servidores">{[0, 1, 2].map((item) => <span key={item} />)}</div>}
         {state === 'ready' && <GuildPicker guilds={guilds} />}

@@ -69,3 +69,19 @@
 .bd-case-list { margin: 0; }
 .bd-case-list li { display: grid; gap: 3px; padding: 12px 14px; border: 1px solid var(--bd-line); border-radius: 13px; background: var(--bd-bg); font-size: 0.84rem; overflow-wrap: anywhere; }
 .bd-case-list small { color: var(--bd-muted); font-size: 0.74rem; }
+
+/* Central de segurança */
+.bd-health-list { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); margin-top: 14px; }
+.bd-health-list li { align-content: start; }
+.bd-status.is-off > span { background: var(--bd-faint); }
+.bd-security-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+/* Formulário dentro do cartão ganha respiro próprio; aqui ele é só mais um filtro. */
+.bd-editor .bd-security-filters > form { margin: 0; padding: 0; }
+.bd-security-facts { display: grid; gap: 6px; margin: 12px 0 0; font-size: 0.84rem; }
+.bd-security-facts > div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px; }
+.bd-security-facts dt { color: var(--bd-muted); }
+.bd-security-facts dd { margin: 0; color: var(--bd-ink); overflow-wrap: anywhere; }
+.bd-security-review { display: grid; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--bd-line); }
+.bd-security-review .bd-item-actions { flex-wrap: wrap; }
+.bd-security-review > span { color: var(--bd-muted); font-size: 0.82rem; font-weight: 600; }
+@media (max-width: 560px) { .bd-security-facts > div { grid-template-columns: 1fr; gap: 1px; } }

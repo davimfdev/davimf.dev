@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ArrowLeft, RefreshCw } from 'lucide-react';
-import { describeError } from '../api';
 import { BotOffline } from '../BotOffline';
 import { BotScreen } from '../BotScreen';
 import { CommandList } from '../CommandForm';
 import { useDashboardContext } from '../dashboardContext';
 import { RoleChip } from '../RoleChip';
 import { SelectField } from '../SelectField';
+import { useBotData } from '../useBotData';
 import { useBotCommands, useBotScreen, type BotCommand } from '../useBotScreen';
 
 type Person = { id: string; name?: string; username?: string; avatar?: string; bot?: boolean; left: boolean };
@@ -30,26 +30,6 @@ const place = (rank: number) => (rank > 0 ? `${number(rank)}º do servidor` : 'F
 function duration(ms: number): string {
   const minutes = Math.floor(ms / 60_000);
   return minutes >= 60 ? `${number(Math.floor(minutes / 60))}h ${minutes % 60}min` : `${minutes}min`;
-}
-
-/** Consulta o bot e guarda a resposta; `refresh` atualiza sem tirar o que já está na tela. */
-function useBotData<T>(kind: string, payload: Record<string, string>) {
-  const { runAction } = useDashboardContext();
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
-  const key = JSON.stringify(payload);
-  const [version, setVersion] = useState(0);
-  const refresh = useCallback(() => setVersion((value) => value + 1), []);
-  useEffect(() => {
-    let current = true;
-    setLoading(true); setError('');
-    runAction(kind, JSON.parse(key) as Record<string, string>).then((result) => { if (current) setData(JSON.parse(result) as T); })
-      .catch((reason) => { if (current) setError(describeError(reason)); })
-      .finally(() => { if (current) setLoading(false); });
-    return () => { current = false; };
-  }, [runAction, kind, key, version]);
-  return { data, error, loading, refresh };
 }
 
 function Avatar({ person }: { person: Person }) {

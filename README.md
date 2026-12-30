@@ -329,6 +329,7 @@ Step-by-step, including the proxy hosts and the external services to reconfigure
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
 | [`docs/VPS_MIGRATION.md`](docs/VPS_MIGRATION.md) | Architecture, full inventory of the 44 endpoints, env matrix, Coolify and Nginx setup, troubleshooting |
 | [`docs/PAYMENTS.md`](docs/PAYMENTS.md)           | Payment module architecture, schema, endpoints, Mercado Pago integration, webhook validation           |
+| [`docs/SECURITY_CENTER.md`](docs/SECURITY_CENTER.md) | Bot security center: requests to the bot, settings, integration order                              |
 | [`PRODUCT.md`](PRODUCT.md)                       | Product brief and design principles for the dashboard                                                  |
 
 ---

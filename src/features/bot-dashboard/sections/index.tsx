@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import {
-  Activity, BadgeCheck, BarChart3, Bot, Brain, Coins, Contact, Crown, Gavel, Gem, HandCoins, LayoutDashboard, Package, PartyPopper, Percent, Plug, Puzzle, QrCode, Receipt, ShieldCheck, ShoppingCart, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, Users, Users2, UserSearch,
+  Activity, BadgeCheck, BarChart3, Bot, Brain, Coins, Contact, Crown, Gavel, Gem, HandCoins, LayoutDashboard, Package, PartyPopper, Percent, Plug, Puzzle, QrCode, Receipt, ShieldAlert, ShieldCheck, ShoppingCart, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, Users, Users2, UserSearch,
   type LucideIcon,
 } from 'lucide-react';
 import { CommissionsSection } from '../Commissions';
@@ -24,6 +24,7 @@ import { ModerationSection } from './ModerationSection';
 import { ModulesSection } from './ModulesSection';
 import { OverviewSection } from './OverviewSection';
 import { RolesSection } from './RolesSection';
+import { SecurityCenterSection } from './SecurityCenterSection';
 import { SecuritySection } from './SecuritySection';
 import { ActionsSection, FactionSection, TicketsSection } from './ServiceSections';
 import { VerificationSection } from './VerificationSection';
@@ -51,6 +52,7 @@ export const dashboardSections: DashboardSection[] = [
   { id: 'roles', label: 'Cargos e acessos', intro: 'Diga ao bot qual cargo faz o quê e quem mais pode configurar.', group: 'Geral', icon: Users, element: <RolesSection /> },
   { id: 'modules', label: 'Módulos', intro: 'Ligue e desligue partes inteiras do bot.', group: 'Geral', icon: Puzzle, element: <ModulesSection />, supportOnly: true },
   { id: 'moderation', label: 'Moderação', intro: 'Regras de avisos e punições.', group: 'Proteção', icon: Gavel, element: <ModerationSection /> },
+  { id: 'security-center', label: 'Central de segurança', intro: 'O que as proteções encontraram e o que espera uma decisão sua.', group: 'Proteção', icon: ShieldAlert, element: <SecurityCenterSection /> },
   { id: 'security', label: 'Segurança', intro: 'Proteções automáticas contra spam, invasões e contas roubadas.', group: 'Proteção', icon: ShieldCheck, element: <SecuritySection /> },
   { id: 'verification', label: 'Verificação', intro: 'O que uma pessoa precisa fazer para entrar.', group: 'Proteção', icon: BadgeCheck, element: <VerificationSection /> },
   { id: 'welcome', label: 'Boas-vindas', intro: 'O que o bot diz quando alguém chega ou sai.', group: 'Comunidade', icon: Smile, element: <WelcomeSection /> },

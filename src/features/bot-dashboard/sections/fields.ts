@@ -36,6 +36,20 @@ const role = (key: string, label: string, extra: Partial<MapField> = {}): MapFie
 const toggle = (key: string, label: string, description?: string, extra: Partial<MapField> = {}): MapField => ({ key, label, kind: 'boolean', column: 'toggles', description, ...extra });
 const setting = (key: string, label: string, kind: FieldKind, extra: Partial<MapField> = {}): MapField => ({ key, label, kind, column: 'settings', ...extra });
 
+const messageActions = { warn: 'Apagar e contar para um aviso', delete: 'Apagar a mensagem', quarantine: 'Apagar e pôr em quarentena', review: 'Só chamar a equipe' };
+/** O que fazer com cada tipo de violação; a primeira opção é o padrão do bot. */
+const action = (type: string, label: string, options: Record<string, string>, extra: Partial<MapField> = {}) => setting(`sec:action-${type}`, label, 'select', {
+  fallback: Object.keys(options)[0], options: Object.entries(options).map(([value, text]) => ({ value, label: text })), ...extra,
+});
+const sensitivity = (type: string, label: string, [low, medium, high]: string[], extra: Partial<MapField> = {}) => setting(`sec:sensitivity-${type}`, label, 'select', {
+  fallback: 'medium', options: [{ value: 'low', label: `Baixa: ${low}` }, { value: 'medium', label: `Média: ${medium}` }, { value: 'high', label: `Alta: ${high}` }], ...extra,
+});
+const contentLevels = ['só o que a IA tem quase certeza', 'o que a IA acusa', 'também chama a equipe quando há dúvida'];
+const linkLevels = ['só golpe claro', 'golpe claro, e suspeitas para a equipe', 'qualquer sinal estranho vai para a equipe'];
+const permissionLevels = ['só Administrador', 'as que permitem tomar ou destruir o servidor', 'também expulsar, castigar e marcar todos'];
+const { warn, delete: remove, ...milder } = messageActions;
+const linkActions = { delete: remove, warn, ...milder };
+
 const SEPARATOR_HINT = 'Uma linha só com --- vira um separador.';
 
 /** Cor que o bot usa quando ninguém escolheu (EmbedColor). */
@@ -96,7 +110,7 @@ export const configFields = {
     setting('mod:escalation', 'Punição automática por avisos', 'escalation', { maxLength: 200, description: 'Ao chegar a esta quantidade de avisos, o bot aplica a punição sozinho.' }),
   ],
   automod: [
-    toggle('sec:automod', 'AutoMod', 'Bloqueia spam, excesso de menções e palavrões. Desligado, nada abaixo funciona.'),
+    toggle('sec:automod', 'AutoMod', 'Bloqueia spam, excesso de menções e palavrões. Desligado, este cartão e a verificação por IA param.'),
     toggle('sec:automod-warn', 'Avisar quem violar', 'Cada violação conta para um aviso (warn).', { fallback: true }),
     toggle('sec:automod-block-invites', 'Bloquear convites', 'Links de convite para outros servidores.', { fallback: true }),
     setting('sec:automod-mention-limit', 'Limite de menções por mensagem', 'number', { min: 1, max: 50, placeholder: '5', description: 'De 1 a 50. Vazio usa 5.' }),
@@ -105,7 +119,33 @@ export const configFields = {
   ],
   content: [
     setting('sec:automod-content', 'O que apagar', 'content'),
-    toggle('sec:automod-content-admins', 'Verificar admins', 'Verifica também quem tem Gerenciar Servidor. Eles passam a ter mensagens apagadas e a levar avisos como qualquer membro.'),
+    toggle('sec:automod-content-admins', 'Verificar admins', 'Verifica também quem tem Gerenciar Servidor. Eles passam a ter mensagens apagadas e a levar avisos como qualquer membro. Vale também para links e QR Codes.'),
+    action('text', 'Quando for um texto', messageActions),
+    sensitivity('text', 'Sensibilidade nos textos', contentLevels),
+    action('image', 'Quando for uma imagem', messageActions),
+    sensitivity('image', 'Sensibilidade nas imagens', contentLevels),
+  ],
+  links: [
+    toggle('sec:links', 'Links suspeitos', 'Imitações do Discord, Steam, bancos e outros sites, links disfarçados e iscas de prêmio.'),
+    action('link', 'Quando for golpe claro', linkActions, { showIf: (get) => get('sec:links') === true }),
+    sensitivity('link', 'Sensibilidade nos links', linkLevels, { showIf: (get) => get('sec:links') === true }),
+    toggle('sec:qr', 'QR Codes suspeitos', 'Lê os QR Codes das imagens. Um código de login do Discord, muito usado para roubar contas, é sempre golpe claro. Pix é ignorado.'),
+    action('qr', 'Quando o QR Code for golpe claro', linkActions, { showIf: (get) => get('sec:qr') === true }),
+    sensitivity('qr', 'Sensibilidade nos QR Codes', linkLevels, { showIf: (get) => get('sec:qr') === true }),
+    setting('sec:links-blocked', 'Sites bloqueados', 'csv', { maxLength: 1000, placeholder: 'site-ruim.com', description: 'Um por linha. Vale também para os subdomínios.' }),
+    setting('sec:links-allowed', 'Sites liberados', 'csv', { maxLength: 1000, placeholder: 'minhaloja.com.br', description: 'Um por linha. Nunca são acusados.' }),
+  ],
+  privileges: [
+    toggle('sec:roles', 'Vigiar permissões de cargos', 'Avisa quando alguém dá a um cargo uma permissão perigosa. O dono e a lista de confiança do anti-nuke ficam de fora.'),
+    action('roles', 'Quando acontecer', { review: 'Só chamar a equipe', revert: 'Tirar as permissões na hora' }, { showIf: (get) => get('sec:roles') === true }),
+    sensitivity('roles', 'Permissões vigiadas nos cargos', permissionLevels, { showIf: (get) => get('sec:roles') === true }),
+    toggle('sec:bots', 'Vigiar bots novos', 'Confere as permissões de cada bot que entra.'),
+    action('bots', 'Bot não verificado com permissões demais', { review: 'Só chamar a equipe', quarantine: 'Zerar as permissões até alguém revisar' }, { showIf: (get) => get('sec:bots') === true }),
+    sensitivity('bots', 'Permissões vigiadas nos bots', permissionLevels, { showIf: (get) => get('sec:bots') === true }),
+  ],
+  quarantine: [
+    setting('sec:quarantine-minutes', 'Quanto tempo dura', 'number', { min: 10, max: 40_320, placeholder: '1440', description: 'Em minutos, de 10 a 40320 (28 dias). Vazio usa 1440, um dia. Quem tinha permissões perigosas só sai quando alguém liberar.' }),
+    role('quarentena', 'Cargo de quarentena', { description: 'Opcional. Útil para dar acesso a um canal de atendimento.' }),
   ],
   antiraid: [
     toggle('sec:antiraid', 'Anti-raid', 'Quando muita gente entra de uma vez, o servidor sobe o nível de verificação sozinho.'),
@@ -122,10 +162,12 @@ export const configFields = {
     setting('sec:antinuke-max', 'Ações destrutivas para disparar', 'number', { min: 2, max: 999, placeholder: '5' }),
     setting('sec:antinuke-window-s', 'Em quantos segundos', 'number', { min: 5, max: 9999, placeholder: '60' }),
     setting('sec:antinuke-whitelist', 'Quem fica de fora', 'whitelist', { maxLength: 500, description: 'Cargos e pessoas de confiança que o anti-nuke ignora.' }),
+    action('nuke', 'Quando disparar', { strip: 'Tirar os cargos', quarantine: 'Pôr em quarentena, com os cargos guardados' }),
   ],
   antispam: [
-    toggle('sec:antispam', 'Canal-armadilha', 'Quem escrever no canal abaixo é expulso e tem as mensagens recentes apagadas. Pega contas invadidas que mandam golpe em todos os canais.'),
+    toggle('sec:antispam', 'Canal-armadilha', 'Quem escrever no canal abaixo é punido e tem as mensagens recentes apagadas. Pega contas invadidas que mandam golpe em todos os canais.'),
     channel('anti-spam', 'Canal da armadilha'),
+    action('spam', 'Quem escrever ali', { kick: 'É expulso', quarantine: 'Entra em quarentena' }),
   ],
   verification: [
     toggle('sec:verify', 'Verificação', 'Quem entra só vê o servidor depois de clicar em Verificar. Ligar esconde os canais de quem não tem o cargo Membro; desligar reabre.'),

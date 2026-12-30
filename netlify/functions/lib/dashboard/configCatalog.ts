@@ -27,6 +27,10 @@ const matching = (pattern: RegExp): ConfigRule => ({ value: 'string', pattern })
 const idList = matching(/^\d{5,20}(,\d{5,20}){0,24}$/);
 /** Quem pode usar cada área da facção: um nível da gerência ou `role:<id>`. Vazio = só administradores. */
 const principals = matching(/^((role:\d{5,20}|lider|sub-lider|gerente-[a-z-]+)(,|$)){0,40}$/);
+/** Domínios separados por vírgula. Exige um ponto: bloquear só "com" pegaria quase tudo. */
+const domains: ConfigRule = { ...matching(/^[^\s,]+\.[^\s,.]+(,[^\s,]+\.[^\s,.]+)*$/), maxLength: 1000 };
+const oneOf = (...values: string[]): ConfigRule => ({ value: 'string', enum: values });
+const sensitivity = oneOf('low', 'medium', 'high');
 /** Só o bot grava (é a referência de uma mensagem dele); daqui só dá para remover. */
 const botOnly = matching(/^$/);
 
@@ -52,11 +56,11 @@ export const CONFIG_RULES: Record<MapColumn, Record<string, ConfigRule>> = {
   roles: Object.fromEntries([
     'moderador','staff','mutado','nao-verificado','vendedor','lider','sub-lider','gerente-geral',
     'gerente-vendas','gerente-elite','gerente-elite-feminina','gerente-recrutamento','gerente-farm',
-    'recrutador','elite','elite-feminina','membro','sem-set','welcome:autorole',
+    'recrutador','elite','elite-feminina','membro','sem-set','welcome:autorole','quarentena',
   ].map((key) => [key, role()])),
   toggles: Object.fromEntries([
     'mod:dm-on-action','mod:require-reason','sec:automod','sec:automod-warn',
-    'sec:automod-block-invites','sec:automod-content-admins','sec:verify','sec:verify-userselect','sec:antiraid','sec:antinuke','sec:antispam','fin-lavagem','fin-desmanche','welcome:enabled',
+    'sec:automod-block-invites','sec:automod-content-admins','sec:verify','sec:verify-userselect','sec:antiraid','sec:antinuke','sec:antispam','sec:links','sec:qr','sec:roles','sec:bots','fin-lavagem','fin-desmanche','welcome:enabled',
     'welcome:dm','welcome:farewell-enabled','level:enabled','eco:enabled','event:enabled',
   ].map((key) => [key, boolean])),
   settings: {
@@ -77,6 +81,19 @@ export const CONFIG_RULES: Record<MapColumn, Record<string, ConfigRule>> = {
     'sec:antinuke-max': atLeast(2, 999),
     'sec:antinuke-window-s': atLeast(5),
     'sec:antinuke-whitelist': { ...matching(/^(user|role):\d{5,20}(,(user|role):\d{5,20})*$/), maxLength: 500 },
+    // Central de segurança: a primeira ação de cada tipo é o padrão do bot (IncidentType).
+    ...Object.fromEntries(['text', 'image', 'link', 'qr', 'roles', 'bots'].map((type) => [`sec:sensitivity-${type}`, sensitivity])),
+    'sec:action-text': oneOf('warn', 'delete', 'quarantine', 'review'),
+    'sec:action-image': oneOf('warn', 'delete', 'quarantine', 'review'),
+    'sec:action-link': oneOf('delete', 'warn', 'quarantine', 'review'),
+    'sec:action-qr': oneOf('delete', 'warn', 'quarantine', 'review'),
+    'sec:action-spam': oneOf('kick', 'quarantine'),
+    'sec:action-nuke': oneOf('strip', 'quarantine'),
+    'sec:action-roles': oneOf('review', 'revert'),
+    'sec:action-bots': oneOf('review', 'quarantine'),
+    'sec:links-blocked': domains,
+    'sec:links-allowed': domains,
+    'sec:quarantine-minutes': atLeast(10, 40_320),
     'welcome:message': text(1000),
     'welcome:image': botOnly,
     'welcome:farewell-message': text(1000),

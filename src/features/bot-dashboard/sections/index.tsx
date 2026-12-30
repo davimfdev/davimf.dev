@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 import {
-  Activity, BadgeCheck, BarChart3, Bot, Brain, Coins, Contact, Crown, Gavel, Gem, HandCoins, LayoutDashboard, Package, PartyPopper, Percent, Plug, Puzzle, QrCode, Receipt, ShieldAlert, ShieldCheck, ShoppingCart, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, Users, Users2, UserSearch,
+  Activity, BadgeCheck, BarChart3, Bot, Brain, Coins, Contact, Crown, Gavel, Gem, HandCoins, Headset, LayoutDashboard, Package, PartyPopper, Percent, Plug, Puzzle, QrCode, Receipt, ShieldAlert, ShieldCheck, ShoppingCart, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, Users, Users2, UserSearch,
   type LucideIcon,
 } from 'lucide-react';
 import { CommissionsSection } from '../Commissions';
 import { CustomersSection } from '../Customers';
 import { useDashboardContext } from '../dashboardContext';
+import { HelpDeskSection } from '../HelpDesk';
 import { IntegrationsSection } from '../Integrations';
 import { MonetizationSection } from '../Monetization';
 import { OrdersSection } from '../Orders';
@@ -64,6 +65,7 @@ export const dashboardSections: DashboardSection[] = [
   { id: 'events', label: 'Eventos', intro: 'Desafios que aparecem sozinhos no chat.', group: 'Comunidade', icon: PartyPopper, element: <EventsSection /> },
   { id: 'community', label: 'Calls e destaques', intro: 'Call temporária, sugestões, aniversários e starboard.', group: 'Comunidade', icon: Star, element: <CommunitySection /> },
   { id: 'fun', label: 'Quiz', intro: 'As perguntas do seu servidor.', group: 'Comunidade', icon: Brain, element: <QuizSection /> },
+  { id: 'helpdesk', label: 'Central de tickets', intro: 'Os atendimentos abertos das suas equipes.', group: 'Serviços', icon: Headset, element: <HelpDeskSection />, module: 'Tickets' },
   { id: 'tickets', label: 'Tickets', intro: 'O atendimento por canal privado.', group: 'Serviços', icon: Ticket, element: <TicketsSection />, module: 'Tickets' },
   { id: 'products', label: 'Produtos', intro: 'O que vai nos orçamentos e na loja automática.', group: 'Serviços', icon: Package, element: <ProductsSection />, module: 'Sales' },
   { id: 'store', label: 'Loja', intro: 'Seus produtos à venda no Discord, com pagamento e entrega automáticos.', group: 'Serviços', icon: ShoppingCart, element: <StoreSection />, module: 'Sales' },

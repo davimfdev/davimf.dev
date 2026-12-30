@@ -27,10 +27,11 @@ describe('dashboard guild listing', () => {
     ]);
   });
 
-  it('gives sellers and VIPs only their own pages, without raising anyone else', async () => {
+  it('gives sellers, VIPs and ticket agents only their own pages, without raising anyone else', async () => {
     const bots = ['g1', 'g2', 'g3', 'g4'].map((guildId) => ({ guildId, name: guildId, botPresent: true }));
     const listSellerGuilds = vi.fn().mockResolvedValue(['g2']);
     const listVipGuilds = vi.fn().mockResolvedValue(['g2', 'g3']);
+    const listAgentGuilds = vi.fn().mockResolvedValue(['g3']);
     const result = await getVisibleGuilds({ userId: 'u1', accessToken: 't', scopes: [], expiresAt: new Date() }, {
       supportIds: new Set(),
       listBotGuilds: vi.fn().mockResolvedValue(bots),
@@ -38,9 +39,11 @@ describe('dashboard guild listing', () => {
       listDirectDelegations: vi.fn().mockResolvedValue([]),
       listSellerGuilds,
       listVipGuilds,
+      listAgentGuilds,
     });
     expect(listSellerGuilds.mock.calls[0][1]).toEqual(['g2', 'g3']);
+    expect(listAgentGuilds.mock.calls[0][1]).toEqual(['g2', 'g3']);
     expect(listVipGuilds).toHaveBeenCalledWith('u1', ['g2', 'g3']);
-    expect(result.map(({ id, accessLevel, pages }) => [id, accessLevel, pages])).toEqual([['g1', 'owner', undefined], ['g2', 'member', ['pix', 'my-vip']], ['g3', 'member', ['my-vip']]]);
+    expect(result.map(({ id, accessLevel, pages }) => [id, accessLevel, pages])).toEqual([['g1', 'owner', undefined], ['g2', 'member', ['pix', 'my-vip']], ['g3', 'member', ['my-vip', 'helpdesk']]]);
   });
 });

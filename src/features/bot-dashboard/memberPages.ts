@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import type { DashboardContext } from './dashboardContext';
+import { HelpDesk } from './HelpDesk';
 import { OwnVip } from './OwnVip';
 import { PixKeys } from './PixKeys';
 import type { MemberPage } from './types';
@@ -10,4 +11,5 @@ export const memberPages: Record<MemberPage, {
 }> = {
   pix: { who: 'Vendedor', action: 'Configurar meu Pix', group: 'Vendas', title: 'Pix', intro: 'As chaves que você usa nas cobranças e nos orçamentos.', Page: PixKeys },
   'my-vip': { who: 'VIP', action: 'Configurar meu VIP', group: 'Comunidade', title: 'Meu VIP', intro: 'Sua call, seu cargo e quem você convidou.', Page: OwnVip },
+  helpdesk: { who: 'Atendente', action: 'Atender tickets', group: 'Serviços', title: 'Central de tickets', intro: 'Os atendimentos abertos das suas equipes.', Page: HelpDesk },
 };

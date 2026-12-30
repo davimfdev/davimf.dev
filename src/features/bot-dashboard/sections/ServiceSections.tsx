@@ -14,6 +14,13 @@ export function TicketsSection() {
     <ConfigCard title="Mensagem do painel" description="O texto que fica acima do menu de categorias." fields={configFields.ticketPanel}>
       <ImageControl label="Imagens do painel" kind="ticket-images" settingKey="ticket:panel-images" max={4} />
     </ConfigCard>
+    <CollectionEditor collection="ticket-states" title="Estados do atendimento" limit={10} description="As colunas do quadro da central." empty="Usando os de sempre: Novo, Em atendimento e Aguardando cliente. Ao criar o primeiro, só os seus valem."
+      itemTitle={(item) => String(item.name)} />
+    <CollectionEditor collection="ticket-tags" title="Etiquetas" limit={25} description="Para separar e filtrar os tickets na central." empty="Nenhuma etiqueta." itemTitle={(item) => String(item.name)} />
+    <CollectionEditor collection="ticket-replies" title="Respostas prontas" limit={25} description="Ficam na central e no botão Gerenciar do ticket." empty="Nenhuma resposta pronta."
+      itemTitle={(item) => String(item.title)} itemDetail={(item) => String(item.body).slice(0, 120)} />
+    <ConfigCard title="Prazos" fields={configFields.ticketAlerts} />
+    <ConfigCard title="Extras da central" fields={configFields.ticketExtras} />
     <ConfigCard title="Tickets parados" fields={configFields.tickets} />
     {hasCategories && <section className="bd-editor" aria-label="Painel de atendimento">
       <PublishPanel kind="ticket-panel" label="Publicar o painel de atendimento" description="A mensagem em que os membros escolhem a categoria e abrem o ticket. Publique de novo depois de mudar as categorias, a mensagem ou as imagens." />

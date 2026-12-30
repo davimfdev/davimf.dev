@@ -80,6 +80,21 @@ describe('bot actions', () => {
     expect(flood.sql).toHaveBeenCalledTimes(1);
   });
 
+  it('queues what an agent asks about a ticket, without copying the conversation to the audit', async () => {
+    const agent = { userId: 'u1', guildId: 'g1', accessLevel: 'member' as const };
+    const id = 'aaaaaaaaaaaa';
+    const d = deps([{ recent: 0 }]);
+    await createAction(agent, 'ticket-reply', { id, text: 'Oi', agent: 'outro' }, d as never);
+    expect(d.sql.mock.calls[1].slice(1)).toEqual(['g1', 'u1', 'ticket-reply', { id, text: 'Oi' }]);
+    expect(d.audit).not.toHaveBeenCalled();
+    await expect(createAction(agent, 'ticket-update', { id, field: 'tags', value: '' }, deps([{ recent: 0 }]) as never)).resolves.toEqual({ id: '7' });
+    for (const [kind, payload, code] of [
+      ['ticket', { id: 'x' }, 'INVALID_FORMAT'], ['ticket', {}, 'REQUIRED'], ['ticket-reply', { id, text: '' }, 'REQUIRED'],
+      ['ticket-update', { id, field: 'status', value: 'CLOSED' }, 'INVALID_FORMAT'], ['ticket-ai', { id, mode: 'send' }, 'INVALID_FORMAT'],
+      ['tickets-closed', { page: '-1' }, 'INVALID_FORMAT'], ['ticket-stats', { days: '31' }, 'INVALID_FORMAT'],
+    ] as const) await expect(createAction(agent, kind, payload, deps([]) as never), kind).rejects.toMatchObject({ code });
+  });
+
   it('queues a payment key encrypted and keeps it out of the audit', async () => {
     process.env.BOT_TOKENS_KEY = Buffer.alloc(32, 7).toString('base64');
     const d = { sql: vi.fn().mockResolvedValue([{ id: '7' }]), audit: vi.fn() };

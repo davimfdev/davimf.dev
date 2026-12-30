@@ -122,6 +122,11 @@ an audit trail (`db/003_dashboard_config_audit.sql`), and mutating endpoints che
 `Origin`/`Referer` against an allowlist before authenticating. The product brief
 for this surface lives in [`PRODUCT.md`](PRODUCT.md).
 
+`helpdesk` is the ticket queue. Ticket agents who cannot configure the server get only
+that page; the bot checks their Discord roles on every request, so the site never decides
+who reads a ticket. It needs the bot's Postgres migration `080_ticket_help_desk.sql`; the
+details are in `HELPDESK.md` in the bot's repository.
+
 ### Integrations API: `/api/v1`
 
 Per-guild REST API and signed webhooks for FiveM servers, sites, n8n and other systems.

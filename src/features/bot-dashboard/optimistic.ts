@@ -32,6 +32,9 @@ const COLLECTION_KEYS: Record<string, string> = {
   'action-types': 'actionTypes',
   'vip-plans': 'vipPlans',
   'verification-questions': 'verificationQuestions',
+  'ticket-states': 'ticketStates',
+  'ticket-tags': 'ticketTags',
+  'ticket-replies': 'ticketReplies',
 };
 
 export function collectionKeyFor(collection: string): string | null {

@@ -16,6 +16,7 @@ const orderId = { max: 19, required: true, pattern: /^([0-9a-f]{12}|v\d{1,18})$/
 const reportDays = { max: 2, required: true, pattern: /^(7|30|90)$/ };
 const catalogId: Field = { max: 12, pattern: /^[0-9a-f]{12}$/ };
 const benefitId: Field = { max: 18, required: true, pattern: /^\d+$/ };
+const ticketId: Field = { ...catalogId, required: true };
 const command = {
   name: { max: 70, required: true, pattern: /^\S+( \S+)?$/ }, options: { max: 12_000 }, channelId: { ...channelId, required: false },
 };
@@ -104,6 +105,16 @@ const ACTIONS: Record<string, Record<string, Field>> = {
   commissions: {},
   'commission-rate': { userId: { ...snowflake, required: false }, percent: { max: 5, pattern: /^\d{1,2}([.,]\d{1,2})?$/ } },
   'commission-pay': { userId: snowflake, cents: { max: 12, required: true, pattern: /^\d+$/ } },
+  // A central de tickets: o bot só mostra e só altera os tickets das equipes de quem pediu.
+  tickets: {},
+  'tickets-closed': { client: { max: 100 }, page: { max: 4, pattern: /^\d+$/ } },
+  ticket: { id: ticketId },
+  'ticket-reply': { id: ticketId, text: { max: 1800, required: true } },
+  'ticket-update': { id: ticketId, field: { max: 8, required: true, pattern: /^(state|priority|tags|agent|category)$/ }, value: { max: 1000 } },
+  'ticket-close': { id: ticketId, reason: { max: 400 } },
+  'ticket-available': { on: { max: 1, required: true, pattern: /^[01]$/ } },
+  'ticket-stats': { days: { max: 2, required: true, pattern: /^(0|7|30|90)$/ } },
+  'ticket-ai': { id: ticketId, mode: { max: 7, required: true, pattern: /^(summary|reply)$/ } },
   vip: {},
   'vip-search': { query: { max: 100 }, page: { max: 5, pattern: /^\d+$/ } },
   'vip-call': { name: { max: 100, required: true } },
@@ -113,8 +124,9 @@ const ACTIONS: Record<string, Record<string, Field>> = {
   'vip-access-all': { on: { max: 1, required: true, pattern: /^[01]$/ } },
 };
 
-/** Abertos a qualquer pessoa logada: é o bot que confere se ela é vendedora, dona ou VIP, e ele registra o que mudou. */
-export const MEMBER_ACTIONS = new Set(['pix', 'pix-save', 'pix-delete', 'mp-save', 'mp-delete', 'mp-card', 'mp-fee', 'vip', 'vip-search', 'vip-call', 'vip-role', 'vip-reveal', 'vip-access', 'vip-access-all']);
+/** Abertos a qualquer pessoa logada: é o bot que confere se ela é vendedora, dona, VIP ou da equipe do ticket, e ele registra o que mudou. */
+export const MEMBER_ACTIONS = new Set(['pix', 'pix-save', 'pix-delete', 'mp-save', 'mp-delete', 'mp-card', 'mp-fee', 'vip', 'vip-search', 'vip-call', 'vip-role', 'vip-reveal', 'vip-access', 'vip-access-all',
+  'tickets', 'tickets-closed', 'ticket', 'ticket-reply', 'ticket-update', 'ticket-close', 'ticket-available', 'ticket-stats', 'ticket-ai']);
 
 /** Só leem; não entram na auditoria. */
 const READS = new Set(['commands', 'autocomplete', 'wait', 'members', 'member', 'catalog', 'store', 'store-report', 'store-csv', 'orders', 'order', 'order-check', 'customers', 'customer', 'commissions', 'benefits', 'security']);

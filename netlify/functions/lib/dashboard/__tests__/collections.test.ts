@@ -51,6 +51,11 @@ describe('guild-scoped collections', () => {
     ['ticket-categories', { name: 'T', discord_category_id: '9', staff_role_ids: [] }, 'REQUIRED', 'staff_role_ids'],
     ['ticket-categories', { name: 'T', emoji: ':x:', discord_category_id: '9', staff_role_ids: ['1'] }, 'INVALID_FORMAT', 'emoji'],
     ['action-types', { name: 'Banco', max_contingent: 0, min_contingent: 0, dirty_money: 0 }, 'REQUIRED', 'category'],
+    ['ticket-categories', { name: 'T', discord_category_id: '9', staff_role_ids: ['1'], first_response_minutes: 0 }, 'OUT_OF_RANGE', 'first_response_minutes'],
+    ['ticket-categories', { name: 'T', discord_category_id: '9', staff_role_ids: ['1'], form_questions: 'a\nb\nc\nd\ne' }, 'INVALID_FORMAT', 'form_questions'],
+    ['ticket-categories', { name: 'T', discord_category_id: '9', staff_role_ids: ['1'], form_questions: 'a'.repeat(47) }, 'INVALID_FORMAT', 'form_questions'],
+    ['ticket-states', { name: 'Novo' }, 'REQUIRED', 'position'],
+    ['ticket-replies', { title: 'Oi', body: 'a'.repeat(1801) }, 'TOO_LONG', 'body'],
     ['verification-questions', { prompt: 'a'.repeat(46) }, 'TOO_LONG', 'prompt'],
   ] as const)('refuses an invalid %s before writing', async (name, data, code, field) => {
     const sql = db([]);
@@ -69,6 +74,25 @@ describe('guild-scoped collections', () => {
     await expect(createCollectionItem('action-types', access, { name: 'B', category: 'GRANDE', max_contingent: 0, min_contingent: 0, dirty_money: 0 }, failing('23505') as never))
       .rejects.toMatchObject({ code: 'NAME_TAKEN' });
     await expect(removeCollectionItem('vip-plans', access, 'p1', failing('23503') as never)).rejects.toMatchObject({ code: 'IN_USE' });
+  });
+
+  it('writes the ticket deadlines, distribution and form, and leaves them empty when not set', async () => {
+    const written = async (extra: object) => {
+      const sql = db([]);
+      sql.mockImplementation(async (strings: TemplateStringsArray) => (strings.join('?').includes('RETURNING') ? [{ id: 'c1' }] : strings.join('?').includes('guild_roles') ? [{ role_id: '1', bot_can_assign: false }] : [{}]));
+      await updateCollectionItem('ticket-categories', access, 'c1', { name: 'T', discord_category_id: '9', staff_role_ids: ['1'], ...extra }, sql as never);
+      return (sql.mock.calls.find(([strings]) => strings.join('').includes('UPDATE')) as unknown[]).slice(6, 10);
+    };
+    expect(await written({ first_response_minutes: '30', resolution_minutes: 1440, auto_assign: true, form_questions: 'Pedido*\nErro' })).toEqual([30, 1440, true, 'Pedido*\nErro']);
+    expect(await written({ first_response_minutes: '', form_questions: '' })).toEqual([null, null, false, null]);
+  });
+
+  it.each(['ticket-states', 'ticket-tags', 'ticket-replies'] as const)('changes and removes %s only inside its guild', async (collection) => {
+    const sql = db([]);
+    const data = { name: 'N', position: 0, title: 'T', body: 'B' };
+    await expect(updateCollectionItem(collection, access, 'x1', data, sql as never)).rejects.toMatchObject({ code: 'RESOURCE_NOT_FOUND' });
+    await expect(removeCollectionItem(collection, access, 'x1', sql as never)).rejects.toMatchObject({ code: 'RESOURCE_NOT_FOUND' });
+    for (const call of sql.mock.calls.filter(([strings]) => /UPDATE|DELETE/.test(strings.join('')))) expect(JSON.stringify(call)).toMatch(/g1.*x1/);
   });
 
   it('updates a self-role panel only inside its guild', async () => {

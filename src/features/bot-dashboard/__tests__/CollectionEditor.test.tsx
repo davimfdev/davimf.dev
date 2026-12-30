@@ -17,14 +17,16 @@ describe('CollectionEditor', () => {
   it('creates a ticket category with the columns the database expects', async () => {
     const ctx = withItems({});
     renderSection(<TicketsSection />, ctx);
-    fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Adicionar' })[0]);
     fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Suporte' } });
+    fireEvent.change(screen.getByLabelText('Prazo da primeira resposta: quantidade'), { target: { value: '2' } });
     choose(/^Categoria do Discord:/, 'Atendimento');
     choose(/^Cargos que atendem:/, 'Moderador');
     fireEvent.click(screen.getByRole('button', { name: 'Criar' }));
     expect(await screen.findByText('Item criado.')).toBeTruthy();
     expect(ctx.mutateCollection).toHaveBeenCalledWith('ticket-categories', 'POST',
-      { name: 'Suporte', emoji: '', discord_category_id: 'k1', staff_role_ids: ['r1'], description: '' });
+      { name: 'Suporte', emoji: '', discord_category_id: 'k1', staff_role_ids: ['r1'], description: '',
+        first_response_minutes: 120, resolution_minutes: '', form_questions: '', auto_assign: false });
   });
 
   it('edits a shop item, showing only the fields of its type', async () => {

@@ -37,6 +37,7 @@ describe('dashboard config catalog', () => {
     ['embed-color', '#5865F2', 'azul'],
     ['welcome:image', '', '1:2'],
     ['ticket:panel-images', '', '1:2'],
+    ['ticket:ai-limit', 50, -1],
   ])('takes %s only in the format the bot reads', (key, good, bad) => {
     expect(validateMapPatch('settings', { [key]: good })).toEqual({ ok: true });
     expect(validateMapPatch('settings', { [key]: bad }).ok).toBe(false);

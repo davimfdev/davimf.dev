@@ -1,6 +1,6 @@
 export type AccessLevel = 'support' | 'owner' | 'delegate';
 
-export type MemberPage = 'pix' | 'my-vip';
+export type MemberPage = 'pix' | 'my-vip' | 'helpdesk';
 
 export type DashboardGuild = {
   id: string;

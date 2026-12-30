@@ -3,7 +3,7 @@ import type { AccessLevel } from './types';
 
 export type BotGuildSummary = { guildId: string; name: string; icon?: string; botPresent: boolean; lastSeenAt?: string };
 type DiscordGuildSummary = { id: string; name: string; owner?: boolean; icon?: string };
-export type MemberPage = 'pix' | 'my-vip';
+export type MemberPage = 'pix' | 'my-vip' | 'helpdesk';
 export type VisibleGuild = {
   id: string;
   name: string;
@@ -23,6 +23,8 @@ export type GuildListDeps = {
   listRoleDelegations?: (session: DashboardSession, botGuilds: BotGuildSummary[]) => Promise<string[]>;
   /** Destes servidores, em quais a pessoa tem o cargo de vendedor. */
   listSellerGuilds?: (session: DashboardSession, guildIds: string[]) => Promise<string[]>;
+  /** Destes servidores, em quais a pessoa tem um cargo que atende tickets. */
+  listAgentGuilds?: (session: DashboardSession, guildIds: string[]) => Promise<string[]>;
   /** Destes servidores, em quais a pessoa tem um VIP valendo. */
   listVipGuilds?: (userId: string, guildIds: string[]) => Promise<string[]>;
 };
@@ -44,9 +46,9 @@ export async function getVisibleGuilds(session: DashboardSession, deps: GuildLis
   const role = new Set(roleIds);
   const levelOf = (id: string) => (discordById.get(id)?.owner ? 'owner' : direct.has(id) || role.has(id) ? 'delegate' : null);
   const others = botGuilds.map((guild) => guild.guildId).filter((id) => discordById.has(id) && !levelOf(id));
-  const [sellers = [], vips = []] = others.length
-    ? await Promise.all([deps.listSellerGuilds?.(session, others), deps.listVipGuilds?.(session.userId, others)]) : [];
-  const pagesOf = (id: string): MemberPage[] => [...(sellers.includes(id) ? ['pix' as const] : []), ...(vips.includes(id) ? ['my-vip' as const] : [])];
+  const [sellers = [], vips = [], agents = []] = others.length
+    ? await Promise.all([deps.listSellerGuilds?.(session, others), deps.listVipGuilds?.(session.userId, others), deps.listAgentGuilds?.(session, others)]) : [];
+  const pagesOf = (id: string): MemberPage[] => [...(sellers.includes(id) ? ['pix' as const] : []), ...(vips.includes(id) ? ['my-vip' as const] : []), ...(agents.includes(id) ? ['helpdesk' as const] : [])];
   return botGuilds.flatMap((guild) => {
     const discord = discordById.get(guild.guildId);
     const pages = pagesOf(guild.guildId);

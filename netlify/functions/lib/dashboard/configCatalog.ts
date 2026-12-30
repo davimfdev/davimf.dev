@@ -51,7 +51,7 @@ export const CONFIG_RULES: Record<MapColumn, Record<string, ConfigRule>> = {
     'log-tickets','log-orcamentos','log-vendas','log-farm','log-punicoes','log-hierarquia','log-financeiro',
     'log-acoes','log-pds','log-sets','event-channel','level-notify','welcome:channel',
     'welcome:farewell-channel','acoes-escalacoes','acoes-alinhamentos','verificacao','anti-spam',
-    'ticket:feedback-channel','suggest:channel','birthday:channel','starboard:channel',
+    'ticket:feedback-channel','ticket:alert-channel','suggest:channel','birthday:channel','starboard:channel',
   ].map((key) => [key, channel()])), 'tempcall:lobby': { ...channel(false), voice: true } },
   roles: Object.fromEntries([
     'moderador','staff','mutado','nao-verificado','vendedor','lider','sub-lider','gerente-geral',
@@ -61,7 +61,7 @@ export const CONFIG_RULES: Record<MapColumn, Record<string, ConfigRule>> = {
   toggles: Object.fromEntries([
     'mod:dm-on-action','mod:require-reason','sec:automod','sec:automod-warn',
     'sec:automod-block-invites','sec:automod-content-admins','sec:verify','sec:verify-userselect','sec:antiraid','sec:antinuke','sec:antispam','sec:links','sec:qr','sec:roles','sec:bots','fin-lavagem','fin-desmanche','welcome:enabled',
-    'welcome:dm','welcome:farewell-enabled','level:enabled','eco:enabled','event:enabled',
+    'welcome:dm','welcome:farewell-enabled','level:enabled','eco:enabled','event:enabled','ticket:ai','ticket:sales',
   ].map((key) => [key, boolean])),
   settings: {
     'embed-color': matching(/^#[0-9a-fA-F]{6}$/),
@@ -112,6 +112,7 @@ export const CONFIG_RULES: Record<MapColumn, Record<string, ConfigRule>> = {
     'ticket:panel-message': text(2000),
     'ticket:panel-images': botOnly,
     'ticket:inactive-hours': atLeast(0, 720),
+    'ticket:ai-limit': atLeast(0, 100_000),
     'starboard:min': atLeast(1, 99),
     'event:min-interval': atLeast(1, 999_999),
     'event:max-interval': atLeast(1, 999_999),

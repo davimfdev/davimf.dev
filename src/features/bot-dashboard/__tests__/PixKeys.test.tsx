@@ -39,6 +39,21 @@ describe('PixKeys', () => {
     await waitFor(() => expect(runAction).toHaveBeenLastCalledWith('pix-save', { userId: '2', type: 'CPF', value: '529.982.247-25', name: 'Bia' }));
   });
 
+  it('connects Mercado Pago for the seller and never shows the key back', async () => {
+    const connected = JSON.stringify({ owner: false, people: [{ id: '1', name: 'Ana', seller: true, keys: [key], mercadoPago: 'LOJA_ANA' }] });
+    const runAction = vi.fn().mockResolvedValueOnce(mine).mockResolvedValue(connected);
+    render(<PixKeys runAction={runAction} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Conectar' }));
+    fireEvent.change(screen.getByLabelText('Access Token de produção'), { target: { value: 'APP_USR-1' } });
+    fireEvent.submit(screen.getByLabelText('Access Token de produção').closest('form')!);
+    expect(await screen.findByText(/Conectado em LOJA_ANA/)).toBeTruthy();
+    expect(runAction).toHaveBeenLastCalledWith('mp-save', { userId: '1', token: 'APP_USR-1' });
+    expect(screen.queryByLabelText('Access Token de produção')).toBeNull();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Desconectar Mercado Pago' }));
+    await waitFor(() => expect(runAction).toHaveBeenLastCalledWith('mp-delete', { userId: '1' }));
+  });
+
   it('opens only the Pix page for a seller without access to the settings', async () => {
     vi.spyOn(dashboardApi, 'config').mockRejectedValue(new DashboardApiError(403, 'ACCESS_DENIED', 'x'));
     const createAction = vi.spyOn(dashboardApi, 'createAction').mockResolvedValue({ id: '7' });

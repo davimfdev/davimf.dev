@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createAction, readAction } from '../actions';
+import { decryptToken } from '../crypto';
 import type { GuildAccess } from '../types';
 
 const access: GuildAccess = {
@@ -65,6 +66,16 @@ describe('bot actions', () => {
     const flood = deps([{ recent: 30 }]);
     await expect(createAction(seller, 'pix', {}, flood as never)).rejects.toMatchObject({ status: 429 });
     expect(flood.sql).toHaveBeenCalledTimes(1);
+  });
+
+  it('queues a Mercado Pago key encrypted and keeps it out of the audit', async () => {
+    process.env.BOT_TOKENS_KEY = Buffer.alloc(32, 7).toString('base64');
+    const d = { sql: vi.fn().mockResolvedValue([{ id: '7' }]), audit: vi.fn() };
+    await createAction(access, 'mp-save', { token: ' APP_USR-1-segredo ' }, d as never);
+    const { token } = d.sql.mock.calls[0][4] as { token: string };
+    expect(token).not.toContain('segredo');
+    expect(decryptToken(token, 'BOT_TOKENS_KEY')).toBe('APP_USR-1-segredo');
+    expect(d.audit).toHaveBeenCalledWith(expect.objectContaining({ operation: 'mp-save', changeSummary: { userId: '' } }));
   });
 
   it('holds the answer until the bot finishes, only for who asked', async () => {

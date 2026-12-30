@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Link2, Pencil, Plus, Trash2, Unlink } from 'lucide-react';
 import { describeError } from './api';
 import { useDashboardContext, type DashboardContext } from './dashboardContext';
 import { SelectField } from './SelectField';
 
 type Key = { id: string; type: string; value: string; name: string };
-type Person = { id: string; name: string; seller: boolean; keys: Key[] };
+type Person = { id: string; name: string; seller: boolean; keys: Key[]; mercadoPago?: string | null };
 type Answer = { owner: boolean; people: Person[] };
 type Draft = { type: string; value: string; name: string };
 
@@ -26,7 +26,7 @@ export function PixKeys({ runAction }: Pick<DashboardContext, 'runAction'>) {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(true);
-  /** O formulário aberto: `id da pessoa/id da chave`, ou `id da pessoa/` para uma chave nova. */
+  /** O formulário aberto: `id da pessoa/id da chave`, `id da pessoa/` para uma chave nova ou `id da pessoa/mp` para o Mercado Pago. */
   const [open, setOpen] = useState<string | null>(null);
 
   const run = useCallback(async (kind: string, payload: Record<string, string>, done = '') => {
@@ -67,11 +67,37 @@ export function PixKeys({ runAction }: Pick<DashboardContext, 'runAction'>) {
         })}
         {open === `${person.id}/` && <article className="bd-collection-item" aria-label="Nova chave"><KeyForm busy={busy} error={error} onCancel={() => { setError(''); setOpen(null); }}
           onSubmit={(draft) => void run('pix-save', { userId: person.id, ...draft }, 'Chave cadastrada.')} /></article>}
+        {(person.seller || person.mercadoPago) && <article className="bd-collection-item" aria-label="Mercado Pago">
+          <div className="bd-item-row">
+            <div className="bd-item-heading"><strong>Mercado Pago</strong>
+              <small>{person.mercadoPago ? `Conectado em ${person.mercadoPago}. O pagamento é confirmado sozinho.` : 'Conecte para o pagamento do cliente ser confirmado sozinho.'}</small></div>
+            <div className="bd-item-actions">
+              {person.seller && <button type="button" className="is-quiet" aria-expanded={open === `${person.id}/mp`} disabled={busy}
+                onClick={() => { setError(''); setOpen(open === `${person.id}/mp` ? null : `${person.id}/mp`); }}><Link2 /> {person.mercadoPago ? 'Trocar chave' : 'Conectar'}</button>}
+              {person.mercadoPago && <button type="button" className="is-danger" aria-label="Desconectar Mercado Pago" disabled={busy} onClick={() => {
+                if (window.confirm('Desconectar o Mercado Pago? As próximas cobranças voltam a ser só por Pix.')) void run('mp-delete', { userId: person.id }, 'Mercado Pago desconectado.');
+              }}><Unlink /></button>}
+            </div>
+          </div>
+          {open === `${person.id}/mp` && <MercadoPagoForm busy={busy} error={error} onCancel={() => { setError(''); setOpen(null); }}
+            onSubmit={(token) => void run('mp-save', { userId: person.id, token }, 'Mercado Pago conectado.')} />}
+        </article>}
       </div>
       {person.seller && open !== `${person.id}/` && <div className="bd-card-actions">
         <button type="button" className="bd-button bd-button--quiet" disabled={busy} onClick={() => { setError(''); setOpen(`${person.id}/`); }}><Plus /> Adicionar chave</button></div>}
     </section>)}
   </>;
+}
+
+function MercadoPagoForm({ busy, error, onSubmit, onCancel }: { busy: boolean; error: string; onSubmit: (token: string) => void; onCancel: () => void }) {
+  const id = useId();
+  const [token, setToken] = useState('');
+  return <form onSubmit={(event) => { event.preventDefault(); onSubmit(token); }}>
+    <div className="bd-field"><label htmlFor={id}>Access Token de produção</label>
+      <input id={id} type="password" required maxLength={200} autoComplete="off" placeholder="APP_USR-…" aria-describedby={`${id}-help`} value={token} disabled={busy} onChange={(event) => setToken(event.target.value)} />
+      <small id={`${id}-help`}>Fica em <a href="https://www.mercadopago.com.br/developers/panel/app" target="_blank" rel="noreferrer">Suas integrações</a>, na sua aplicação, em Credenciais de produção. Ela dá acesso à sua conta: é guardada criptografada e não aparece de novo.</small></div>
+    <footer><span role="status">{error}</span><button type="button" className="is-quiet" disabled={busy} onClick={onCancel}>Cancelar</button><button type="submit" disabled={busy}>{busy ? 'Conferindo…' : 'Conectar'}</button></footer>
+  </form>;
 }
 
 function KeyForm({ initial, busy, error, onSubmit, onCancel }: { initial?: Key; busy: boolean; error: string; onSubmit: (draft: Draft) => void; onCancel: () => void }) {

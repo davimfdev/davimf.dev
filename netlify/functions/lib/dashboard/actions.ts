@@ -1,5 +1,6 @@
 import { botSql, type DashboardSql } from '../botDb';
 import { writeAudit, type AuditEntry } from './audit';
+import { encryptToken } from './crypto';
 import { validateChannel } from './snapshots';
 import type { AccessLevel } from './types';
 
@@ -51,6 +52,8 @@ const ACTIONS: Record<string, Record<string, Field>> = {
     value: { max: 80, required: true }, name: { max: 25, required: true },
   },
   'pix-delete': { id: { max: 18, required: true, pattern: /^\d+$/ } },
+  'mp-save': { userId: { ...snowflake, required: false }, token: { max: 200, required: true } },
+  'mp-delete': { userId: snowflake },
   catalog: {},
   'catalog-category': { id: catalogId, name: { max: 80, required: true } },
   'catalog-category-delete': { id: { ...catalogId, required: true } },
@@ -66,7 +69,7 @@ const ACTIONS: Record<string, Record<string, Field>> = {
 };
 
 /** Abertos a qualquer pessoa logada: é o bot que confere se ela é vendedora, dona ou VIP, e ele registra o que mudou. */
-export const MEMBER_ACTIONS = new Set(['pix', 'pix-save', 'pix-delete', 'vip', 'vip-search', 'vip-call', 'vip-role', 'vip-reveal', 'vip-access', 'vip-access-all']);
+export const MEMBER_ACTIONS = new Set(['pix', 'pix-save', 'pix-delete', 'mp-save', 'mp-delete', 'vip', 'vip-search', 'vip-call', 'vip-role', 'vip-reveal', 'vip-access', 'vip-access-all']);
 
 /** Só leem; não entram na auditoria. */
 const READS = new Set(['commands', 'autocomplete', 'wait', 'members', 'member', 'catalog']);
@@ -87,6 +90,8 @@ export async function createAction(access: { guildId: string; userId: string; ac
     if (value && field.pattern && !field.pattern.test(value)) throw new ActionError(422, 'INVALID_FORMAT', key);
     payload[key] = value;
   }
+  // A chave do Mercado Pago dá acesso à conta do vendedor: só o bot a lê, nem a fila guarda aberta.
+  if (payload.token) payload.token = encryptToken(payload.token, 'BOT_TOKENS_KEY');
   if (access.accessLevel === 'member') {
     const [{ recent }] = await deps.sql`SELECT count(*)::int AS recent FROM dashboard_actions
       WHERE guild_id = ${access.guildId} AND user_id = ${access.userId} AND created_at > now() - interval '1 minute'`;
@@ -106,7 +111,7 @@ export async function createAction(access: { guildId: string; userId: string; ac
   const id = String(rows[0].id);
   if (READS.has(String(kind)) || access.accessLevel === 'member') return { id };
   // O que foi escrito num formulário pode ser pessoal: a auditoria guarda qual foi, não o conteúdo.
-  const changeSummary = Object.fromEntries(Object.entries(payload).filter(([key]) => key !== 'values'));
+  const changeSummary = Object.fromEntries(Object.entries(payload).filter(([key]) => key !== 'values' && key !== 'token'));
   await deps.audit({
     actorUserId: access.userId, accessLevel: access.accessLevel, targetGuildId: access.guildId,
     method: 'POST', route: '/api/bot-action', operation: String(kind), resourceType: 'dashboard_action',

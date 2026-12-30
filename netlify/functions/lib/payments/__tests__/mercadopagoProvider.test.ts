@@ -510,6 +510,43 @@ describe('MercadoPagoPaymentProvider', () => {
 
 // -------------------------------------------- Orders enriquecidas (qualidade)
 
+describe('cobranças de recorrência', () => {
+  // O Mercado Pago manda estes ids como número.
+  const charge = { id: 6114264375, preapproval_id: '2c93', transaction_amount: 74.9, status: 'processed', payment: { id: 19951521071, status: 'approved', status_detail: 'accredited' } };
+
+  it('o webhook assinado consulta a cobrança no provedor, em vez de acreditar no corpo', async () => {
+    process.env.MERCADOPAGO_WEBHOOK_SECRET = 'segredo';
+    vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    const { impl, calls } = stubFetch(() => ({ body: charge }));
+    const ts = String(Date.now());
+    const signature = createHmac('sha256', 'segredo').update(`id:6114264375;request-id:r1;ts:${ts};`).digest('hex');
+    const result = await provider(impl).processWebhook({
+      rawBody: JSON.stringify({ id: 'n1', type: 'subscription_authorized_payment', action: 'updated', data: { id: '6114264375' } }),
+      headers: { 'x-signature': `ts=${ts},v1=${signature}`, 'x-request-id': 'r1' },
+      url: 'https://davimf.dev/api/payments/webhooks/mercadopago?data.id=6114264375&type=subscription_authorized_payment',
+    });
+    delete process.env.MERCADOPAGO_WEBHOOK_SECRET;
+    expect(calls[0].url).toBe('https://api.mercadopago.com/authorized_payments/6114264375');
+    expect(result).toMatchObject({
+      resource: 'subscription_charge',
+      subscriptionCharge: { id: '6114264375', providerSubscriptionId: '2c93', providerPaymentId: '19951521071', status: 'PAID', amountCents: 7490 },
+    });
+  });
+
+  it('cobrança agendada, ainda sem pagamento, não conta como paga', async () => {
+    const { impl } = stubFetch(() => ({ body: { results: [{ ...charge, payment: undefined, status: 'scheduled' }] } }));
+    expect(await provider(impl).listSubscriptionCharges('2c93')).toEqual([expect.objectContaining({ status: 'PENDING', providerPaymentId: null })]);
+  });
+
+  it('muda o valor em reais e reembolsa pela rota de pagamentos', async () => {
+    const { impl, calls } = stubFetch(() => ({ body: { id: 1, status: 'approved', amount: 74.9 } }));
+    await provider(impl).updateSubscriptionAmount('2c93', 5490, 'BRL');
+    expect(calls[0].url).toBe('https://api.mercadopago.com/preapproval/2c93');
+    await provider(impl).refundPayment({ providerPaymentId: '19951521071', idempotencyKey: 'k' });
+    expect(calls[1].url).toBe('https://api.mercadopago.com/v1/payments/19951521071/refunds');
+  });
+});
+
 describe('dados comerciais da Order', () => {
   afterEach(() => vi.restoreAllMocks());
 

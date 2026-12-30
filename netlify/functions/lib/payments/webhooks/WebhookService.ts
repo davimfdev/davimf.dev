@@ -16,6 +16,7 @@ import type { NormalizedWebhook, PaymentProvider, WebhookRequest } from '../prov
 import { getPaymentProvider } from '../providers/registry';
 import { getPaymentService, PaymentService } from '../application/PaymentService';
 import { getSubscriptionService, SubscriptionService } from '../application/SubscriptionService';
+import { handleSubscriptionCharge, handleSubscriptionStatus } from '../../bot-billing/autoRenew';
 import { findOrderByReference } from '../repositories/OrderRepository';
 import { findPaymentByProviderId } from '../repositories/PaymentRepository';
 
@@ -87,6 +88,9 @@ export class WebhookService {
 
       case 'subscription': {
         if (!event.subscription || !event.resourceId) return { handled: false };
+        if (await handleSubscriptionStatus(event.subscription.providerSubscriptionId || event.resourceId, event.subscription.status)) {
+          return { handled: true };
+        }
         const outcome = event.subscription.status === 'ACTIVE' ? 'approved' : 'failed';
         const applied = await this.subscriptions.applyRenewal(
           event.subscription.providerSubscriptionId || event.resourceId,
@@ -95,6 +99,10 @@ export class WebhookService {
         );
         return { handled: Boolean(applied), orderId: applied?.subscription.orderId ?? null };
       }
+
+      // Só os contratos de bot cobram por aqui; a renovação do Cizet segue pelo evento da assinatura.
+      case 'subscription_charge':
+        return { handled: Boolean(event.subscriptionCharge && await handleSubscriptionCharge(event.subscriptionCharge, this.payments)) };
 
       case 'chargeback':
       case 'claim': {

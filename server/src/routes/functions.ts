@@ -79,7 +79,32 @@ export const PAYMENTS_PATHS: string[] = [
   '/api/payments/admin/refund',
 ];
 
+/** Assinaturas do bot: um handler só, com o roteador em netlify/functions/lib/bot-billing/router.ts. */
+export const BOT_PLANS_PATHS: string[] = [
+  '/api/bot-plans/catalog',
+  '/api/bot-plans/quote',
+  '/api/bot-plans/contracts',
+  '/api/bot-plans/contracts/quote',
+  '/api/bot-plans/contracts/checkout',
+  '/api/bot-plans/contracts/modules',
+  '/api/bot-plans/contracts/cancel',
+  '/api/bot-plans/contracts/resume',
+  '/api/bot-plans/contracts/auto-renew',
+  '/api/bot-plans/contracts/bot',
+  '/api/bot-plans/contracts/servers',
+  '/api/bot-plans/admin',
+  '/api/bot-plans/admin/history',
+  '/api/bot-plans/admin/grant',
+  '/api/bot-plans/admin/cancel',
+  '/api/bot-plans/admin/unlink',
+  '/api/bot-plans/admin/adopt',
+  '/api/bot-plans/admin/module',
+  '/api/bot-plans/admin/settings',
+  '/api/bot-plans/admin/promotion',
+];
+
 export const WEB_STYLE_ROUTES: WebStyleRoute[] = [
+  { name: 'bot-plans', paths: BOT_PLANS_PATHS, load: () => import('../../../netlify/functions/bot-plans') },
   { name: 'payments', paths: PAYMENTS_PATHS, load: () => import('../../../netlify/functions/payments') },
   { name: 'callback', paths: ['/api/callback'], load: () => import('../../../netlify/functions/callback') },
   // `config.path` era "/api/deleteurl"; "/api/delete-url" é o caminho que o

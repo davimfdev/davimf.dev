@@ -41,6 +41,8 @@ class SubscriptionProvider implements PaymentProvider {
     this.calls.push('cancel');
     return { ...this.next, status: 'CANCELLED' as const };
   }
+  async updateSubscriptionAmount(): Promise<void> {}
+  async listSubscriptionCharges() { return []; }
   async getSubscription() { this.calls.push('get'); return this.next; }
   async processWebhook() { return null; }
 }

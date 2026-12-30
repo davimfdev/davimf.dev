@@ -17,7 +17,7 @@ export type DashboardContext = {
   moduleOn: (module: string) => boolean;
   /** Só as chaves alteradas; `undefined` apaga a chave. */
   saveMap: (column: 'channels' | 'roles' | 'toggles' | 'settings', changes: Record<string, unknown>) => Promise<void>;
-  saveModules: (disabled: string[]) => Promise<void>;
+  saveModules: (disabled: string[], reason: string) => Promise<void>;
   mutateCollection: (collection: string, method: 'POST' | 'PATCH' | 'DELETE', payload: Record<string, unknown>, resourceId?: string) => Promise<void>;
   /** Pede algo ao bot e devolve a resposta dele. */
   runAction: (kind: string, payload?: Record<string, string>) => Promise<string>;

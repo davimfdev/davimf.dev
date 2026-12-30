@@ -20,6 +20,7 @@ import type {
   PaymentProvider,
   ProviderPaymentResult,
   ProviderSavedMethod,
+  ProviderSubscriptionCharge,
   ProviderSubscriptionResult,
   RefundInput,
   RefundResult,
@@ -27,7 +28,7 @@ import type {
   WebhookRequest,
 } from '../PaymentProvider';
 import { MercadoPagoClient, type MpClientOptions, pick, pickNumber, pickString } from './client';
-import { mapOrderToPayment, mapPaymentStatus, mapPreapproval } from './mapping';
+import { mapOrderToPayment, mapPaymentStatus, mapPreapproval, mapSubscriptionCharge } from './mapping';
 import { verifyWebhookSignature } from './signature';
 
 const DEFAULT_PIX_EXPIRY_MINUTES = 30;
@@ -404,9 +405,13 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
   }
 
   async refundPayment(input: RefundInput): Promise<RefundResult> {
+    // Cobrança de recorrência é um payment avulso (id numérico), fora da Orders API.
+    const isLegacyPayment = /^\d+$/.test(input.providerPaymentId);
     const body: Record<string, unknown> =
       input.amountCents === undefined
         ? {}
+        : isLegacyPayment
+          ? { amount: Number(centsToDecimalString(input.amountCents)) }
         : {
             transactions: [
               {
@@ -418,7 +423,9 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
 
     const result = await this.client.request({
       method: 'POST',
-      path: `/v1/orders/${input.providerPaymentId}/refund`,
+      path: isLegacyPayment
+        ? `/v1/payments/${input.providerPaymentId}/refunds`
+        : `/v1/orders/${input.providerPaymentId}/refund`,
       body,
       idempotencyKey: input.idempotencyKey,
     });
@@ -575,6 +582,23 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
     return mapPreapproval(result);
   }
 
+  async updateSubscriptionAmount(providerSubscriptionId: string, amountCents: number, currency: string): Promise<void> {
+    await this.client.request({
+      method: 'PUT',
+      path: `/preapproval/${providerSubscriptionId}`,
+      body: { auto_recurring: { transaction_amount: Number(centsToDecimalString(amountCents)), currency_id: currency } },
+    });
+  }
+
+  async listSubscriptionCharges(providerSubscriptionId: string): Promise<ProviderSubscriptionCharge[]> {
+    const found = await this.client.request({
+      method: 'GET',
+      path: `/authorized_payments/search?preapproval_id=${encodeURIComponent(providerSubscriptionId)}`,
+    });
+    const results = pick(found, 'results');
+    return Array.isArray(results) ? results.map(mapSubscriptionCharge) : [];
+  }
+
   // -------------------------------------------------------------- webhooks --
 
   async processWebhook(request: WebhookRequest): Promise<NormalizedWebhook | null> {
@@ -648,6 +672,17 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
       resourceId,
       raw: body,
     };
+
+    // Cobrança de uma recorrência: o id é do authorized_payment, não do preapproval.
+    if (topic === 'subscription_authorized_payment') {
+      normalized.resource = 'subscription_charge';
+      if (resourceId) {
+        normalized.subscriptionCharge = mapSubscriptionCharge(
+          await this.client.request({ method: 'GET', path: `/authorized_payments/${encodeURIComponent(resourceId)}` }),
+        );
+      }
+      return normalized;
+    }
 
     if (topic.includes('subscription') || topic === 'preapproval' || topic.includes('preapproval')) {
       normalized.resource = 'subscription';

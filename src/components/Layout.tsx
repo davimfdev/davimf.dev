@@ -301,6 +301,7 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
                           <p className="text-sm text-fg truncate">{discordUser.global_name || discordUser.username}</p>
                         </div>
                         <Link to="/dashboard" onClick={() => setIsUserMenuOpen(false)} className="block px-3 py-2 text-sm text-fg-muted hover:text-fg hover:bg-surface-3 transition-colors">Painel do Bot</Link>
+                        <Link to="/my-bots" onClick={() => setIsUserMenuOpen(false)} className="block px-3 py-2 text-sm text-fg-muted hover:text-fg hover:bg-surface-3 transition-colors">Assinatura do Bot</Link>
                         <Link to="/my-keys" onClick={() => setIsUserMenuOpen(false)} className="block px-3 py-2 text-sm text-fg-muted hover:text-fg hover:bg-surface-3 transition-colors">Minhas Chaves</Link>
                         <Link to="/my-orders" onClick={() => setIsUserMenuOpen(false)} className="block px-3 py-2 text-sm text-fg-muted hover:text-fg hover:bg-surface-3 transition-colors">Meus Pedidos</Link>
                         {ADMIN_DISCORD_IDS.includes(discordUser?.id) && (
@@ -365,6 +366,7 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
                   Identificado como {discordUser.global_name || discordUser.username}
                 </p>
                 <Link to="/dashboard" onClick={() => setIsMenuOpen(false)} className="text-lg text-fg-muted py-2.5 border-b border-line">Painel do Bot</Link>
+                <Link to="/my-bots" onClick={() => setIsMenuOpen(false)} className="text-lg text-fg-muted py-2.5 border-b border-line">Assinatura do Bot</Link>
                 <Link to="/my-keys" onClick={() => setIsMenuOpen(false)} className="text-lg text-fg-muted py-2.5 border-b border-line">Minhas Chaves</Link>
                 <Link to="/my-orders" onClick={() => setIsMenuOpen(false)} className="text-lg text-fg-muted py-2.5 border-b border-line">Meus Pedidos</Link>
                 {ADMIN_DISCORD_IDS.includes(discordUser?.id) && (

@@ -167,6 +167,16 @@ export type ProviderSubscriptionResult = {
   raw: Record<string, unknown>;
 };
 
+/** Uma cobrança já feita (ou tentada) por uma recorrência. */
+export type ProviderSubscriptionCharge = {
+  id: string;
+  providerSubscriptionId: string;
+  /** Pagamento gerado; ausente enquanto o provider não cobrou. */
+  providerPaymentId: string | null;
+  status: PaymentStatus;
+  amountCents: Cents;
+};
+
 export type ProviderSavedMethod = {
   providerCustomerId: string | null;
   providerMethodId: string | null;
@@ -196,12 +206,12 @@ export type NormalizedWebhook = {
   /** Chave estável do evento - base da deduplicação. */
   eventKey: string;
   eventType: string;
-  /** 'payment' | 'subscription' | 'chargeback' | 'fraud' | 'claim' | 'unknown' */
-  resource: 'payment' | 'subscription' | 'chargeback' | 'fraud' | 'claim' | 'unknown';
+  resource: 'payment' | 'subscription' | 'subscription_charge' | 'chargeback' | 'fraud' | 'claim' | 'unknown';
   resourceId: string | null;
   /** Preenchido quando o provider foi consultado para confirmar o estado real. */
   payment?: ProviderPaymentResult;
   subscription?: ProviderSubscriptionResult;
+  subscriptionCharge?: ProviderSubscriptionCharge;
   raw: Record<string, unknown>;
 };
 
@@ -225,6 +235,9 @@ export interface PaymentProvider {
   createSubscription(input: CreateSubscriptionInput): Promise<ProviderSubscriptionResult>;
   cancelSubscription(providerSubscriptionId: string): Promise<ProviderSubscriptionResult>;
   getSubscription(providerSubscriptionId: string): Promise<ProviderSubscriptionResult>;
+  /** Vale a partir da próxima cobrança. */
+  updateSubscriptionAmount(providerSubscriptionId: string, amountCents: Cents, currency: string): Promise<void>;
+  listSubscriptionCharges(providerSubscriptionId: string): Promise<ProviderSubscriptionCharge[]>;
   /**
    * Valida a assinatura da notificação e devolve o evento normalizado.
    * Retorna `null` quando a assinatura é inválida - o caller responde 401.

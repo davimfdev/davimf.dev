@@ -179,7 +179,7 @@ export function PaymentResult({ payment }: { payment: PaymentView }) {
           <Clock size={40} className="text-accent mx-auto mb-3" />
           <h3 className="text-xl font-display font-bold text-fg">Boleto gerado</h3>
           <p className="text-sm text-fg-soft mt-1">
-            A compensação leva até 3 dias úteis. A licença é liberada assim que o pagamento for confirmado.
+            A compensação leva até 3 dias úteis. A compra é liberada assim que o pagamento for confirmado.
           </p>
         </div>
 

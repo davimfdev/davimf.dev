@@ -13,6 +13,8 @@ export type ConfigRule = {
   /** Canal de voz; sem isto, só canal de texto. */
   voice?: boolean;
   roleNeedsAssign?: boolean;
+  /** Só o dono e o suporte mudam. */
+  ownerOnly?: boolean;
 };
 
 const channel = (channelNeedsSend = true): ConfigRule => ({ value: 'channel', channelNeedsSend });
@@ -58,11 +60,11 @@ export const CONFIG_RULES: Record<MapColumn, Record<string, ConfigRule>> = {
     'gerente-vendas','gerente-elite','gerente-elite-feminina','gerente-recrutamento','gerente-farm',
     'recrutador','elite','elite-feminina','membro','sem-set','welcome:autorole','quarentena',
   ].map((key) => [key, role()])),
-  toggles: Object.fromEntries([
+  toggles: { ...Object.fromEntries([
     'mod:dm-on-action','mod:require-reason','sec:automod','sec:automod-warn',
     'sec:automod-block-invites','sec:automod-content-admins','sec:verify','sec:verify-userselect','sec:antiraid','sec:antinuke','sec:antispam','sec:links','sec:qr','sec:roles','sec:bots','fin-lavagem','fin-desmanche','welcome:enabled',
     'welcome:dm','welcome:farewell-enabled','level:enabled','eco:enabled','event:enabled','ticket:ai','ticket:sales',
-  ].map((key) => [key, boolean])),
+  ].map((key) => [key, boolean])), 'report:weekly': { ...boolean, ownerOnly: true } },
   settings: {
     'embed-color': matching(/^#[0-9a-fA-F]{6}$/),
     'mod:warn-ttl-days': atLeast(0),

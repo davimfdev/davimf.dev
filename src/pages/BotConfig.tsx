@@ -9,6 +9,7 @@ import { applyConfigChanges, configDiff, mergeConfigColumn, collectionKeyFor, ap
 import type { DashboardAccessMap, DashboardContext } from '../features/bot-dashboard/dashboardContext';
 import type { MemberPage, RoleOption } from '../features/bot-dashboard/types';
 import '../features/bot-dashboard/editors.css';
+import '../features/bot-dashboard/community.css';
 import '../features/bot-dashboard/botScreen.css';
 
 /** Remonta ao trocar de servidor: um salvamento ainda em andamento não pode cair nos dados do outro. */

@@ -1,3 +1,6 @@
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import type { ReadableStream as NodeReadableStream } from 'node:stream/web';
 import type { Request as ExpressRequest, Response as ExpressResponse } from 'express';
 import { absoluteUrl, rawBodyOf, toWebHeaders } from './http';
 
@@ -56,6 +59,17 @@ export async function applyWebResponse(res: ExpressResponse, response: Response)
 
   if (response.body === null) {
     res.end();
+    return;
+  }
+
+  if (response.headers.get('content-type')?.startsWith('text/event-stream')) {
+    res.flushHeaders();
+    try {
+      await pipeline(Readable.fromWeb(response.body as unknown as NodeReadableStream), res);
+    } catch (error) {
+      // Fechar a aba é o fim normal desta conexão.
+      if ((error as NodeJS.ErrnoException).code !== 'ERR_STREAM_PREMATURE_CLOSE') throw error;
+    }
     return;
   }
 

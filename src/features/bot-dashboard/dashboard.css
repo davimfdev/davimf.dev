@@ -167,16 +167,6 @@
 .bd-guidance strong { font-size: 0.86rem; font-weight: 700; }
 .bd-guidance p { color: var(--bd-muted); margin: 5px 0 0; font-size: 0.79rem; line-height: 1.55; }
 
-.bd-next-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 36px; }
-.bd-next-grid article { background: var(--bd-surface); border: 1px solid var(--bd-line); border-radius: 16px; padding: 24px; transition: border-color 180ms var(--bd-ease); }
-.bd-next-grid article:hover { border-color: var(--bd-line-strong); }
-.bd-next-grid article > span { display: flex; align-items: center; gap: 8px; color: var(--bd-accent); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; }
-.bd-next-grid article > span svg { width: 16px; }
-.bd-next-grid h2 { font-size: 1.02rem; font-weight: 700; margin: 15px 0 8px; letter-spacing: -0.01em; }
-.bd-next-grid p { color: var(--bd-muted); font-size: 0.81rem; line-height: 1.6; max-width: 50ch; }
-.bd-next-grid a { display: inline-flex; align-items: center; gap: 5px; margin-top: 14px; color: var(--bd-ink); font-size: 0.79rem; font-weight: 700; border-bottom: 1px solid transparent; transition: border-color 160ms var(--bd-ease); }
-.bd-next-grid a:hover { border-color: var(--bd-accent); }
-
 /* ---------- Responsive ---------- */
 @media (max-width: 900px) {
   .bd-shell { display: block; padding-top: 58px; }
@@ -191,7 +181,6 @@
 }
 @media (max-width: 700px) {
   .bd-page-header { flex-direction: column; }
-  .bd-next-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
   .bd-guild-row { align-items: flex-start; flex-wrap: wrap; }
@@ -200,7 +189,7 @@
   .bd-guild-title { align-items: flex-start; flex-direction: column; gap: 5px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bd-sidebar, .bd-rail a, .bd-rail button, .bd-button, .bd-guild-row, .bd-section-nav a, .bd-next-grid article { transition: none; }
+  .bd-sidebar, .bd-rail a, .bd-rail button, .bd-button, .bd-guild-row, .bd-section-nav a { transition: none; }
   .bd-skeleton-list span { animation: none; }
   .bd-full-loading > span { animation-duration: 1.8s; }
 }

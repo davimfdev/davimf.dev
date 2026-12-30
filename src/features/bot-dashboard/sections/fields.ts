@@ -217,6 +217,7 @@ export const configFields = {
     setting('event:min-interval', 'Intervalo mínimo (minutos)', 'number', { min: 1, max: 999_999, placeholder: '30' }),
     setting('event:max-interval', 'Intervalo máximo (minutos)', 'number', { min: 1, max: 999_999, placeholder: '120' }),
   ],
+  report: [toggle('report:weekly', 'Relatório semanal no privado', 'Toda segunda às 9h, o bot manda ao dono do servidor um resumo dos últimos 7 dias comparado com os 7 anteriores. O dono precisa aceitar mensagens privadas.')],
   tempCall: [channel('tempcall:lobby', 'Call de entrada', { kind: 'voice', description: 'Quem entra nesta call ganha uma cópia só sua, apagada quando esvazia.' })],
   suggestions: [channel('suggest:channel', 'Canal das sugestões', { description: 'As ideias enviadas com /sugerir vão para votação aqui.' })],
   birthdays: [channel('birthday:channel', 'Canal dos parabéns', { description: 'O bot dá parabéns às 9h de Brasília a quem usou /aniversario definir.' })],

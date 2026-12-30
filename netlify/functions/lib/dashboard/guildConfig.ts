@@ -5,7 +5,7 @@ import { validateChannel, validateRole, type ChannelSnapshot, type RoleSnapshot 
 import type { GuildAccess } from './types';
 
 export class DashboardConfigError extends Error {
-  constructor(public status: 422, public code: string, public field?: string) {
+  constructor(public status: 403 | 422, public code: string, public field?: string) {
     super(code);
   }
 }
@@ -73,6 +73,8 @@ export async function patchGuildConfig(
   for (const key of patch.remove) {
     if (!CONFIG_RULES[patch.column][key]) throw new DashboardConfigError(422, 'UNKNOWN_KEY', key);
   }
+  const reserved = [...Object.keys(patch.set), ...patch.remove].find((key) => CONFIG_RULES[patch.column][key].ownerOnly);
+  if (reserved && !access.canManageAccess) throw new DashboardConfigError(403, 'OWNER_ONLY', reserved);
   const deps = injected ?? defaults();
   await validateResources(access, patch, deps);
   // Objeto cru: o postgres.js já serializa para jsonb. Com JSON.stringify antes, o merge (||) vira um

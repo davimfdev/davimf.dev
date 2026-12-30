@@ -68,14 +68,19 @@ describe('bot actions', () => {
     expect(flood.sql).toHaveBeenCalledTimes(1);
   });
 
-  it('queues a Mercado Pago key encrypted and keeps it out of the audit', async () => {
+  it('queues a payment key encrypted and keeps it out of the audit', async () => {
     process.env.BOT_TOKENS_KEY = Buffer.alloc(32, 7).toString('base64');
     const d = { sql: vi.fn().mockResolvedValue([{ id: '7' }]), audit: vi.fn() };
-    await createAction(access, 'mp-save', { token: ' APP_USR-1-segredo ' }, d as never);
+    await createAction(access, 'catalog-store', { id: 'aaaaaaaaaaaa', inStore: '1', delivery: 'keys', content: 'chave-segredo\noutra' }, d as never);
+    const { content } = d.sql.mock.calls[0][4] as { content: string };
+    expect(decryptToken(content, 'BOT_TOKENS_KEY')).toBe('chave-segredo\noutra');
+    expect(JSON.stringify([content, d.audit.mock.calls])).not.toContain('segredo');
+    d.sql.mockClear();
+    await createAction(access, 'mp-save', { service: 'mercadopago', token: ' APP_USR-1-segredo ' }, d as never);
     const { token } = d.sql.mock.calls[0][4] as { token: string };
     expect(token).not.toContain('segredo');
     expect(decryptToken(token, 'BOT_TOKENS_KEY')).toBe('APP_USR-1-segredo');
-    expect(d.audit).toHaveBeenCalledWith(expect.objectContaining({ operation: 'mp-save', changeSummary: { userId: '' } }));
+    expect(d.audit).toHaveBeenCalledWith(expect.objectContaining({ operation: 'mp-save', changeSummary: { userId: '', service: 'mercadopago' } }));
   });
 
   it('takes at most 12 card installments', async () => {

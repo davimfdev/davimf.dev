@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react';
 import {
-  Activity, BadgeCheck, Bot, Brain, Coins, Crown, Gavel, Gem, LayoutDashboard, Package, PartyPopper, Puzzle, QrCode, ShieldCheck, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, UserSearch, Users, Users2,
+  Activity, BadgeCheck, BarChart3, Bot, Brain, Coins, Crown, Gavel, Gem, LayoutDashboard, Package, PartyPopper, Puzzle, QrCode, ShieldCheck, ShoppingCart, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, UserSearch, Users, Users2,
   type LucideIcon,
 } from 'lucide-react';
 import { useDashboardContext } from '../dashboardContext';
 import { OwnVipSection } from '../OwnVip';
 import { PixSection } from '../PixKeys';
 import { ProductsSection } from '../Products';
+import { RevenueSection } from '../Revenue';
+import { StoreSection } from '../Store';
 import { BotSection } from './BotSection';
 import { ChannelsSection } from './ChannelsSection';
 import { CommunitySection, EconomySection, EventsSection, LevelsSection, QuizSection, SelfRolesSection, VipSection } from './CommunitySections';
@@ -56,7 +58,9 @@ export const dashboardSections: DashboardSection[] = [
   { id: 'community', label: 'Calls e destaques', intro: 'Call temporária, sugestões, aniversários e starboard.', group: 'Comunidade', icon: Star, element: <CommunitySection /> },
   { id: 'fun', label: 'Quiz', intro: 'As perguntas do seu servidor.', group: 'Comunidade', icon: Brain, element: <QuizSection /> },
   { id: 'tickets', label: 'Tickets', intro: 'O atendimento por canal privado.', group: 'Serviços', icon: Ticket, element: <TicketsSection />, module: 'Tickets' },
-  { id: 'products', label: 'Produtos', intro: 'O que os vendedores colocam nos orçamentos.', group: 'Serviços', icon: Package, element: <ProductsSection />, module: 'Sales' },
+  { id: 'products', label: 'Produtos', intro: 'O que vai nos orçamentos e na loja automática.', group: 'Serviços', icon: Package, element: <ProductsSection />, module: 'Sales' },
+  { id: 'store', label: 'Loja', intro: 'Seus produtos à venda no Discord, com pagamento e entrega automáticos.', group: 'Serviços', icon: ShoppingCart, element: <StoreSection />, module: 'Sales' },
+  { id: 'revenue', label: 'Faturamento', intro: 'Quanto o servidor vendeu e o que mais sai.', group: 'Serviços', icon: BarChart3, element: <RevenueSection />, module: 'Sales' },
   { id: 'pix', label: 'Pix', intro: 'As chaves que cada vendedor usa nas cobranças e nos orçamentos.', group: 'Serviços', icon: QrCode, element: <PixSection />, module: 'Sales' },
   { id: 'faction', label: 'Facção', intro: 'Permissões, farm, financeiro e painéis da facção.', group: 'Serviços', icon: Users2, element: <FactionSection />, module: 'Facs' },
   { id: 'actions', label: 'Ações', intro: 'Os tipos de ação e onde elas são escaladas.', group: 'Serviços', icon: Swords, element: <ActionsSection />, module: 'Facs' },

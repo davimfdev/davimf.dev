@@ -1,6 +1,7 @@
 /** Operações do suporte. A permissão é conferida no roteador; toda mudança grava quem fez e, quando manual, o motivo. */
 
 import type { SqlRow } from '../db';
+import { disabledModulesOf } from '../dashboard/modules';
 import { ConflictError, NotFoundError, ValidationError } from '../payments/domain/errors';
 import { isoDate, num, paymentsSql, str } from '../payments/infrastructure/db';
 import { billingBotSql, billingTx } from './db';
@@ -66,7 +67,7 @@ async function legacyGuilds() {
   return rows.map((row) => ({
     guildId: str(row.guild_id), guildName: str(row.guild_name), ownerId: row.owner_id ? str(row.owner_id) : null,
     clientName: str(row.client_name), hosted: Boolean(row.bot_user_id),
-    disabledModules: Array.isArray(row.disabled_modules) ? row.disabled_modules.map(String) : [],
+    disabledModules: disabledModulesOf(row.disabled_modules),
   }));
 }
 

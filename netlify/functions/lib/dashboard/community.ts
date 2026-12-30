@@ -1,5 +1,6 @@
 // Números da comunidade para a Visão geral. O bot soma por dia (community_days); aqui só se recorta o período.
 import { botSql, type DashboardSql } from '../botDb';
+import { disabledModulesOf } from './modules';
 
 export const PERIODS = [7, 30, 90];
 const VIP_SOON_DAYS = 30;
@@ -129,11 +130,9 @@ export async function readCommunityReport(guildId: string, days: number, sql: Da
       sql`SELECT min(day)::text AS since FROM community_days WHERE guild_id = ${guildId}`,
     ]).catch((error: unknown) => { if (tableMissing(error)) return [[], []]; throw error; }),
   ]);
-  const disabled = config[0]?.disabled_modules;
   return buildCommunityReport(days_[0] as DayRow[], {
     days, today, since: (days_[1][0]?.since as string | null | undefined) ?? null,
-    // Sem linha de config o servidor nasce só com a Base.
-    disabledModules: Array.isArray(disabled) ? disabled.map(String) : ['Tickets', 'Sales', 'Facs'],
+    disabledModules: disabledModulesOf(config[0]?.disabled_modules),
     vips: {
       active: Number(vipCount[0]?.active ?? 0), before: Number(vipCount[0]?.before ?? 0),
       expiring: expiring.map((row) => ({ userId: String(row.user_id), plan: String(row.name), expiresAt: new Date(String(row.expires_at)).toISOString() })),

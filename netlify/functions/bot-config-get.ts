@@ -3,7 +3,7 @@ import { botSql } from './lib/botDb';
 import { listCollection } from './lib/dashboard/collections';
 import { requireGuildAccess } from './lib/dashboard/guildAccess';
 import { buildGuildInfo } from './lib/dashboard/guildInfo';
-import { TOGGLEABLE_MODULES } from './lib/dashboard/modules';
+import { disabledModulesOf } from './lib/dashboard/modules';
 import { buildGuildHealth, type ChannelSnapshot, type RoleSnapshot } from './lib/dashboard/snapshots';
 
 export const handler: Handler = async (event) => {
@@ -31,7 +31,7 @@ export const handler: Handler = async (event) => {
     listCollection('ticket-tags', access),
     listCollection('ticket-replies', access),
   ]);
-  const rawConfig = configRows[0] ?? { guild_id: access.guildId, channels: {}, roles: {}, toggles: {}, settings: {}, dashboard_access: {}, disabled_modules: TOGGLEABLE_MODULES };
+  const rawConfig = configRows[0] ?? { guild_id: access.guildId, channels: {}, roles: {}, toggles: {}, settings: {}, dashboard_access: {} };
   const bot = botRows[0] ?? {};
   const channels: ChannelSnapshot[] = channelRows.map((row) => ({
     channelId: String(row.channel_id), type: String(row.type),
@@ -42,7 +42,7 @@ export const handler: Handler = async (event) => {
   const configuredSendingChannelIds = [rawConfig.log_channel_id, rawConfig.ticket_log_channel_id, ...Object.values(channelMap)]
     .filter((value): value is string => typeof value === 'string' && value.length > 0);
   const lastSeenAt = bot.last_seen_at ? new Date(String(bot.last_seen_at)) : new Date(0);
-  const config = { ...rawConfig };
+  const config: Record<string, unknown> = { ...rawConfig, disabled_modules: disabledModulesOf(rawConfig.disabled_modules) };
   if (!access.canManageAccess) {
     delete config.dashboard_access;
     config.current_user_access = { level: 'delegate', via: access.accessVia };

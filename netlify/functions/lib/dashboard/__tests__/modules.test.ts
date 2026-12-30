@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { resolveDisabled, updateDisabledModules } from '../modules';
+import { disabledModulesOf, resolveDisabled, TOGGLEABLE_MODULES, updateDisabledModules } from '../modules';
 import type { GuildAccess } from '../types';
 
 const support: GuildAccess = {
@@ -49,5 +49,7 @@ describe('module switches', () => {
     expect(resolveDisabled(['Tickets', 'Sales'], ['Tickets'])).toEqual([]); // ligou Vendas
     expect(resolveDisabled([], ['Tickets'])).toEqual(['Sales', 'Tickets']); // desligou Tickets
     expect(resolveDisabled([], ['Sales'])).toEqual(['Sales']);
+    expect(disabledModulesOf(['Facs', 'Tickets'])).toEqual(['Facs']); // o bot atende tickets com Vendas ligada
+    expect(disabledModulesOf(undefined)).toEqual(TOGGLEABLE_MODULES);
   });
 });

@@ -19,6 +19,13 @@ export function resolveDisabled(before: string[], wanted: string[]): string[] {
   return [...off].sort();
 }
 
+/** Os módulos que o bot trata como desligados: sem configuração, todos; o que um módulo ligado exige conta como ligado. */
+export function disabledModulesOf(stored: unknown): string[] {
+  if (!Array.isArray(stored)) return TOGGLEABLE_MODULES;
+  const list = stored.map(String);
+  return resolveDisabled(list, list);
+}
+
 export class ModulesError extends Error {
   constructor(public status: 403 | 409 | 422, public code: string) { super(code); }
 }
@@ -40,7 +47,7 @@ export async function updateDisabledModules(
   const rows = await deps.sql`SELECT disabled_modules, subscription_status FROM guild_config WHERE guild_id=${access.guildId}`;
   // Com contrato, os módulos vêm da assinatura; liberar um a mais é feito no contrato, que registra e mantém a liberação.
   if (rows[0]?.subscription_status) throw new ModulesError(409, 'MODULES_BY_SUBSCRIPTION');
-  const before = Array.isArray(rows[0]?.disabled_modules) ? rows[0].disabled_modules.map(String) : TOGGLEABLE_MODULES;
+  const before = disabledModulesOf(rows[0]?.disabled_modules);
   const after = resolveDisabled(before, disabled as string[]);
   await deps.sql`INSERT INTO guild_config (guild_id, disabled_modules, updated_by, updated_at)
     VALUES (${access.guildId}, ${after}::jsonb, ${access.userId}, now())

@@ -146,7 +146,7 @@ describe('ResendEmailProvider', () => {
 
 describe('templates', () => {
   it('o e-mail de aprovação carrega chave, download e contatos', () => {
-    expect(EMAIL.subject).toBe('FMM — Pagamento aprovado e sua chave');
+    expect(EMAIL.subject).toBe('Cizet — Pagamento aprovado e sua chave');
     for (const expected of [
       'FMM-AAAAAAAA-BBBBBBBB',
       'https://github.com/davimfdev/FMM-Releases/releases/latest/download/FMM.exe',

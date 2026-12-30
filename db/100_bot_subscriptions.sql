@@ -26,6 +26,12 @@ INSERT INTO bot_plan_modules (code, label, description, monthly_price_cents, req
   ('Sales',   'Vendas',  'Pix, tabela de produtos e orçamentos. Inclui Tickets.',                             2000, '{Tickets}', false, 20),
   ('Facs',    'Facções', 'Hierarquia, punições, farm, recrutamento, financeiro e ações.',                     2500, '{}',        false, 30)
 ON CONFLICT (code) DO NOTHING;
+-- Fora de venda: reveja o preço e coloque à venda em /dashboard/billing quando o bot em produção já tiver o módulo.
+INSERT INTO bot_plan_modules (code, label, description, monthly_price_cents, active, sort) VALUES
+  ('Integrations', 'Integrações', 'API e webhooks para ligar servidores FiveM, sites, n8n e outros sistemas.',  1500, false, 40),
+  ('Backup',       'Backup',      'Cópias da estrutura do servidor, comparação e restauração.',                 1500, false, 50),
+  ('Automation',   'Automações',  'Regras que agem sozinhas: quando algo acontece, o bot confere e faz.',       1500, false, 60)
+ON CONFLICT (code) DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS bot_plan_settings (
   id                    boolean PRIMARY KEY DEFAULT true CHECK (id),

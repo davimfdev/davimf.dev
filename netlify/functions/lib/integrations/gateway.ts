@@ -1,6 +1,7 @@
 import { requestHash } from '../../elf/lib/idempotency';
 import { botSql, type DashboardSql } from '../botDb';
 import { ActionError, readAction } from '../dashboard/actions';
+import { disabledModulesOf } from '../dashboard/modules';
 import { apiEnabled } from './catalog';
 import { parseKey, secretMatches } from './keys';
 import { openApiDocument } from './openapi';
@@ -114,8 +115,7 @@ async function authenticate(req: Request, sql: DashboardSql): Promise<Key> {
   return key;
 }
 
-/** Servidor sem configuração ainda tem todos os opcionais desligados. */
-const isOff = (key: Key, module: string) => !key.disabled_modules || key.disabled_modules.includes(module);
+const isOff = (key: Key, module: string) => disabledModulesOf(key.disabled_modules).includes(module);
 
 /**
  * Gasta um pedido do minuto e um do dia. O que é recusado aqui não conta e não vai para o histórico.

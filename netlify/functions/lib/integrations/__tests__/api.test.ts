@@ -84,7 +84,7 @@ describe('autorização', () => {
     expect(await code(await call(path, init, noScope))).toEqual([403, 'missing_scope']);
     expect(noScope.queued).toEqual([]);
     if (route.module) {
-      const off = fakeSql({ disabled_modules: [route.module] });
+      const off = fakeSql({ disabled_modules: route.module === 'Tickets' ? ['Tickets', 'Sales'] : [route.module] }); // Vendas ligada mantém Tickets
       expect(await code(await call(path, init, off))).toEqual([409, 'module_disabled']);
       expect(off.queued).toEqual([]);
     }

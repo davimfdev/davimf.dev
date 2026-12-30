@@ -42,7 +42,7 @@ A rotina (`bot-billing/job.ts`) roda a cada 10 minutos dentro do `davimf-api`, s
 
 Vendas exige Tickets em três lugares: no catálogo (`bot-billing/pricing.ts`), no painel (`dashboard/modules.ts`, `MODULE_REQUIRES`) e no bot (`GuildConfig.MODULE_REQUIRES`). O bot aplica a regra mesmo se a lista do banco vier errada.
 
-Para vender um módulo novo (Automation, Backup, Integrations):
+Integrações, Backup e Automações já estão no catálogo, fora de venda e com preço provisório: reveja o preço em `/dashboard/billing` e coloque à venda quando o bot em produção já os tiver. Para vender um módulo que ainda não existe:
 
 1. No bot, o módulo entra com o seu nome. A migração dele precisa acrescentá-lo a `disabled_modules` dos servidores existentes **e** ao padrão da coluna; senão nasce ligado para todos.
 2. No painel, acrescente o nome em `TOGGLEABLE_MODULES` e `moduleFields`, para o suporte poder ligar em servidores sem assinatura.

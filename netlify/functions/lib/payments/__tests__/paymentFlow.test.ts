@@ -427,7 +427,7 @@ describe('Pix', () => {
 
     expect(applied?.order.status).toBe('PAID');
     expect(world.state.license).not.toBeNull();
-    expect(world.emails.some((e) => e.template === 'FMM — Pagamento aprovado e sua chave')).toBe(true);
+    expect(world.emails.some((e) => e.template === 'Cizet — Pagamento aprovado e sua chave')).toBe(true);
   });
 
   it('Pix expirado encerra o pedido sem licença', async () => {
@@ -869,7 +869,7 @@ describe('webhook', () => {
     expect(world.sql.queriesMatching('INSERT INTO fmm_license_keys')).toHaveLength(1);
     expect([...world.state.dispatches]
       .filter((key) => /^order:.+:fmm-license$/.test(key))).toHaveLength(1);
-    expect(world.emails.filter((email) => email.template === 'FMM — Pagamento aprovado e sua chave')).toHaveLength(1);
+    expect(world.emails.filter((email) => email.template === 'Cizet — Pagamento aprovado e sua chave')).toHaveLength(1);
   });
 
   it('polling depois do webhook mantém uma licença e um e-mail de aprovação', async () => {
@@ -894,7 +894,7 @@ describe('webhook', () => {
     expect(world.sql.queriesMatching('INSERT INTO fmm_license_keys')).toHaveLength(1);
     expect([...world.state.dispatches]
       .filter((key) => /^order:.+:fmm-license$/.test(key))).toHaveLength(1);
-    expect(world.emails.filter((email) => email.template === 'FMM — Pagamento aprovado e sua chave')).toHaveLength(1);
+    expect(world.emails.filter((email) => email.template === 'Cizet — Pagamento aprovado e sua chave')).toHaveLength(1);
   });
 
   it('falha transitória libera o evento para o retry do provider', async () => {

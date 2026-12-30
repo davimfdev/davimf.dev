@@ -58,10 +58,11 @@ export const handler: Handler = async (event) => {
     },
     listAgentGuilds: async (current, guildIds) => {
       if (!current.scopes.includes('guilds.members.read')) return [];
+      // Vendas exige Tickets: com ela ligada, o bot atende mesmo se a lista disser que Tickets está desligado.
       const configured = await botSql`
         SELECT c.guild_id, jsonb_agg(DISTINCT held.role) AS roles
           FROM ticket_categories c JOIN guild_config g ON g.guild_id = c.guild_id, jsonb_array_elements_text(c.staff_role_ids) AS held(role)
-         WHERE c.guild_id = ANY(${guildIds}) AND NOT g.disabled_modules @> '["Tickets"]'::jsonb GROUP BY c.guild_id`;
+         WHERE c.guild_id = ANY(${guildIds}) AND NOT g.disabled_modules @> '["Tickets","Sales"]'::jsonb GROUP BY c.guild_id`;
       const matches = await Promise.all(configured.map(async (row) => {
         const held = await memberRoles(current.accessToken, String(row.guild_id));
         return (row.roles as string[]).some((role) => held.includes(role)) ? [String(row.guild_id)] : [];

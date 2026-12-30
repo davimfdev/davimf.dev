@@ -1,16 +1,27 @@
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Layers, Pencil, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 import { describeError } from './api';
 import { useDashboardContext } from './dashboardContext';
+import { SelectField } from './SelectField';
 
-type Product = { id: string; name: string; description: string; priceCents: number };
+/** Como a loja automática vende o produto; `stock` nulo é sem limite. Um bot ainda não atualizado não manda isto. */
+type Store = { on: boolean; delivery: 'manual' | 'text' | 'keys' | 'role'; stock?: number | null; keys: number; hasContent: boolean; roleId?: string | null };
+type Product = { id: string; name: string; description: string; priceCents: number; store?: Store; variants?: Product[] };
 type Category = { id: string; name: string; products: Product[] };
 type Catalog = { limit: number; categories: Category[] };
+type StoreDraft = { inStore: string; delivery: string; stock: string; content: string; roleId: string };
 type ProductDraft = { name: string; price: string; description: string };
 
 const money = (cents: number) => (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
 
-/** O catálogo do /tabela, de onde saem os itens do /orçamento. Vive no bot, que confere o preço e os limites. */
+function stockText({ delivery, stock, keys, hasContent, roleId }: Store) {
+  if (delivery === 'role' && !roleId) return 'falta escolher o cargo';
+  if (delivery === 'text' && !hasContent) return 'falta o conteúdo';
+  const left = delivery === 'keys' ? keys : stock;
+  return left == null ? 'estoque sem limite' : left === 0 ? 'esgotado' : `${left} em estoque`;
+}
+
+/** O catálogo do /tabela, de onde saem os itens do /orçamento e da loja. Vive no bot, que confere o preço e os limites. */
 export function ProductsSection() {
   const { runAction } = useDashboardContext();
   const [catalog, setCatalog] = useState<Catalog | null>(null);
@@ -46,18 +57,36 @@ export function ProductsSection() {
             onSubmit={(next) => void run(id, 'catalog-category', { id, name: next }, 'Categoria renomeada.')} /></article>}
           {products.length === 0 && open !== `${id}/` && <p className="bd-collection-empty">Nenhum produto nesta categoria.</p>}
           {products.map((product) => {
-            const key = `${id}/${product.id}`;
-            return <article key={product.id} className="bd-collection-item" aria-label={product.name}>
+            const variants = product.variants ?? [];
+            const addKey = `${id}/${product.id}/nova`;
+            const card = (item: Product, parent?: Product) => {
+              const key = `${id}/${item.id}`;
+              const storeKey = `${key}/loja`;
+              return <>
               <div className="bd-item-row">
-                <div className="bd-item-heading"><strong>{product.name}</strong><small>R$ {money(product.priceCents)}{product.description && ` · ${product.description}`}</small></div>
+                <div className="bd-item-heading"><strong>{item.name}</strong><small>{item.variants?.length ? `${item.variants.length} ${item.variants.length === 1 ? 'variação' : 'variações'}, cada uma com o seu preço` : `R$ ${money(item.priceCents)}`}{item.description && ` · ${item.description}`}</small>
+                  {item.store?.on && <small>{item.variants?.length ? 'Na loja' : `${parent ? '' : 'Na loja · '}${stockText(item.store)}`}</small>}</div>
                 <div className="bd-item-actions">
                   <button type="button" className="is-quiet" aria-expanded={open === key} disabled={busy} onClick={() => toggle(open === key ? null : key)}><Pencil /> Editar</button>
-                  <button type="button" className="is-danger" aria-label={`Excluir ${product.name}`} disabled={busy} onClick={() => {
-                    if (window.confirm(`Excluir "${product.name}"? Isso não pode ser desfeito.`)) void run(id, 'catalog-product-delete', { id: product.id }, 'Produto excluído.');
+                  {item.variants && <button type="button" className="is-quiet" aria-expanded={open === addKey} disabled={busy || variants.length >= limit} onClick={() => toggle(open === addKey ? null : addKey)}><Layers /> Variação</button>}
+                  {item.store && <button type="button" className="is-quiet" aria-expanded={open === storeKey} disabled={busy} onClick={() => toggle(open === storeKey ? null : storeKey)}><ShoppingCart /> {parent ? 'Entrega' : 'Loja'}</button>}
+                  <button type="button" className="is-danger" aria-label={`Excluir ${item.name}`} disabled={busy} onClick={() => {
+                    if (window.confirm(`Excluir "${item.name}"${item.variants?.length ? ' e as variações dele' : ''}? Isso não pode ser desfeito.`)) void run(id, 'catalog-product-delete', { id: item.id }, parent ? 'Variação excluída.' : 'Produto excluído.');
                   }}><Trash2 /></button>
                 </div>
               </div>
-              {open === key && <ProductForm initial={product} busy={busy} status={statusOf(id)} onCancel={() => toggle(null)} onSubmit={(draft) => save(draft, product.id)} />}
+              {open === key && <ProductForm initial={item} busy={busy} status={statusOf(id)} onCancel={() => toggle(null)} onSubmit={(draft) => save(draft, item.id)} />}
+              {open === storeKey && item.store && <StoreForm initial={item.store} kind={parent ? 'variant' : variants.length ? 'parent' : 'product'} busy={busy} status={statusOf(id)} onCancel={() => toggle(null)}
+                onSubmit={(draft) => void run(id, 'catalog-store', { id: item.id, ...draft }, 'Loja atualizada.')}
+                onClear={(count) => { if (window.confirm(`Apagar as ${count} chaves que ainda não foram vendidas? Isso não pode ser desfeito.`)) void run(id, 'catalog-keys-clear', { id: item.id }, 'Chaves apagadas.'); }} />}
+              </>;
+            };
+            return <article key={product.id} className="bd-collection-item" aria-label={product.name}>
+              {card(product)}
+              {(variants.length > 0 || open === addKey) && <div className="bd-variants">
+                {variants.map((variant) => <div key={variant.id} role="group" aria-label={`${product.name} ${variant.name}`}>{card(variant, product)}</div>)}
+                {open === addKey && <ProductForm busy={busy} status={statusOf(id)} onCancel={() => toggle(null)} onSubmit={(draft) => void run(id, 'catalog-product', { parentId: product.id, ...draft }, 'Variação criada. Escolha a entrega dela no botão Entrega.')} />}
+              </div>}
             </article>;
           })}
           {open === `${id}/` && <article className="bd-collection-item" aria-label="Novo produto"><ProductForm busy={busy} status={statusOf(id)} onCancel={() => toggle(null)} onSubmit={save} /></article>}
@@ -105,6 +134,46 @@ function ProductForm({ initial, busy, status, onSubmit, onCancel }: { initial?: 
       <div className="bd-field bd-field--wide"><label htmlFor={`${id}-description`}>Descrição (opcional)</label>
         <input id={`${id}-description`} maxLength={200} autoComplete="off" value={draft.description} disabled={busy} onChange={(event) => setDraft({ ...draft, description: event.target.value })} />
         <small>Aparece no /tabela, junto do preço.</small></div>
+    </div>
+    <footer><span role="status">{status}</span><button type="button" className="is-quiet" disabled={busy} onClick={onCancel}>Cancelar</button><button type="submit" disabled={busy}>{busy ? 'Salvando…' : 'Salvar'}</button></footer>
+  </form>;
+}
+
+const DELIVERIES = [
+  { value: 'manual', label: 'O vendedor entrega' },
+  { value: 'text', label: 'O mesmo conteúdo para todos' },
+  { value: 'keys', label: 'Uma chave para cada venda' },
+  { value: 'role', label: 'Só o cargo do Discord' },
+];
+
+/** `kind`: ligar na loja é do produto; com variações, preço, estoque e entrega são de cada uma. */
+function StoreForm({ initial, kind, busy, status, onSubmit, onClear, onCancel }: { initial: Store; kind: 'product' | 'parent' | 'variant'; busy: boolean; status: string; onSubmit: (draft: StoreDraft) => void; onClear: (count: number) => void; onCancel: () => void }) {
+  const id = useId();
+  const { roles } = useDashboardContext();
+  const [draft, setDraft] = useState<StoreDraft>({ roleId: initial.roleId ?? '', inStore: initial.on ? '1' : '0', delivery: initial.delivery, stock: initial.stock == null ? '' : String(initial.stock), content: '' });
+  const keys = draft.delivery === 'keys';
+  const submit = (event: FormEvent) => { event.preventDefault(); onSubmit(draft); };
+  return <form onSubmit={submit}>
+    <div className="bd-editor-grid">
+      {kind !== 'variant' && <label className="bd-toggle bd-field--wide"><span><strong>Vender na loja automática</strong><small>O produto aparece na mensagem da loja, no Discord.{kind === 'parent' && ' O estoque e a entrega ficam em cada variação.'}</small></span>
+        <input type="checkbox" checked={draft.inStore === '1'} disabled={busy} onChange={(event) => setDraft({ ...draft, inStore: event.target.checked ? '1' : '0' })} /></label>}
+      {kind !== 'parent' && <>
+      <div className="bd-field"><label htmlFor={`${id}-delivery`}>Entrega depois do pagamento</label>
+        <SelectField id={`${id}-delivery`} label="Entrega depois do pagamento" value={draft.delivery} options={DELIVERIES} disabled={busy} onChange={(delivery) => setDraft({ ...draft, delivery })} /></div>
+      {keys ? <div className="bd-field"><span>Estoque</span><small>{initial.keys} {initial.keys === 1 ? 'chave guardada' : 'chaves guardadas'}. Cada venda gasta uma por unidade.</small>
+        {initial.keys > 0 && <button type="button" className="bd-link" disabled={busy} onClick={() => onClear(initial.keys)}>Apagar as chaves guardadas</button>}</div>
+        : <div className="bd-field"><label htmlFor={`${id}-stock`}>Estoque</label>
+          <input id={`${id}-stock`} inputMode="numeric" pattern="[0-9]*" maxLength={6} autoComplete="off" placeholder="Sem limite" value={draft.stock} disabled={busy} onChange={(event) => setDraft({ ...draft, stock: event.target.value })} />
+          <small>Vazio: sem limite.</small></div>}
+      {(keys || draft.delivery === 'text') && <div className="bd-field bd-field--wide"><label htmlFor={`${id}-content`}>{keys ? 'Adicionar chaves, uma por linha' : 'O que o cliente recebe'}</label>
+        <textarea id={`${id}-content`} maxLength={keys ? 4000 : 1500} autoComplete="off" spellCheck={false} value={draft.content} disabled={busy}
+          placeholder={keys ? 'usuario:senha' : initial.hasContent ? 'Já há um conteúdo guardado. Escreva só para trocar.' : 'Um link, um texto ou instruções'} onChange={(event) => setDraft({ ...draft, content: event.target.value })} />
+        <small>Fica criptografado e não aparece de novo aqui.{keys && ' As chaves repetidas ficam de fora.'}</small></div>}
+      {initial.roleId !== undefined && <div className="bd-field bd-field--wide"><label htmlFor={`${id}-role`}>Cargo que o cliente ganha{draft.delivery !== 'role' && ' (opcional)'}</label>
+        <SelectField id={`${id}-role`} label="Cargo que o cliente ganha" value={draft.roleId} placeholder="Nenhum" disabled={busy} onChange={(roleId) => setDraft({ ...draft, roleId })}
+          options={[{ value: '', label: 'Nenhum' }, ...roles.map((role) => ({ value: role.id, label: role.name, role }))]} />
+        <small>Precisa estar abaixo do cargo do bot e do seu. Sai sozinho se o pedido for devolvido inteiro.</small></div>}
+      </>}
     </div>
     <footer><span role="status">{status}</span><button type="button" className="is-quiet" disabled={busy} onClick={onCancel}>Cancelar</button><button type="submit" disabled={busy}>{busy ? 'Salvando…' : 'Salvar'}</button></footer>
   </form>;

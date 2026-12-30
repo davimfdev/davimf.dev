@@ -11,6 +11,8 @@ export class ActionError extends Error {
 type Field = { max: number; required?: boolean; pattern?: RegExp };
 const channelId: Field = { max: 20, required: true, pattern: /^\d{5,20}$/ };
 const snowflake: Field = { max: 20, required: true, pattern: /^\d{15,20}$/ };
+const orderId = { max: 19, required: true, pattern: /^([0-9a-f]{12}|v\d{1,18})$/ };
+const reportDays = { max: 2, required: true, pattern: /^(7|30|90)$/ };
 const catalogId: Field = { max: 12, pattern: /^[0-9a-f]{12}$/ };
 const command = {
   name: { max: 70, required: true, pattern: /^\S+( \S+)?$/ }, options: { max: 12_000 }, channelId: { ...channelId, required: false },
@@ -52,15 +54,40 @@ const ACTIONS: Record<string, Record<string, Field>> = {
     value: { max: 80, required: true }, name: { max: 25, required: true },
   },
   'pix-delete': { id: { max: 18, required: true, pattern: /^\d+$/ } },
-  'mp-save': { userId: { ...snowflake, required: false }, token: { max: 200, required: true } },
+  'mp-save': { userId: { ...snowflake, required: false }, service: { max: 20, pattern: /^[a-z]+$/ }, token: { max: 420, required: true } },
   'mp-delete': { userId: snowflake },
   'mp-card': { userId: snowflake, max: { max: 2, required: true, pattern: /^(\d|1[0-2])$/ } },
   'mp-fee': { userId: snowflake, fee: { max: 5, required: true, pattern: /^\d{1,2}([.,]\d{1,2})?$/ } },
   catalog: {},
   'catalog-category': { id: catalogId, name: { max: 80, required: true } },
   'catalog-category-delete': { id: { ...catalogId, required: true } },
-  'catalog-product': { id: catalogId, categoryId: catalogId, name: { max: 80, required: true }, price: { max: 20, required: true }, description: { max: 200 } },
+  'catalog-product': { id: catalogId, categoryId: catalogId, parentId: catalogId, name: { max: 80, required: true }, price: { max: 20, required: true }, description: { max: 200 } },
   'catalog-product-delete': { id: { ...catalogId, required: true } },
+  'catalog-store': {
+    id: { ...catalogId, required: true }, inStore: { max: 1, required: true, pattern: /^[01]$/ }, delivery: { max: 6, required: true, pattern: /^(manual|text|keys|role)$/ }, roleId: { ...snowflake, required: false },
+    stock: { max: 6, pattern: /^\d+$/ }, content: { max: 4000 },
+  },
+  'catalog-keys-clear': { id: { ...catalogId, required: true } },
+  store: {},
+  'store-receiver': { userId: snowflake },
+  'store-panel': { channelId, description: { max: 1000 } },
+  'store-coupon': { code: { max: 20, required: true }, discount: { max: 12, required: true }, maxUses: { max: 6, pattern: /^\d+$/ }, days: { max: 3, pattern: /^\d+$/ }, sellerId: { ...snowflake, required: false } },
+  'store-coupon-delete': { code: { max: 20, required: true } },
+  'store-report': { days: reportDays },
+  'store-csv': { days: reportDays },
+  orders: { filter: { max: 10, pattern: /^[a-z]+$/ }, buyerId: { ...snowflake, required: false }, page: { max: 5, pattern: /^\d+$/ } },
+  order: { id: orderId },
+  'order-handed': { id: orderId, handed: { max: 1, required: true, pattern: /^[01]$/ } },
+  'order-resend': { id: orderId },
+  'order-check': { id: orderId },
+  'order-refund': { id: orderId },
+  'order-refund-record': { id: orderId, value: { max: 15 } },
+  customers: {},
+  customer: { userId: snowflake },
+  'customer-save': { userId: snowflake, contact: { max: 200 }, note: { max: 1000 } },
+  commissions: {},
+  'commission-rate': { userId: { ...snowflake, required: false }, percent: { max: 5, pattern: /^\d{1,2}([.,]\d{1,2})?$/ } },
+  'commission-pay': { userId: snowflake, cents: { max: 12, required: true, pattern: /^\d+$/ } },
   vip: {},
   'vip-search': { query: { max: 100 }, page: { max: 5, pattern: /^\d+$/ } },
   'vip-call': { name: { max: 100, required: true } },
@@ -73,8 +100,11 @@ const ACTIONS: Record<string, Record<string, Field>> = {
 /** Abertos a qualquer pessoa logada: é o bot que confere se ela é vendedora, dona ou VIP, e ele registra o que mudou. */
 export const MEMBER_ACTIONS = new Set(['pix', 'pix-save', 'pix-delete', 'mp-save', 'mp-delete', 'mp-card', 'mp-fee', 'vip', 'vip-search', 'vip-call', 'vip-role', 'vip-reveal', 'vip-access', 'vip-access-all']);
 
+/** Campos que vão criptografados para o bot. */
+const SEALED = ['token', 'content', 'contact', 'note'];
+
 /** Só leem; não entram na auditoria. */
-const READS = new Set(['commands', 'autocomplete', 'wait', 'members', 'member', 'catalog']);
+const READS = new Set(['commands', 'autocomplete', 'wait', 'members', 'member', 'catalog', 'store', 'store-report', 'store-csv', 'orders', 'order', 'order-check', 'customers', 'customer', 'commissions']);
 
 type ActionDeps = { sql: DashboardSql; audit: (entry: AuditEntry) => Promise<void> };
 const defaults: ActionDeps = { sql: botSql, audit: (entry) => writeAudit(entry) };
@@ -92,8 +122,8 @@ export async function createAction(access: { guildId: string; userId: string; ac
     if (value && field.pattern && !field.pattern.test(value)) throw new ActionError(422, 'INVALID_FORMAT', key);
     payload[key] = value;
   }
-  // A chave do Mercado Pago dá acesso à conta do vendedor: só o bot a lê, nem a fila guarda aberta.
-  if (payload.token) payload.token = encryptToken(payload.token, 'BOT_TOKENS_KEY');
+  // A chave do serviço de pagamento, o que a loja entrega e o cadastro do cliente: só o bot lê, nem a fila guarda aberto.
+  for (const key of SEALED) if (payload[key]) payload[key] = encryptToken(payload[key], 'BOT_TOKENS_KEY');
   if (access.accessLevel === 'member') {
     const [{ recent }] = await deps.sql`SELECT count(*)::int AS recent FROM dashboard_actions
       WHERE guild_id = ${access.guildId} AND user_id = ${access.userId} AND created_at > now() - interval '1 minute'`;
@@ -113,7 +143,7 @@ export async function createAction(access: { guildId: string; userId: string; ac
   const id = String(rows[0].id);
   if (READS.has(String(kind)) || access.accessLevel === 'member') return { id };
   // O que foi escrito num formulário pode ser pessoal: a auditoria guarda qual foi, não o conteúdo.
-  const changeSummary = Object.fromEntries(Object.entries(payload).filter(([key]) => key !== 'values' && key !== 'token'));
+  const changeSummary = Object.fromEntries(Object.entries(payload).filter(([key]) => key !== 'values' && !SEALED.includes(key)));
   await deps.audit({
     actorUserId: access.userId, accessLevel: access.accessLevel, targetGuildId: access.guildId,
     method: 'POST', route: '/api/bot-action', operation: String(kind), resourceType: 'dashboard_action',

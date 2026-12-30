@@ -6,6 +6,7 @@ export type FieldKind =
   | 'lines' | 'csv' // um item por linha na tela; o bot guarda separado por linha ou por vírgula
   | 'channel' | 'voice' | 'category' | 'role'
   | 'channels' | 'voices' | 'categories' | 'roles'
+  | 'multi' | 'datetime' // várias das `options`; data e hora sem fuso, 2027-01-31T20:00
   | 'principals' | 'whitelist' | 'duration' | 'escalation' | 'content';
 
 export type ConfigField = {
@@ -280,4 +281,5 @@ export const moduleFields: ConfigField[] = [
   { key: 'Tickets', label: 'Tickets', kind: 'boolean', description: 'Painel e atendimento. Tickets abertos param de responder até religar.' },
   { key: 'Sales', label: 'Vendas', kind: 'boolean', description: 'Pix, tabela de produtos e orçamentos.' },
   { key: 'Facs', label: 'Facs', kind: 'boolean', description: 'Hierarquia, punições, farm, recrutamento, financeiro e ações.' },
+  { key: 'Automation', label: 'Automações', kind: 'boolean', description: 'Regras que agem sozinhas: quando algo acontece, o bot confere as condições e faz as ações.' },
 ];

@@ -118,6 +118,12 @@ an audit trail (`db/003_dashboard_config_audit.sql`), and mutating endpoints che
 `Origin`/`Referer` against an allowlist before authenticating. The product brief
 for this surface lives in [`PRODUCT.md`](PRODUCT.md).
 
+`automations` (module Automation, off until support turns it on) edits, simulates and
+shows the history of the bot's rules. They live in the bot's SQLite, not here: the page
+sends `automation-*` requests through `dashboard_actions`, and the bot checks everything
+and answers with the triggers, conditions and actions the editor draws. A new one on the
+bot needs no change here, unless it uses a new kind of field.
+
 ---
 
 ## Payments

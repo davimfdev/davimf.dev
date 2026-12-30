@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import {
-  Activity, BadgeCheck, Bot, Brain, Coins, Crown, Gavel, Gem, LayoutDashboard, Package, PartyPopper, Puzzle, QrCode, ShieldCheck, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, UserSearch, Users, Users2,
+  Activity, BadgeCheck, Bot, Brain, Coins, Crown, Gavel, Gem, LayoutDashboard, Package, PartyPopper, Puzzle, QrCode, ShieldCheck, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, UserSearch, Users, Users2, Workflow,
   type LucideIcon,
 } from 'lucide-react';
 import { useDashboardContext } from '../dashboardContext';
+import { AutomationsSection } from '../Automations';
 import { OwnVipSection } from '../OwnVip';
 import { PixSection } from '../PixKeys';
 import { ProductsSection } from '../Products';
@@ -60,6 +61,7 @@ export const dashboardSections: DashboardSection[] = [
   { id: 'pix', label: 'Pix', intro: 'As chaves que cada vendedor usa nas cobranças e nos orçamentos.', group: 'Serviços', icon: QrCode, element: <PixSection />, module: 'Sales' },
   { id: 'faction', label: 'Facção', intro: 'Permissões, farm, financeiro e painéis da facção.', group: 'Serviços', icon: Users2, element: <FactionSection />, module: 'Facs' },
   { id: 'actions', label: 'Ações', intro: 'Os tipos de ação e onde elas são escaladas.', group: 'Serviços', icon: Swords, element: <ActionsSection />, module: 'Facs' },
+  { id: 'automations', label: 'Automações', intro: 'Quando algo acontecer, o bot confere as condições e age sozinho.', group: 'Serviços', icon: Workflow, element: <AutomationsSection />, module: 'Automation' },
 ];
 
 /** Cabeçalho da página e o aviso quando ela não está disponível neste servidor. */

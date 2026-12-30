@@ -26,7 +26,7 @@ export function FieldControl({ field, id, value, disabled = false, onChange }: C
   const many = (options: SelectOption[], missing?: (item: string) => string) => box(
     <MultiSelect id={id} label={field.label} values={asList(value)} options={options} missing={missing} disabled={disabled} max={field.max ?? 25}
       // As listas das coleções são arrays no banco; as da configuração, texto separado por vírgula.
-      onChange={(next) => onChange(field.kind === 'roles' ? next : next.join(','))} />);
+      onChange={(next) => onChange(field.kind === 'roles' || field.kind === 'multi' ? next : next.join(','))} />);
   const channelsOf = (type: string, prefix = '') => channels.filter((item) => item.type === type).map((item) => ({ value: item.id, label: prefix + item.name }));
   const roleOptions = (prefix = '') => roles.map((role) => ({ value: prefix + role.id, label: role.name, role }));
 
@@ -46,6 +46,7 @@ export function FieldControl({ field, id, value, disabled = false, onChange }: C
     case 'voices': return many(channelsOf('VOICE'));
     case 'categories': return many(channelsOf('CATEGORY'));
     case 'roles': return many(roleOptions());
+    case 'multi': return many(field.options ?? []);
     case 'principals': return many([...managerLevels, ...roleOptions('role:')]);
     case 'whitelist': return box(<>
       <MultiSelect id={id} label={field.label} values={asList(value)} options={roleOptions('role:')} disabled={disabled} placeholder="Adicionar cargo…"
@@ -66,7 +67,7 @@ export function FieldControl({ field, id, value, disabled = false, onChange }: C
       return <label className={`bd-field${wide}`} htmlFor={id}>{label}
         {wide
           ? <textarea {...shared} value={field.kind === 'csv' ? text.replace(/, */g, '\n') : text} onChange={(event) => onChange(field.kind === 'textarea' ? event.target.value : event.target.value.replace(/\n/g, separator))} />
-          : <input {...shared} type={field.kind === 'number' ? 'number' : 'text'} min={field.min} max={field.max}
+          : <input {...shared} type={field.kind === 'number' ? 'number' : field.kind === 'datetime' ? 'datetime-local' : 'text'} min={field.min} max={field.max}
               onChange={(event) => onChange(field.kind === 'number' && event.target.value !== '' ? Number(event.target.value) : event.target.value)} />}
       </label>;
     }

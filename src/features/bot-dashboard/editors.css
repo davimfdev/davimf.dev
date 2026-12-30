@@ -181,6 +181,15 @@
 .bd-own-vip-people small { display: block; color: var(--bd-muted); font-size: 0.74rem; }
 .bd-own-vip-people input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--bd-accent); color-scheme: dark; cursor: inherit; }
 .bd-collection-empty { margin: 0; padding: 14px 0; color: var(--bd-muted); font-size: 0.88rem; }
+/* Automações: condições, ações e simulação dentro do formulário. */
+.bd-steps { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; margin: 22px 0 0; padding: 0; border: 0; }
+.bd-steps > legend { padding: 0; color: var(--bd-ink); font-weight: 700; }
+.bd-steps > small, .bd-steps > [role=status] { color: var(--bd-muted); font-size: 0.82rem; }
+.bd-steps > .bd-collection-item, .bd-steps > .bd-editor-grid { width: 100%; }
+.bd-steps .bd-rule { padding: 0; border: 0; }
+.bd-steps .bd-select, .bd-steps .bd-collection-item, .bd-collection-item:has(.bd-steps) { min-width: 0; }
+.bd-step-list { margin: 10px 0 0; padding-left: 20px; list-style: decimal; color: var(--bd-muted); font-size: 0.82rem; overflow-wrap: anywhere; }
+.bd-step-list strong { color: var(--bd-ink); }
 .bd-item-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .bd-item-row--next { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--bd-line); }
 .bd-item-heading a { color: var(--bd-ink); text-decoration: underline; text-underline-offset: 2px; }

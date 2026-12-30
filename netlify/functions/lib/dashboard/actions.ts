@@ -12,6 +12,7 @@ type Field = { max: number; required?: boolean; pattern?: RegExp };
 const channelId: Field = { max: 20, required: true, pattern: /^\d{5,20}$/ };
 const snowflake: Field = { max: 20, required: true, pattern: /^\d{15,20}$/ };
 const catalogId: Field = { max: 12, pattern: /^[0-9a-f]{12}$/ };
+const automationId: Field = { max: 36, required: true, pattern: /^[0-9a-f-]{36}$/ };
 const command = {
   name: { max: 70, required: true, pattern: /^\S+( \S+)?$/ }, options: { max: 12_000 }, channelId: { ...channelId, required: false },
 };
@@ -61,6 +62,14 @@ const ACTIONS: Record<string, Record<string, Field>> = {
   'catalog-category-delete': { id: { ...catalogId, required: true } },
   'catalog-product': { id: catalogId, categoryId: catalogId, name: { max: 80, required: true }, price: { max: 20, required: true }, description: { max: 200 } },
   'catalog-product-delete': { id: { ...catalogId, required: true } },
+  // As regras das automações chegam em JSON; quem confere o que tem dentro é o bot.
+  automations: {},
+  'automation-save': { id: { ...automationId, required: false }, name: { max: 80, required: true }, definition: { max: 30_000, required: true } },
+  'automation-state': { id: automationId, state: { max: 4, required: true, pattern: /^(off|test|on)$/ } },
+  'automation-duplicate': { id: automationId },
+  'automation-delete': { id: automationId },
+  'automation-simulate': { definition: { max: 30_000, required: true }, sample: { max: 4000 } },
+  'automation-runs': { id: { ...automationId, required: false }, before: { max: 18, pattern: /^\d+$/ } },
   vip: {},
   'vip-search': { query: { max: 100 }, page: { max: 5, pattern: /^\d+$/ } },
   'vip-call': { name: { max: 100, required: true } },
@@ -74,7 +83,7 @@ const ACTIONS: Record<string, Record<string, Field>> = {
 export const MEMBER_ACTIONS = new Set(['pix', 'pix-save', 'pix-delete', 'mp-save', 'mp-delete', 'mp-card', 'mp-fee', 'vip', 'vip-search', 'vip-call', 'vip-role', 'vip-reveal', 'vip-access', 'vip-access-all']);
 
 /** Só leem; não entram na auditoria. */
-const READS = new Set(['commands', 'autocomplete', 'wait', 'members', 'member', 'catalog']);
+const READS = new Set(['commands', 'autocomplete', 'wait', 'members', 'member', 'catalog', 'automations', 'automation-simulate', 'automation-runs']);
 
 type ActionDeps = { sql: DashboardSql; audit: (entry: AuditEntry) => Promise<void> };
 const defaults: ActionDeps = { sql: botSql, audit: (entry) => writeAudit(entry) };
@@ -113,7 +122,7 @@ export async function createAction(access: { guildId: string; userId: string; ac
   const id = String(rows[0].id);
   if (READS.has(String(kind)) || access.accessLevel === 'member') return { id };
   // O que foi escrito num formulário pode ser pessoal: a auditoria guarda qual foi, não o conteúdo.
-  const changeSummary = Object.fromEntries(Object.entries(payload).filter(([key]) => key !== 'values' && key !== 'token'));
+  const changeSummary = Object.fromEntries(Object.entries(payload).filter(([key]) => !['values', 'token', 'definition'].includes(key)));
   await deps.audit({
     actorUserId: access.userId, accessLevel: access.accessLevel, targetGuildId: access.guildId,
     method: 'POST', route: '/api/bot-action', operation: String(kind), resourceType: 'dashboard_action',

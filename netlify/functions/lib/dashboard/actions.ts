@@ -56,6 +56,14 @@ const ACTIONS: Record<string, Record<string, Field>> = {
   'mp-delete': { userId: snowflake },
   'mp-card': { userId: snowflake, max: { max: 2, required: true, pattern: /^(\d|1[0-2])$/ } },
   'mp-fee': { userId: snowflake, fee: { max: 5, required: true, pattern: /^\d{1,2}([.,]\d{1,2})?$/ } },
+  security: {
+    type: { max: 10, pattern: /^[a-z]+$/ }, status: { max: 10, pattern: /^[a-z]+$/ }, days: { max: 2, pattern: /^\d+$/ },
+    userId: { ...snowflake, required: false }, page: { max: 5, pattern: /^\d+$/ },
+  },
+  'security-review': {
+    id: { max: 18, required: true, pattern: /^\d+$/ }, decision: { max: 10, required: true, pattern: /^(confirm|dismiss|quarantine|contest)$/ }, note: { max: 500 },
+  },
+  'security-release': { userId: snowflake },
   catalog: {},
   'catalog-category': { id: catalogId, name: { max: 80, required: true } },
   'catalog-category-delete': { id: { ...catalogId, required: true } },
@@ -74,7 +82,7 @@ const ACTIONS: Record<string, Record<string, Field>> = {
 export const MEMBER_ACTIONS = new Set(['pix', 'pix-save', 'pix-delete', 'mp-save', 'mp-delete', 'mp-card', 'mp-fee', 'vip', 'vip-search', 'vip-call', 'vip-role', 'vip-reveal', 'vip-access', 'vip-access-all']);
 
 /** Só leem; não entram na auditoria. */
-const READS = new Set(['commands', 'autocomplete', 'wait', 'members', 'member', 'catalog']);
+const READS = new Set(['commands', 'autocomplete', 'wait', 'members', 'member', 'catalog', 'security']);
 
 type ActionDeps = { sql: DashboardSql; audit: (entry: AuditEntry) => Promise<void> };
 const defaults: ActionDeps = { sql: botSql, audit: (entry) => writeAudit(entry) };
@@ -113,7 +121,7 @@ export async function createAction(access: { guildId: string; userId: string; ac
   const id = String(rows[0].id);
   if (READS.has(String(kind)) || access.accessLevel === 'member') return { id };
   // O que foi escrito num formulário pode ser pessoal: a auditoria guarda qual foi, não o conteúdo.
-  const changeSummary = Object.fromEntries(Object.entries(payload).filter(([key]) => key !== 'values' && key !== 'token'));
+  const changeSummary = Object.fromEntries(Object.entries(payload).filter(([key]) => !['values', 'token', 'note'].includes(key)));
   await deps.audit({
     actorUserId: access.userId, accessLevel: access.accessLevel, targetGuildId: access.guildId,
     method: 'POST', route: '/api/bot-action', operation: String(kind), resourceType: 'dashboard_action',

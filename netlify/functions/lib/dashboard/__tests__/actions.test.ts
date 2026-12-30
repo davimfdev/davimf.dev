@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createAction, readAction } from '../actions';
+import { createAction, MEMBER_ACTIONS, readAction } from '../actions';
 import { decryptToken } from '../crypto';
 import type { GuildAccess } from '../types';
 
@@ -45,6 +45,17 @@ describe('bot actions', () => {
     expect(d.audit).toHaveBeenLastCalledWith(expect.objectContaining({ changeSummary: { modalId: '123456789012345678' } }));
     await createAction(access, 'members', { sort: 'xp' }, d as never);
     expect(d.audit).toHaveBeenCalledTimes(2);
+  });
+
+  it('reviews an incident without copying the note to the audit, and never for a plain member', async () => {
+    const d = { sql: vi.fn().mockResolvedValue([{ id: '7' }]), audit: vi.fn() };
+    await createAction(access, 'security', { status: 'queue', days: '30' }, d as never);
+    expect(d.audit).not.toHaveBeenCalled();
+    await createAction(access, 'security-review', { id: '9', decision: 'dismiss', note: 'relato da pessoa' }, d as never);
+    expect(d.audit).toHaveBeenLastCalledWith(expect.objectContaining({ operation: 'security-review', changeSummary: { id: '9', decision: 'dismiss' } }));
+    await expect(createAction(access, 'security-review', { id: '9', decision: 'ban' }, deps([]) as never)).rejects.toMatchObject({ code: 'INVALID_FORMAT' });
+    await expect(createAction(access, 'security', { status: "x' or 1" }, deps([]) as never)).rejects.toMatchObject({ code: 'INVALID_FORMAT' });
+    expect(['security', 'security-review', 'security-release'].some((kind) => MEMBER_ACTIONS.has(kind))).toBe(false);
   });
 
   it('queues what a VIP asks about their own VIP, with nothing that names another one', async () => {

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import {
-  Activity, BadgeCheck, Bot, Brain, Coins, Crown, Gavel, Gem, LayoutDashboard, Package, PartyPopper, Puzzle, QrCode, ShieldCheck, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, UserSearch, Users, Users2,
+  Activity, BadgeCheck, Bot, Brain, Coins, Crown, Gavel, Gem, LayoutDashboard, Package, PartyPopper, Puzzle, QrCode, ShieldAlert, ShieldCheck, Smile, Star, Swords, Tags, Terminal, Ticket, TrendingUp, UserSearch, Users, Users2,
   type LucideIcon,
 } from 'lucide-react';
 import { useDashboardContext } from '../dashboardContext';
@@ -17,6 +17,7 @@ import { ModerationSection } from './ModerationSection';
 import { ModulesSection } from './ModulesSection';
 import { OverviewSection } from './OverviewSection';
 import { RolesSection } from './RolesSection';
+import { SecurityCenterSection } from './SecurityCenterSection';
 import { SecuritySection } from './SecuritySection';
 import { ActionsSection, FactionSection, TicketsSection } from './ServiceSections';
 import { VerificationSection } from './VerificationSection';
@@ -44,6 +45,7 @@ export const dashboardSections: DashboardSection[] = [
   { id: 'roles', label: 'Cargos e acessos', intro: 'Diga ao bot qual cargo faz o quê e quem mais pode configurar.', group: 'Geral', icon: Users, element: <RolesSection /> },
   { id: 'modules', label: 'Módulos', intro: 'Ligue e desligue partes inteiras do bot.', group: 'Geral', icon: Puzzle, element: <ModulesSection />, supportOnly: true },
   { id: 'moderation', label: 'Moderação', intro: 'Regras de avisos e punições.', group: 'Proteção', icon: Gavel, element: <ModerationSection /> },
+  { id: 'security-center', label: 'Central de segurança', intro: 'O que as proteções encontraram e o que espera uma decisão sua.', group: 'Proteção', icon: ShieldAlert, element: <SecurityCenterSection /> },
   { id: 'security', label: 'Segurança', intro: 'Proteções automáticas contra spam, invasões e contas roubadas.', group: 'Proteção', icon: ShieldCheck, element: <SecuritySection /> },
   { id: 'verification', label: 'Verificação', intro: 'O que uma pessoa precisa fazer para entrar.', group: 'Proteção', icon: BadgeCheck, element: <VerificationSection /> },
   { id: 'welcome', label: 'Boas-vindas', intro: 'O que o bot diz quando alguém chega ou sai.', group: 'Comunidade', icon: Smile, element: <WelcomeSection /> },

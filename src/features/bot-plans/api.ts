@@ -78,6 +78,7 @@ export const plansAdminApi = {
   grant: (contractId: string, module: string, reason: string, revoke = false) => post('admin/grant', { contractId, module, reason, revoke }),
   cancel: (contractId: string, reason: string, now: boolean) => post('admin/cancel', { contractId, reason, now }),
   unlink: (contractId: string, reason: string) => post('admin/unlink', { contractId, reason }),
+  link: (contractId: string, guildId: string, reason: string) => post('admin/link', { contractId, guildId, reason }),
   adopt: (input: { guildId: string; userId: string; email: string; interval: Interval; dueAt: string; reason: string; prices: Record<string, number> }) => post('admin/adopt', input),
   saveModule: (module: Omit<AdminModule, 'required'>) => post('admin/module', module, 'PUT'),
   saveSettings: (settings: PlanSettings) => post('admin/settings', settings, 'PUT'),

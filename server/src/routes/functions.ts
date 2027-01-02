@@ -100,6 +100,7 @@ export const BOT_PLANS_PATHS: string[] = [
   '/api/bot-plans/admin/history',
   '/api/bot-plans/admin/grant',
   '/api/bot-plans/admin/cancel',
+  '/api/bot-plans/admin/link',
   '/api/bot-plans/admin/unlink',
   '/api/bot-plans/admin/adopt',
   '/api/bot-plans/admin/module',

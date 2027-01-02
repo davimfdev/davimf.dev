@@ -17,7 +17,7 @@ function dueLine(contract: Contract): string {
     case 'PAST_DUE': return `Venceu em ${day}. O bot continua até ${formatDay(contract.graceEndsAt)}.`;
     case 'SUSPENDED': return 'O bot está parado. Pague para voltar com as mesmas configurações.';
     case 'CANCELLED': return 'O bot está parado. Você pode assinar de novo pelo preço atual.';
-    default: return contract.cancelAtPeriodEnd ? `Cancelada. Vale até ${day}.` : contract.autoRenew ? `Renova sozinha em ${day}.` : `Vence em ${day}.`;
+    default: return contract.cancelAtPeriodEnd ? `Cancelada. Vale até ${day}.` : contract.autoRenew || contract.nextAmountCents === 0 ? `Renova sozinha em ${day}.` : `Vence em ${day}.`;
   }
 }
 
@@ -91,8 +91,8 @@ function ContractCard({ contract, catalog, reload }: { contract: Contract; catal
       </div>
 
       <p className="text-fg mt-4">{dueLine(contract)}</p>
-      {contract.nextAmountCents !== null && <p className="text-sm text-fg-muted">
-        Próxima cobrança: {formatMoney(contract.nextAmountCents)} por {per}
+      {Boolean(contract.nextAmountCents) && <p className="text-sm text-fg-muted">
+        Próxima cobrança: {formatMoney(contract.nextAmountCents ?? 0)} por {per}
         {contract.promoPercent ? `, com ${contract.promoPercent}% de desconto${contract.promoCyclesLeft ? ` em mais ${contract.promoCyclesLeft} cobrança(s)` : ''}` : ''}
       </p>}
 
@@ -100,7 +100,7 @@ function ContractCard({ contract, catalog, reload }: { contract: Contract; catal
         {contract.canPay && contract.nextAmountCents !== null && <button type="button" disabled={busy} className="btn-primary text-sm py-2 px-4"
           onClick={() => setCheckout({ kind: 'period', modules: [], totalCents: contract.nextAmountCents ?? 0 })}>{contract.status === 'ACTIVE' || contract.status === 'PAST_DUE' ? 'Renovar' : 'Pagar'}</button>}
         {contract.autoRenew && <button type="button" disabled={busy} className="btn-secondary text-sm py-2 px-4" onClick={() => void run(() => plansApi.autoRenewOff(contract.id), 'Renovação automática desligada.')}>Desligar renovação automática</button>}
-        {(contract.status === 'ACTIVE' || contract.status === 'TRIAL') && !contract.autoRenew && !contract.cancelAtPeriodEnd && !renewing
+        {(contract.status === 'ACTIVE' || contract.status === 'TRIAL') && !contract.autoRenew && !contract.cancelAtPeriodEnd && !renewing && contract.nextAmountCents !== 0
           && <button type="button" className="btn-secondary text-sm py-2 px-4" onClick={() => setRenewing(true)}>Renovar automaticamente no cartão</button>}
         {contract.cancelAtPeriodEnd && live && <button type="button" disabled={busy} className="btn-secondary text-sm py-2 px-4" onClick={() => void run(() => plansApi.resume(contract.id), 'Cancelamento desfeito.')}>Desfazer cancelamento</button>}
         {contract.status !== 'CANCELLED' && !contract.cancelAtPeriodEnd && <button type="button" disabled={busy} className="text-sm text-fg-muted underline" onClick={() => {

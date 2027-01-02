@@ -66,7 +66,7 @@ async function legacyGuilds() {
      ORDER BY i.client_name, g.guild_name`;
   return rows.map((row) => ({
     guildId: str(row.guild_id), guildName: str(row.guild_name), ownerId: row.owner_id ? str(row.owner_id) : null,
-    clientName: str(row.client_name), hosted: Boolean(row.bot_user_id),
+    clientName: str(row.client_name), hosted: Boolean(row.bot_user_id), botUserId: row.bot_user_id ? str(row.bot_user_id) : null,
     disabledModules: disabledModulesOf(row.disabled_modules),
   }));
 }
@@ -152,8 +152,6 @@ export async function adoptGuild(actor: string, input: Adoption): Promise<string
   }
   const guild = (await legacyGuilds()).find((item) => item.guildId === input.guildId);
   if (!guild) throw new NotFoundError('Servidor sem contrato não encontrado.', 'GUILD_NOT_FOUND');
-  const [bot] = await billingBotSql`
-    SELECT b.bot_user_id FROM hosted_bots b JOIN bot_guilds g ON g.bot_instance_id = b.id WHERE g.guild_id = ${input.guildId}`;
 
   const [catalog, settings] = await Promise.all([loadCatalog(), loadSettings()]);
   const on = withRequirements(catalog.map((item) => item.code).filter((code) => !guild.disabledModules.includes(code)), catalog);
@@ -161,7 +159,7 @@ export async function adoptGuild(actor: string, input: Adoption): Promise<string
     const [row] = await tx`
       INSERT INTO bot_contracts (user_id, user_email, status, billing_interval, period_start, period_end, bot_user_id, guild_id, guild_name, sync_pending)
       VALUES (${input.userId}, ${input.email}, 'ACTIVE', ${input.interval}, now(), ${new Date(due).toISOString()}::timestamptz,
-              ${bot ? str(bot.bot_user_id) : null}, ${guild.guildId}, ${guild.guildName}, true)
+              ${guild.botUserId}, ${guild.guildId}, ${guild.guildName}, true)
       ON CONFLICT DO NOTHING RETURNING id`;
     if (!row) throw new ConflictError('Este servidor já tem uma assinatura.', 'GUILD_TAKEN');
     const items = catalog.filter((item) => on.includes(item.code)).map((item) => ({
@@ -175,6 +173,24 @@ export async function adoptGuild(actor: string, input: Adoption): Promise<string
   });
   await syncPending(input.guildId);
   return id;
+}
+
+/** Põe um servidor já atendido numa assinatura que está sem servidor. Os módulos dele passam a seguir a assinatura. */
+export async function linkLegacyGuild(contractId: string, actor: string, guildId: string, reason: string): Promise<void> {
+  const guild = (await legacyGuilds()).find((item) => item.guildId === guildId);
+  if (!guild) throw new NotFoundError('Servidor sem contrato não encontrado.', 'GUILD_NOT_FOUND');
+  await billingTx(async (tx) => {
+    const contract = await lockContract(tx, contractId);
+    if (!LIVE.includes(contract.status)) throw new ConflictError('Esta assinatura não está em dia.', 'CONTRACT_NOT_ACTIVE');
+    if (contract.guildId) throw new ConflictError('Esta assinatura já tem servidor.', 'GUILD_ALREADY_LINKED');
+    if (contract.botUserId && contract.botUserId !== guild.botUserId) throw new ConflictError('Esta assinatura já tem outro bot.', 'BOT_ALREADY_SET');
+    const taken = await tx`SELECT 1 FROM bot_contracts WHERE guild_id = ${guildId} AND status <> 'CANCELLED'`;
+    if (taken[0]) throw new ConflictError('Este servidor já tem uma assinatura.', 'GUILD_TAKEN');
+    await tx`UPDATE bot_contracts SET guild_id = ${guildId}, guild_name = ${guild.guildName}, bot_user_id = ${guild.botUserId},
+                    sync_pending = true, updated_at = now() WHERE id = ${contractId}`;
+    await logEvent(tx, contractId, actor, 'server-linked', { guildId, botUserId: guild.botUserId }, reason);
+  });
+  await syncPending(guildId);
 }
 
 /** Solta o servidor do contrato: ele volta ao controle manual e o contrato fica livre para outro servidor. */

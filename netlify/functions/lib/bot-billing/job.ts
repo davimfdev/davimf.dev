@@ -54,6 +54,23 @@ async function removeScheduledModules(): Promise<void> {
   await changed(rows, 'modules-expired');
 }
 
+/** Contrato de R$ 0 não tem o que pagar: renova sozinho. Inclui vencidos e suspensos, que não teriam como voltar. */
+async function renewFree(): Promise<void> {
+  const due = await withModules(await paymentsSql`
+    SELECT * FROM bot_contracts WHERE status IN ('ACTIVE','PAST_DUE','SUSPENDED') AND NOT cancel_at_period_end AND period_end <= now()`);
+  const free: string[] = [];
+  for (const contract of due) if (await total(contract) === 0) free.push(contract.id);
+  if (free.length === 0) return;
+  const renewed = await changed(await paymentsSql`
+    UPDATE bot_contracts c SET status = 'ACTIVE', period_start = n.at - n.span, period_end = n.at, sync_pending = (guild_id IS NOT NULL), updated_at = now()
+      FROM (SELECT k.id, s.span, min(d) AS at FROM bot_contracts k,
+              LATERAL (SELECT make_interval(months => CASE WHEN k.billing_interval = 'year' THEN 12 ELSE 1 END) AS span) s,
+              LATERAL generate_series(k.period_end, now() + s.span, s.span) d
+             WHERE k.id = ANY(${free}::uuid[]) AND d > now() GROUP BY k.id, s.span) n
+     WHERE c.id = n.id AND c.period_end <= now() RETURNING c.*`, 'free-renewed');
+  for (const contract of renewed) await dropAutoRenew(paymentsSql, contract.id);
+}
+
 async function advance(): Promise<void> {
   const { graceDays } = await loadSettings();
 
@@ -61,6 +78,8 @@ async function advance(): Promise<void> {
     UPDATE bot_contracts SET status = 'CANCELLED', sync_pending = (guild_id IS NOT NULL), updated_at = now()
      WHERE cancel_at_period_end AND status IN ('TRIAL','ACTIVE','PAST_DUE') AND period_end <= now() RETURNING *`, 'cancelled');
   for (const contract of ended) await notifyContract('cancelled', contract, str(contract.periodEnd), await total(contract));
+
+  await renewFree();
 
   // A recorrência cobra no dia do vencimento e pode levar horas: um dia antes de tratar como atraso.
   const late = await changed(await paymentsSql`
@@ -88,7 +107,10 @@ async function remind(): Promise<void> {
   const due = await withModules(await paymentsSql`
     SELECT * FROM bot_contracts WHERE status IN ('TRIAL','ACTIVE') AND NOT cancel_at_period_end
        AND period_end > now() AND period_end <= now() + make_interval(days => ${reminderDays}::int)`);
-  for (const contract of due) await notifyContract('due', contract, str(contract.periodEnd), await total(contract));
+  for (const contract of due) {
+    const amountCents = await total(contract);
+    if (amountCents > 0 || contract.status === 'TRIAL') await notifyContract('due', contract, str(contract.periodEnd), amountCents);
+  }
 }
 
 const STEPS: Array<[string, () => Promise<void>]> = [

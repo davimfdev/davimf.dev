@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { VerifiedLegalAcceptance } from '../../payments/domain/types';
-import { adoptGuild, grantModule, listCharges, overview, revokeGrant, saveModule, unlinkServer } from '../admin';
+import { adoptGuild, grantModule, linkLegacyGuild, listCharges, overview, revokeGrant, saveModule, unlinkServer } from '../admin';
 import { disableAutoRenew, enableAutoRenew, handleSubscriptionCharge, handleSubscriptionStatus } from '../autoRenew';
 import {
   addUnpaidModules, cancelContract, checkout, createContract, keepModule, periodQuote, publicCatalog, publicQuote,
@@ -496,6 +496,63 @@ describe('suporte', () => {
 
     await unlinkServer(id, 'suporte', 'vinculado errado');
     expect(await guild()).toEqual({ disabled_modules: ['Facs'], subscription_status: null });
+  });
+
+  /** Dois servidores no bot A e um no bot B, todos do mesmo cliente. */
+  const legacy = async () => {
+    for (const [n, bot, guilds] of [['a', '81', ['91', '92']], ['b', '82', ['93']]] as const) {
+      const instance = `00000000-0000-4000-8000-00000000000${n}`;
+      await h.bot`INSERT INTO bot_instances (id, client_name, bot_user_id) VALUES (${instance}, ${n}, ${bot})`;
+      await h.bot`INSERT INTO hosted_bots (id, bot_user_id, client_name, token_enc) VALUES (${instance}, ${bot}, ${n}, 'x')`;
+      for (const id of guilds) await h.bot`INSERT INTO bot_guilds (guild_id, bot_instance_id, guild_name) VALUES (${id}, ${instance}, ${id})`;
+    }
+  };
+  const adopt = (guildId: string, prices: Record<string, number>, interval: 'month' | 'year' = 'month') => adoptGuild('suporte', {
+    guildId, userId: USER, email: 'a@b.co', interval, reason: 'cliente antigo', prices, dueAt: new Date(Date.now() + 86_400_000).toISOString(),
+  });
+
+  it('um cliente pode ter vários servidores e bots, e uma assinatura sem servidor recebe outro', async () => {
+    await legacy();
+    const first = await adopt('91', { Base: 0 });
+    await adopt('93', { Base: 0 });
+    await unlinkServer(first, 'suporte', 'trocar de servidor');
+    await expect(linkLegacyGuild(first, 'suporte', '93', 'trocar')).rejects.toMatchObject({ code: 'GUILD_NOT_FOUND' });
+    await linkLegacyGuild(first, 'suporte', '92', 'trocar');
+    await expect(linkLegacyGuild(first, 'suporte', '91', 'trocar')).rejects.toMatchObject({ code: 'GUILD_ALREADY_LINKED' });
+    expect(await requireContract(first)).toMatchObject({ userId: USER, guildId: '92', botUserId: '81' });
+    expect((await guild('92')).subscription_status).toBe('active');
+    expect((await guild('91')).subscription_status).toBe(null);
+    const { contracts, totals } = await overview();
+    expect([contracts.length, totals.clients]).toEqual([2, 1]);
+  });
+
+  it('assinatura sem servidor e sem pagamento não recebe um', async () => {
+    await legacy();
+    await expect(linkLegacyGuild((await create()).id, 'suporte', '91', 'trocar')).rejects.toMatchObject({ code: 'CONTRACT_NOT_ACTIVE' });
+    expect(await guild('91')).toBeUndefined();
+  });
+
+  it('contrato de R$ 0 renova sozinho, sem e-mail; o pago e o cancelado seguem vencendo', async () => {
+    await legacy();
+    const [free, paid, leaving] = [await adopt('91', { Base: 0 }), await adopt('92', { Base: 100 }), await adopt('93', { Base: 0 }, 'year')];
+    await runBillingJob();
+    expect(h.emails.map((email) => email.subject)).toEqual(['Sua assinatura vence em breve - 92']);
+    await cancelContract(leaving, 'suporte', { reason: 'saiu' });
+    // Ficou dois meses parado: continua do mesmo dia, com um vencimento no futuro.
+    for (const id of [free, paid, leaving]) await h.travel(id, 62);
+    await h.site`UPDATE bot_contracts SET status = 'SUSPENDED' WHERE id = ${free}`;
+    h.emails.length = 0;
+    expect(await runBillingJob()).toEqual([]);
+    expect(await requireContract(free)).toMatchObject({ status: 'ACTIVE' });
+    expect(await daysLeft(free)).toBeGreaterThanOrEqual(0);
+    expect(await daysLeft(free)).toBeLessThanOrEqual(31);
+    expect((await guild('91')).subscription_status).toBe('active');
+    expect((await requireContract(leaving)).status).toBe('CANCELLED');
+    expect((await requireContract(paid)).status).not.toBe('ACTIVE');
+    expect(h.emails.some((email) => email.subject.endsWith('- 91'))).toBe(false);
+    const { periodEnd } = await requireContract(free);
+    await runBillingJob();
+    expect((await requireContract(free)).periodEnd).toBe(periodEnd);
   });
 
   it('receita recorrente divide o anual, aplica desconto e ignora teste', async () => {

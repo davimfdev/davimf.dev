@@ -84,6 +84,14 @@ describe('página do cliente', () => {
     await waitFor(() => expect(input.value).toBe(''));
   });
 
+  it('assinatura de R$ 0 renova sozinha e não oferece pagamento', async () => {
+    vi.spyOn(plansApi, 'contracts').mockResolvedValue([contract({ nextAmountCents: 0 })]);
+    open(<MyBots />);
+    expect(await screen.findByText('Renova sozinha em 20/01/2027.')).toBeTruthy();
+    expect(screen.queryByText(/Próxima cobrança/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /Renovar/ })).toBeNull();
+  });
+
   it('pede login', async () => {
     vi.spyOn(plansApi, 'contracts').mockRejectedValue(new ApiError('UNAUTHORIZED', 'x', 401));
     open(<MyBots />);
@@ -128,6 +136,22 @@ describe('página do suporte', () => {
     fireEvent.change(form.getByLabelText('Motivo'), { target: { value: 'cliente antigo' } });
     fireEvent.click(form.getByRole('button', { name: 'Vincular sem cobrar' }));
     await waitFor(() => expect(adopt).toHaveBeenCalledWith(expect.objectContaining({ guildId: 'g2', userId: '100000000000000001', dueAt: '2027-02-10T23:59:59-03:00', prices: { Base: 2550, Tickets: 1500 } })));
+  });
+
+  it('repete o cliente em outro servidor e põe servidor na assinatura que ficou sem', async () => {
+    vi.spyOn(plansAdminApi, 'overview').mockResolvedValue({ ...overview, contracts: [{ ...overview.contracts[0], guildId: null, guildName: null, mrrCents: 0 }] });
+    vi.spyOn(plansAdminApi, 'history').mockResolvedValue({ events: [], charges: [] });
+    const link = vi.spyOn(plansAdminApi, 'link').mockResolvedValue({});
+    open(<BotBilling />);
+    expect(await screen.findByText(/renova sozinha em 20\/01\/2027/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Vincular Antigo' }));
+    fireEvent.change(screen.getByLabelText('Cliente já cadastrado'), { target: { value: 'u1 a@b.co' } });
+    expect([(screen.getByLabelText('Discord do cliente (id)') as HTMLInputElement).value, (screen.getByLabelText('E-mail do cliente') as HTMLInputElement).value]).toEqual(['u1', 'a@b.co']);
+    fireEvent.click(screen.getByRole('button', { name: 'Detalhes' }));
+    fireEvent.change(screen.getByLabelText(/^Servidor desta assinatura/), { target: { value: 'g2' } });
+    fireEvent.change(screen.getByLabelText(/^MotivoObrigatório/), { target: { value: 'meu servidor' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Usar neste servidor' }));
+    await waitFor(() => expect(link).toHaveBeenCalledWith('c1', 'g2', 'meu servidor'));
   });
 
   it('converte valores em reais sem perder centavos', () => {

@@ -81,11 +81,11 @@ function Contracts({ overview, busy, run }: Section) {
               <div className="bd-guild-main">
                 <div className="bd-guild-title"><h3>{contract.guildName ?? 'Sem servidor'}</h3>
                   <span className={`bd-status ${contract.status === 'ACTIVE' && !contract.attention ? 'is-good' : 'is-warning'}`}><span aria-hidden="true" />{contract.attention ? 'Conferir cobrança' : STATUS_LABEL[contract.status]}</span></div>
-                <p>{contract.userEmail} · {contract.cancelAtPeriodEnd ? 'encerra' : 'vence'} {formatDay(contract.periodEnd)} · {formatMoney(contract.mrrCents)}/mês</p>
+                <p>{contract.userEmail} · {contract.cancelAtPeriodEnd ? 'encerra' : contract.status === 'ACTIVE' && contract.mrrCents === 0 ? 'renova sozinha em' : 'vence'} {formatDay(contract.periodEnd)} · {formatMoney(contract.mrrCents)}/mês</p>
               </div>
               <button type="button" className="bd-button bd-button--quiet" aria-expanded={open === contract.id} onClick={() => setOpen(open === contract.id ? '' : contract.id)}>{open === contract.id ? 'Fechar' : 'Detalhes'}</button>
             </div>
-            {open === contract.id && <ContractDetails contract={contract} catalog={overview.catalog} busy={busy} run={run} />}
+            {open === contract.id && <ContractDetails contract={contract} catalog={overview.catalog} legacy={overview.legacy} busy={busy} run={run} />}
           </article>
         ))}
       </div>
@@ -93,8 +93,9 @@ function Contracts({ overview, busy, run }: Section) {
   );
 }
 
-function ContractDetails({ contract, catalog, busy, run }: { contract: AdminContract; catalog: AdminModule[]; busy: boolean; run: Run }) {
+function ContractDetails({ contract, catalog, legacy, busy, run }: { contract: AdminContract; catalog: AdminModule[]; legacy: LegacyGuild[]; busy: boolean; run: Run }) {
   const [reason, setReason] = useState('');
+  const [server, setServer] = useState('');
   const [history, setHistory] = useState<{ events: ContractEvent[]; charges: Charge[] } | null>(null);
   const label = (code: string) => catalog.find((module) => module.code === code)?.label ?? code;
   const { id } = contract;
@@ -112,10 +113,18 @@ function ContractDetails({ contract, catalog, busy, run }: { contract: AdminCont
       {contract.granted.length > 0 && <p>Liberados pelo suporte: {contract.granted.map(label).join(', ')}</p>}
       <label className="bd-field"><span>Motivo</span><small>Obrigatório para as ações abaixo. Fica no histórico.</small>
         <input maxLength={300} value={reason} disabled={busy} onChange={(event) => setReason(event.target.value)} /></label>
+      {!contract.guildId && ['TRIAL', 'ACTIVE', 'PAST_DUE'].includes(contract.status) && legacy.length > 0 && <>
+        <label className="bd-field"><span>Servidor desta assinatura</span><small>Os módulos do servidor passam a seguir esta assinatura.</small>
+          <select value={server} disabled={busy} onChange={(event) => setServer(event.target.value)}>
+            <option value="">Escolha um servidor</option>
+            {legacy.map((guild) => <option key={guild.guildId} value={guild.guildId}>{guild.guildName} · {guild.clientName}</option>)}
+          </select></label>
+        <div className="bd-billing-actions"><button type="button" className="bd-button bd-button--primary" disabled={blocked || !server} onClick={() => act(() => plansAdminApi.link(id, server, reason), 'Servidor vinculado.')}>Usar neste servidor</button></div>
+      </>}
       <div className="bd-billing-actions">
         {contract.status !== 'CANCELLED' && loose.map((module) => <button key={module.code} type="button" className="bd-button bd-button--quiet" disabled={blocked} onClick={() => act(() => plansAdminApi.grant(id, module.code, reason), `${module.label} liberado.`)}>Liberar {module.label}</button>)}
         {contract.granted.map((code) => <button key={code} type="button" className="bd-button bd-button--quiet" disabled={blocked} onClick={() => act(() => plansAdminApi.grant(id, code, reason, true), `Liberação de ${label(code)} encerrada.`)}>Encerrar liberação de {label(code)}</button>)}
-        {contract.guildId && <button type="button" className="bd-button bd-button--quiet" disabled={blocked} onClick={() => act(() => plansAdminApi.unlink(id, reason), 'Servidor desvinculado.', 'Desvincular? O servidor volta ao controle manual com os módulos de agora, e o cliente escolhe outro bot e servidor.')}>Desvincular bot e servidor</button>}
+        {contract.guildId && <button type="button" className="bd-button bd-button--quiet" disabled={blocked} onClick={() => act(() => plansAdminApi.unlink(id, reason), 'Servidor desvinculado.', 'Desvincular? O servidor volta ao controle manual com os módulos de agora, e a assinatura fica livre para outro servidor.')}>Desvincular bot e servidor</button>}
         {contract.status !== 'CANCELLED' && !contract.cancelAtPeriodEnd && <button type="button" className="bd-button bd-button--quiet" disabled={blocked} onClick={() => act(() => plansAdminApi.cancel(id, reason, false), 'Cancelamento agendado.', 'Cancelar no fim do período pago?')}>Cancelar no vencimento</button>}
         {contract.status !== 'CANCELLED' && <button type="button" className="bd-button bd-button--quiet" disabled={blocked} onClick={() => act(() => plansAdminApi.cancel(id, reason, true), 'Assinatura encerrada.', 'Encerrar agora? O bot para de atender este servidor na hora. Nada é reembolsado.')}>Encerrar agora</button>}
       </div>
@@ -137,14 +146,14 @@ const EVENT: Record<string, string> = {
   refund: 'reembolso', chargeback: 'contestação', 'auto-renew-on': 'renovação automática ligada', 'auto-renew-off': 'renovação automática desligada',
   'auto-charge-declined': 'cobrança automática recusada', 'auto-charge-mismatch': 'cobrança automática com valor menor: conferir no provedor',
   'bot-added': 'bot cadastrado', 'bot-token-replaced': 'token trocado', 'server-linked': 'servidor vinculado', 'server-unlinked': 'servidor desvinculado',
-  'module-granted': 'módulo liberado', 'grant-revoked': 'liberação encerrada', adopted: 'vinculada pelo suporte',
+  'module-granted': 'módulo liberado', 'grant-revoked': 'liberação encerrada', adopted: 'vinculada pelo suporte', 'free-renewed': 'renovada sem cobrança',
 };
 
 function Legacy({ overview, busy, run }: Section) {
   const [open, setOpen] = useState('');
   return (
     <section className="bd-editor" aria-labelledby="legacy">
-      <header><div><h2 id="legacy">Servidores sem assinatura ({overview.legacy.length})</h2><small>Clientes anteriores. Nada muda para eles até você vincular, e vincular não cobra nada antes do vencimento que você escolher.</small></div></header>
+      <header><div><h2 id="legacy">Servidores sem assinatura ({overview.legacy.length})</h2><small>Clientes anteriores. Nada muda para eles até você vincular, e vincular não cobra nada antes do vencimento que você escolher. Cada servidor tem a sua assinatura, e um cliente pode ter várias.</small></div></header>
       <div className="bd-editor-body">
         {overview.legacy.length === 0 && <p>Nenhum servidor sem assinatura.</p>}
         {overview.legacy.map((guild) => (
@@ -162,6 +171,7 @@ function Legacy({ overview, busy, run }: Section) {
 }
 
 function Adopt({ guild, overview, busy, run }: Section & { guild: LegacyGuild }) {
+  const clients = [...new Map(overview.contracts.map((contract) => [`${contract.userId} ${contract.userEmail}`, contract])).entries()];
   const on = overview.catalog.filter((module) => !guild.disabledModules.includes(module.code));
   const [form, setForm] = useState({ userId: guild.ownerId ?? '', email: '', interval: 'month' as 'month' | 'year', due: '', reason: '' });
   const catalogPrices = (interval: 'month' | 'year') => Object.fromEntries(on.map((module) =>
@@ -182,6 +192,11 @@ function Adopt({ guild, overview, busy, run }: Section & { guild: LegacyGuild })
   return (
     <form className="bd-billing-details" onSubmit={submit}>
       <div className="bd-editor-grid">
+        {clients.length > 0 && <label className="bd-field"><span>Cliente já cadastrado</span><select value={clients.some(([key]) => key === `${form.userId} ${form.email}`) ? `${form.userId} ${form.email}` : ''} disabled={busy} onChange={(event) => {
+          const client = clients.find(([key]) => key === event.target.value)?.[1];
+          if (client) setForm({ ...form, userId: client.userId, email: client.userEmail });
+        }}><option value="">Outro cliente</option>
+          {clients.map(([key, client]) => <option key={key} value={key}>{client.userEmail} · {client.userId}</option>)}</select></label>}
         {field('userId', 'Discord do cliente (id)')}{field('email', 'E-mail do cliente', 'email')}
         <label className="bd-field"><span>Período</span><select value={form.interval} disabled={busy} onChange={(event) => {
           const interval = event.target.value as 'month' | 'year';
@@ -192,6 +207,7 @@ function Adopt({ guild, overview, busy, run }: Section & { guild: LegacyGuild })
           <input required inputMode="decimal" value={prices[module.code]} aria-invalid={toCents(prices[module.code]) === null} disabled={busy} onChange={(event) => setPrices({ ...prices, [module.code]: event.target.value })} /></label>)}
         {field('reason', 'Motivo')}
       </div>
+      <p>Com todos os preços em R$ 0,00, a assinatura renova sozinha.</p>
       <footer><button type="submit" className="bd-button bd-button--primary" disabled={busy || invalid}>Vincular sem cobrar</button></footer>
     </form>
   );

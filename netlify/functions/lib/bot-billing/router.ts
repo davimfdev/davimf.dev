@@ -15,7 +15,7 @@ import {
 import { paymentsSql } from '../payments/infrastructure/db';
 import { normalizePath, requireLegalAcceptance } from '../payments/router';
 import {
-  adoptGuild, contractHistory, grantModule, listCharges, overview, revokeGrant, saveModule, savePromotion, saveSettings, unlinkServer,
+  adoptGuild, contractHistory, grantModule, linkLegacyGuild, listCharges, overview, revokeGrant, saveModule, savePromotion, saveSettings, unlinkServer,
 } from './admin';
 import { disableAutoRenew, enableAutoRenew, flushProviderCancels } from './autoRenew';
 import {
@@ -80,7 +80,7 @@ async function describe(contracts: Contract[]) {
       nextAmountCents: quote?.totalCents ?? null,
       graceEndsAt: contract.status === 'PAST_DUE' && contract.periodEnd
         ? new Date(Date.parse(contract.periodEnd) + settings.graceDays * DAY).toISOString() : null,
-      canPay: quote !== null && renewable(contract), autoRenew: contract.providerSubscriptionId !== null,
+      canPay: quote !== null && quote.totalCents > 0 && renewable(contract), autoRenew: contract.providerSubscriptionId !== null,
       guild: contract.guildId ? { id: contract.guildId, name: contract.guildName ?? contract.guildId } : null,
       bot: contract.botUserId ? { id: contract.botUserId, ...bots.get(contract.botUserId) } : null,
       charges: charges.filter((charge) => charge.contractId === contract.id)
@@ -188,6 +188,10 @@ const ROUTES: Route[] = [
   } },
   { method: 'POST', path: '/api/bot-plans/admin/unlink', access: 'support', handler: async ({ user, body }) => {
     await unlinkServer(requireId(body), user.id, requireReason(body));
+    return json({ ok: true });
+  } },
+  { method: 'POST', path: '/api/bot-plans/admin/link', access: 'support', handler: async ({ user, body }) => {
+    await linkLegacyGuild(requireId(body), user.id, requireString(body, 'guildId', 25), requireReason(body));
     return json({ ok: true });
   } },
   { method: 'POST', path: '/api/bot-plans/admin/adopt', access: 'support', handler: async ({ user, body }) => {

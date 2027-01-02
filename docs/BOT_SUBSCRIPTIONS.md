@@ -29,6 +29,7 @@ São dois bancos, sem transação única. Toda mudança marca `sync_pending` no 
 
 - **Confirmação**: só vale o estado consultado no Mercado Pago, com valor e moeda conferidos. Webhook repetido não faz nada.
 - **Renovar**: abre 15 dias antes e soma ao fim do período atual.
+- **Contrato de R$ 0,00**: renova sozinho no vencimento, sem pedido, sem e-mail e sem suspender. Se já tinha vencido ou sido suspenso, volta a ficar em dia na próxima rotina.
 - **Renovação automática**: assinatura do Mercado Pago com a primeira cobrança no vencimento. Ligar não cobra e não estende nada; só a cobrança aprovada estende. Se vier um valor menor que o esperado, o período não muda e o contrato aparece como "Conferir cobrança".
 - **Adicionar módulo**: paga os dias que faltam até o vencimento; depois entra na renovação pelo preço cheio. Abaixo de R$ 1,00 entra sem cobrança. No teste grátis entra na hora.
 - **Remover módulo**: sai no vencimento, sem reembolso, e leva junto quem depende dele. Dá para desfazer até a próxima renovação.
@@ -54,7 +55,7 @@ O configurador, o checkout e a página do cliente leem o catálogo e não mudam.
 
 `subscription_status` vazio significa "sem contrato", e nada muda: módulos, `/setup` e hospedagem continuam no controle manual. A migração não cria contrato nem suspende ninguém.
 
-Para migrar um servidor, em `/dashboard/billing` abra **Servidores sem assinatura** e use **Vincular**: cliente, e-mail, vencimento, preço combinado por módulo e motivo. O contrato nasce em dia, com os módulos que já estavam ligados, sem cobrança. A partir do vencimento ele segue o ciclo normal, inclusive a suspensão; combine a data com o cliente antes.
+Para migrar um servidor, em `/dashboard/billing` abra **Servidores sem assinatura** e use **Vincular**: cliente, e-mail, vencimento, preço combinado por módulo e motivo. O contrato nasce em dia, com os módulos que já estavam ligados, sem cobrança. A partir do vencimento ele segue o ciclo normal, inclusive a suspensão; combine a data com o cliente antes. Cada servidor tem o próprio contrato, e um cliente pode ter vários: escolha-o em **Cliente já cadastrado**. Uma assinatura sem servidor recebe um em **Detalhes**.
 
 Um bot fora do host não pode ser parado daqui: sem pagamento, ele fica no ar, mas para de responder a comandos e botões naquele servidor. **Desvincular** devolve o servidor ao controle manual.
 
@@ -67,7 +68,7 @@ A ordem importa: o jar novo lê colunas da migração 110, e o site novo lê tab
 1. Faça backup dos dois bancos.
 2. Banco do bot: aplique `110_bot_subscriptions.sql` (ou rode `ApplyPostgresSchema`).
 3. Publique o jar novo no host e nos bots que rodam fora dele. Um jar antigo ignora a suspensão.
-4. Banco do site: `psql "$NETLIFY_DATABASE_URL" -v ON_ERROR_STOP=1 -f db/100_bot_subscriptions.sql`.
+4. Banco do site: `psql "$NETLIFY_DATABASE_URL" -v ON_ERROR_STOP=1 -f db/100_bot_subscriptions.sql`. Na VPS, use `server/scripts/migrar-assinaturas.sh`, que copia o banco antes e acerta as permissões.
 5. No Mercado Pago, em Webhooks, marque também **Planos e assinaturas** (`subscription_preapproval` e `subscription_authorized_payment`).
 6. Publique `davimf-api` e depois o frontend.
 7. Em `/dashboard/billing`, confira preços e regras. O teste grátis nasce desligado.
